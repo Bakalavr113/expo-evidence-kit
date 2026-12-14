@@ -1,5 +1,9 @@
 # Progress · 14 December 2026
 
+## Mobile benchmark playground
+
+The Android debug client completed 1K, 10K, 100K and 250K comparisons and a manual stop. The iOS simulator completed 10K. All seven completed comparisons matched the ordered top-five IDs and scores on five queries. See [recorded data](../research/mobile-debug.json) and [methodology](VALIDATION.md#mobile-comparison). Physical devices and release clients remain untested.
+
 ## Scale and correctness review
 
 All 400 host query runs matched on ordered IDs and score tolerance up to 250,000 vectors. See [validation](VALIDATION.md) for methodology, SQLite results and edge cases. CI now runs the Rust, Expo wrapper and reference suites. The demo combines a host benchmark replay and mobile integration screenshots.
@@ -39,7 +43,7 @@ Added the Cargo workspace, evidence-core vector module, typed errors, eight unit
 ## Verified locally
 
 - Apple Silicon macOS, rustc and Cargo 1.100.1, Node 22.13.0, Xcode 26.5, cargo-ndk 4.1.2. Android SDK lists NDK 23.1.7779620, 26.1.10909125, 27.0.12077973 and 27.1.12297006.
-- Python probe passed. Workspace formatting and check, build, 30/30 tests (8 math, 7 store, 13 evidence and 2 FFI) and all-target Clippy with warnings denied passed. All four [host benchmarks](VALIDATION.md) ran.
+- Python probe passed. Workspace formatting and check, build, 31/31 tests (8 math, 7 store, 13 evidence and 3 FFI) and all-target Clippy with warnings denied passed. All four [host benchmarks](VALIDATION.md) ran.
 - From rust/ the following release library build passed.
 
 ```sh
@@ -50,7 +54,7 @@ cargo build --release --lib \
 
 ## Limitations and next steps
 
-Mobile Rust execution covers cosine similarity only. Physical devices and app release builds remain unverified. The host dot-product run had substantial outliers. CI now includes the TypeScript acceptance commands alongside Python. Remote CI execution remains unverified.
+Mobile Rust execution covers cosine similarity and synthetic exact search. Physical devices and app release builds remain unverified. The host dot-product run had substantial outliers. CI now includes the TypeScript acceptance commands alongside Python. Remote CI execution remains unverified.
 
 The mutable store still holds one vector per document. Multi-chunk snapshots require host-selected active revisions and borrowed original sections. There is no persistent index, epoch cancellation or semantic abstention threshold.
 

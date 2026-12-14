@@ -1,0 +1,152 @@
+{
+  "build": "Expo debug with Hermes, optimized Rust",
+  "devices": {
+    "ios": "iPhone 17 simulator / iOS 26.5",
+    "android": "Pixel 8 Pro emulator / API 35"
+  },
+  "dimensions": 384,
+  "batch": 1000,
+  "queries": 5,
+  "topK": 5,
+  "runs": [
+    {
+      "count": 10000,
+      "platform": "ios",
+      "rust": {
+        "scan": 3.135291,
+        "memory": 397.672448,
+        "maxGap": 16.68545900285244,
+        "late": 0
+      },
+      "js": {
+        "scan": 289.5262480080128,
+        "memory": 400.01536,
+        "maxGap": 245.5467090010643,
+        "late": 19
+      },
+      "echo": 0.025666996836662292,
+      "first": "rust",
+      "recording": false
+    },
+    {
+      "count": 10000,
+      "platform": "android",
+      "rust": {
+        "scan": 10.248042,
+        "memory": 333.029376,
+        "maxGap": 43.59241699999984,
+        "late": 2
+      },
+      "js": {
+        "scan": 428.4518750000061,
+        "memory": 333.451264,
+        "maxGap": 572.2279589999962,
+        "late": 20
+      },
+      "echo": 0.13679100000445032,
+      "first": "rust",
+      "recording": false
+    },
+    {
+      "count": 1000,
+      "platform": "android",
+      "rust": {
+        "scan": 0.328291,
+        "memory": 184.25856,
+        "maxGap": 15.035958000000392,
+        "late": 0
+      },
+      "js": {
+        "scan": 37.343291999997746,
+        "memory": 181.899264,
+        "maxGap": 247.3135409999959,
+        "late": 2
+      },
+      "echo": 0.087666999999783,
+      "first": "js",
+      "recording": false
+    },
+    {
+      "count": 10000,
+      "platform": "android",
+      "rust": {
+        "scan": 23.348542000000002,
+        "memory": 170.790912,
+        "maxGap": 109.4618749999936,
+        "late": 8
+      },
+      "js": {
+        "scan": 234.89800000000832,
+        "memory": 205.570048,
+        "maxGap": 167.65254099999584,
+        "late": 20
+      },
+      "echo": 1.0088749999995343,
+      "first": "rust",
+      "recording": true
+    },
+    {
+      "count": 100000,
+      "platform": "android",
+      "rust": {
+        "scan": 73.61211899999999,
+        "memory": 209.518592,
+        "maxGap": 142.4095420000085,
+        "late": 14
+      },
+      "js": {
+        "scan": 1995.3922960000345,
+        "memory": 214.994944,
+        "maxGap": 213.92091600000276,
+        "late": 200
+      },
+      "echo": 0.19245800000499003,
+      "first": "js",
+      "recording": false
+    },
+    {
+      "count": 250000,
+      "platform": "android",
+      "rust": {
+        "scan": 200.39399699999996,
+        "memory": 211.976192,
+        "maxGap": 54.335625000006985,
+        "late": 10
+      },
+      "js": {
+        "scan": 4479.99637100035,
+        "memory": 213.561344,
+        "maxGap": 169.28095800001756,
+        "late": 500
+      },
+      "echo": 0.3504580000007991,
+      "first": "rust",
+      "recording": false
+    },
+    {
+      "count": 10000,
+      "platform": "android",
+      "rust": {
+        "scan": 4.369416,
+        "memory": 208.441344,
+        "maxGap": 18.610458999988623,
+        "late": 0
+      },
+      "js": {
+        "scan": 174.97066600003745,
+        "memory": 208.1792,
+        "maxGap": 111.66554200000246,
+        "late": 20
+      },
+      "echo": 0.35116700001526624,
+      "first": "js",
+      "recording": false,
+      "gfxinfo": {
+        "rendered": 30,
+        "janky": 13,
+        "missedVsync": 0,
+        "p95_ms": 29
+      }
+    }
+  ]
+}

@@ -14,3 +14,4 @@
 - Connected Expo cosineSimilarity to Rust on iOS and Android with stable vector error codes.
 - Compared 400 exact-search results across Rust and Node up to 250,000 vectors and added a video and architecture diagram.
 - Fixed signed-zero tie ordering, malformed SQLite input handling and ambiguous invoice lookup. Extended regression coverage and CI.
+- Added a bounded mobile Rust and TypeScript comparison with result verification, JS frame timing, sampled RSS, cancellation and an Android recording.

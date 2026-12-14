@@ -1,71 +1,247 @@
-import { cosineSimilarity, probeAsync } from 'expo-evidence-kit';
-import { useEffect, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { benchmarkBatch, cosineSimilarity, probeAsync, residentMB } from 'expo-evidence-kit';
+import { useEffect, useRef, useState } from 'react';
+import {
+  AppState,
+  Platform,
+  Pressable,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { jsBatch, measure, median, sizes, verify, type Metrics } from './benchmark';
 
+type Report = { rust: Metrics; js: Metrics; echo: number };
 const sample = 'INV-418 · Київ · שלום · 🧾';
+const initial = Number(process.env.EXPO_PUBLIC_BENCH_SIZE);
+const mint = '#64edc0',
+  gold = '#ffc078',
+  white = '#f3fcfa',
+  muted = '#abcbca';
 
-export default function App() {
-  const [attempt, setAttempt] = useState(0);
-  const [status, setStatus] = useState('Checking…');
+async function diagnostics() {
+  const { platform, text } = await probeAsync(sample);
+  if (platform !== Platform.OS || text !== sample) throw Error('Native echo failed');
+  const score = await cosineSimilarity([1, 0, 0], [0.8, 0.6, 0]);
+  if (!(Math.abs(score - 0.8) < 1e-6)) throw Error('Unexpected cosine ' + score);
+  const code = await cosineSimilarity([1], [1, 2]).then(
+    () => '',
+    (error) => error.code
+  );
+  if (code !== 'ERR_DIMENSION_MISMATCH') throw Error('Expected dimension mismatch');
+  const times = [];
+  for (let i = 0; i < 11; i++) {
+    const start = performance.now();
+    await probeAsync('ping');
+    times.push(performance.now() - start);
+  }
+  return median(times);
+}
 
-  useEffect(() => {
-    let active = true;
-    setStatus('Checking…');
-    async function check() {
-      const { platform, text } = await probeAsync(sample);
-      if (platform !== Platform.OS || text !== sample) throw Error('Native echo failed');
-      const score = await cosineSimilarity([1, 0, 0], [0.8, 0.6, 0]);
-      if (!(Math.abs(score - 0.8) < 1e-6)) throw Error('Unexpected cosine ' + score);
-      const code = await cosineSimilarity([1], [1, 2]).then(
-        () => 'accepted',
-        (error) => error.code
-      );
-      if (code !== 'ERR_DIMENSION_MISMATCH') throw Error('Mismatch check failed: ' + code);
-      if (active) setStatus('Cosine ' + score.toFixed(6) + '\nDimension mismatch caught');
-    }
-    check().catch((error) => {
-      if (active) setStatus(String(error));
-    });
-    return () => {
-      active = false;
-    };
-  }, [attempt]);
-
+function Result({ report }: { report: Report }) {
+  const { rust, js, echo } = report;
+  const max = Math.max(rust.scan, js.scan, 0.001);
+  const mem = (v: number) => (v > 0 ? v.toFixed(1) + ' MB' : 'n/a');
   return (
-    <View style={styles.screen}>
-      <View style={styles.content}>
-        <Text style={styles.label}>EVIDENCE KIT / {Platform.OS.toUpperCase()}</Text>
-        <Text style={styles.title}>Rust similarity</Text>
-        <Text style={styles.copy}>
-          Compare two vectors in Rust, then verify that vectors of different lengths are rejected.
-        </Text>
-        <View style={styles.card}>
-          <Text selectable style={styles.copy}>
-            [1, 0, 0] · [0.8, 0.6, 0]
-          </Text>
-          <Text accessibilityLiveRegion="polite" testID="probe-status" style={styles.status}>
-            {status}
-          </Text>
-        </View>
-        <Pressable
-          accessibilityRole="button"
-          style={styles.button}
-          onPress={() => setAttempt((n) => n + 1)}>
-          <Text style={styles.action}>Run again</Text>
-        </Pressable>
+    <>
+      <View style={s.card}>
+        <Text style={s.label}>MEDIAN SCAN / LOWER IS BETTER</Text>
+        {(
+          [
+            ['Rust', rust, mint],
+            ['TypeScript', js, gold],
+          ] as const
+        ).map(([name, value, color]) => (
+          <View key={name} style={{ gap: 8 }}>
+            <View style={s.row}>
+              <Text style={s.body}>{name}</Text>
+              <Text style={[s.number, { color }]}>{value.scan.toFixed(2)} ms</Text>
+            </View>
+            <View style={s.track}>
+              <View
+                style={[s.bar, { width: `${(value.scan / max) * 100}%`, backgroundColor: color }]}
+              />
+            </View>
+          </View>
+        ))}
+        <Text style={s.good}>✓ All 25 IDs and scores matched</Text>
       </View>
-    </View>
+      <View style={{ gap: 9 }}>
+        {[
+          ['During each run', 'Rust', 'TypeScript'],
+          ['Longest JS frame gap', rust.maxGap.toFixed(1) + ' ms', js.maxGap.toFixed(1) + ' ms'],
+          ['JS gaps over 33 ms', String(rust.late), String(js.late)],
+          ['App RSS sample¹', mem(rust.memory), mem(js.memory)],
+        ].map(([label, a, b], i) => (
+          <View key={label} style={s.row}>
+            <Text style={[s.small, { flex: 1 }]}>{label}</Text>
+            <Text style={[s.cell, i === 0 && { color: mint }]}>{a}</Text>
+            <Text style={[s.cell, i === 0 && { color: gold }]}>{b}</Text>
+          </View>
+        ))}
+        <Text style={s.small}>Expo echo round trip · {echo.toFixed(2)} ms median</Text>
+      </View>
+    </>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#10262b', justifyContent: 'center' },
-  content: { padding: 24, gap: 18 },
-  label: { color: '#78e5bf', letterSpacing: 2, fontWeight: '700' },
-  title: { color: '#f6faf9', fontSize: 34, fontWeight: '700' },
-  copy: { color: '#cee0dc', fontSize: 17, lineHeight: 25 },
-  card: { padding: 20, gap: 12, borderRadius: 18, backgroundColor: '#1c393e' },
-  status: { color: '#fff', fontWeight: '600', fontSize: 18 },
-  button: { padding: 16, backgroundColor: '#78e5bf', borderRadius: 14 },
-  action: { textAlign: 'center', color: '#10262b', fontWeight: '700', fontSize: 16 },
+export default function App() {
+  const [count, setCount] = useState(sizes.includes(initial) ? initial : 10000);
+  const [attempt, setAttempt] = useState(0);
+  const [report, setReport] = useState<Report>();
+  const [progress, setProgress] = useState(0);
+  const [message, setMessage] = useState('Checking native module…');
+  const [running, setRunning] = useState(true);
+  const controller = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const abort = new AbortController();
+    controller.current = abort;
+    let active = true;
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'background') abort.abort();
+    });
+    async function run() {
+      const echo = await diagnostics();
+      const stage = async (rust: boolean, offset: number) => {
+        if (abort.signal.aborted) throw Error('Stopped');
+        setMessage(rust ? 'Rust · native worker' : 'TypeScript · JS thread');
+        return measure(
+          count,
+          rust ? benchmarkBatch : (i) => jsBatch(i, residentMB),
+          (f) => {
+            if (active) setProgress((offset + f) / 2);
+          },
+          abort.signal
+        );
+      };
+      const first = await stage(attempt % 2 === 0, 0);
+      const second = await stage(attempt % 2 !== 0, 1);
+      const [rust, js] = attempt % 2 === 0 ? [first, second] : [second, first];
+      verify(rust, js);
+      if (!active || abort.signal.aborted) throw Error('Stopped');
+      setReport({ rust, js, echo });
+      console.info(
+        'Evidence benchmark',
+        JSON.stringify({ count, platform: Platform.OS, rust, js, echo }, (k, v) =>
+          k === 'hits' ? undefined : v
+        )
+      );
+    }
+    const timer = setTimeout(() => {
+      run()
+        .catch((e) => {
+          if (active) setMessage(String(e.message ?? e));
+        })
+        .finally(() => {
+          if (active) setRunning(false);
+        });
+    }, 350);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      abort.abort();
+      sub.remove();
+    };
+  }, [attempt, count]);
+  function start(next: number) {
+    if (running) return;
+    setProgress(0);
+    setMessage('Checking native module…');
+    setRunning(true);
+    setReport(undefined);
+    setCount(next);
+    setAttempt((n) => n + 1);
+  }
+  return (
+    <ScrollView style={s.screen} contentContainerStyle={s.content}>
+      <StatusBar barStyle="light-content" />
+      <Text style={s.brand}>
+        EVIDENCE KIT / {Platform.OS.toUpperCase()} / {__DEV__ ? 'DEBUG' : 'RELEASE'}
+      </Text>
+      <Text style={s.title}>Vector search</Text>
+      <Text style={s.body}>Exact top 5 · 384 dimensions · 5 queries</Text>
+      <View style={[s.row, { gap: 8 }]}>
+        {sizes.map((n) => (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ selected: n === count, disabled: running }}
+            key={n}
+            disabled={running}
+            style={[s.chip, n === count && s.selected]}
+            onPress={() => start(n)}>
+            <Text style={[s.good, n !== count && { color: muted }]}>{n / 1000}K</Text>
+          </Pressable>
+        ))}
+      </View>
+      {report ? (
+        <Result report={report} />
+      ) : (
+        <View style={s.card}>
+          <Text style={s.label}>{count.toLocaleString()} VECTORS</Text>
+          <Text style={s.number} accessibilityLiveRegion="polite">
+            {message}
+          </Text>
+          <View style={s.track}>
+            <View style={[s.bar, { width: `${progress * 100}%`, backgroundColor: mint }]} />
+          </View>
+          <Text style={s.small}>
+            {Math.round(progress * 100)}% · Checking both rankings before reporting
+          </Text>
+        </View>
+      )}
+      <Pressable
+        accessibilityRole="button"
+        style={s.button}
+        onPress={() => (running ? controller.current?.abort() : start(count))}>
+        <Text style={s.action}>{running ? 'Stop' : 'Run again'}</Text>
+      </Pressable>
+      <Text style={s.small}>
+        1,000 vectors per batch. Scan times exclude setup, transport and merging. JS gaps include
+        setup.{'\n'}¹ Highest sampled process memory, shared by both runs.
+      </Text>
+    </ScrollView>
+  );
+}
+const s = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: '#081c24' },
+  content: {
+    paddingHorizontal: 21,
+    paddingTop: 68,
+    paddingBottom: 48,
+    gap: 16,
+    maxWidth: 600,
+    width: '100%',
+    alignSelf: 'center',
+  },
+  brand: { color: mint, fontWeight: '700', fontSize: 12, letterSpacing: 1.6 },
+  title: { color: white, fontSize: 35, fontWeight: '700' },
+  body: { color: white, fontSize: 15 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  chip: {
+    flex: 1,
+    paddingVertical: 13,
+    alignItems: 'center',
+    borderRadius: 12,
+    backgroundColor: '#13303a',
+    borderWidth: 1,
+    borderColor: '#22444d',
+  },
+  selected: { borderColor: mint, backgroundColor: '#124341' },
+  good: { fontSize: 15, color: mint, fontWeight: '600' },
+  card: { backgroundColor: '#112f39', padding: 18, gap: 18, borderRadius: 18 },
+  label: { color: muted, fontSize: 12, letterSpacing: 1.1, fontWeight: '700' },
+  number: { color: white, fontSize: 20, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  track: { height: 10, borderRadius: 8, backgroundColor: '#254651' },
+  bar: { height: 10, borderRadius: 8 },
+  small: { fontSize: 13, lineHeight: 18, color: muted },
+  cell: {
+    fontSize: 13,
+    width: 81,
+    textAlign: 'right',
+    fontVariant: ['tabular-nums'],
+    color: white,
+  },
+  button: { backgroundColor: mint, borderRadius: 13, padding: 15 },
+  action: { textAlign: 'center', color: '#081c24', fontSize: 16, fontWeight: '700' },
 });

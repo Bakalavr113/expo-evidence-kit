@@ -1,6 +1,7 @@
 //! Native transport types. All numerical rules live in evidence-core.
 use evidence_core::vector::{self, VectorError};
 
+mod benchmark;
 uniffi::setup_scaffolding!();
 
 /// Use fixed-width fields so the error payload is identical on 32- and 64-bit targets.

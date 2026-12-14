@@ -1,6 +1,6 @@
 # Expo Evidence Kit · native development
 
-Private development package. The Expo Modules API exposes a text probe and Rust cosine similarity through Swift and Kotlin. Full evidence ranking is still standalone. The Expo template notice is preserved in EXPO-TEMPLATE-LICENSE.
+Private development package. The Expo Modules API exposes a bounded synthetic vector benchmark, a text probe and Rust cosine similarity through Swift and Kotlin. Full evidence ranking is still standalone. The Expo template notice is preserved in EXPO-TEMPLATE-LICENSE.
 
 ## Build locally
 
@@ -30,6 +30,12 @@ npm run android
 
 The first native run generates the example platform projects. Use a development build for this custom module. Rebuild after changing Swift or Kotlin. Run `npm run build` in the parent package to watch TypeScript changes during development.
 
+## Benchmark playground
+
+The example starts a 10K comparison on launch. Pick a size to start a new run or tap **Run again** to reverse the engine order. Set `EXPO_PUBLIC_BENCH_SIZE` to 1000, 10000, 100000 or 250000 before starting Metro to change the initial size. **Stop** and backgrounding request cancellation between batches. The TypeScript reference intentionally runs on the JS thread and may briefly delay touches.
+
+The dashboard verifies five ordered top-five lists before showing metrics. See [methodology](../../docs/VALIDATION.md#mobile-comparison) and the [Android video](../../docs/demo/mobile.mp4). The benchmark API is a synthetic workload and does not index user documents.
+
 ## Diagnostic
 
 ```ts
@@ -39,4 +45,4 @@ const score = await cosineSimilarity([1, 0, 0], [0.8, 0.6, 0]);
 const result = await probeAsync('INV-418 · Київ · שלום · 🧾');
 ```
 
-The playground checks the returned platform against React Native and compares the echoed text exactly. Expect “Cosine 0.800000” and “Dimension mismatch caught” on launch and after pressing “Run again”. Jest tests cover the JS wrapper with a mock. Device checks exercise module discovery, native dispatch and serialization.
+The playground checks the returned platform against React Native and compares the echoed text exactly. It verifies cosine similarity and the dimension mismatch rejection before every benchmark. Jest tests cover the JS wrapper with a mock. Device checks exercise module discovery, native dispatch and serialization.

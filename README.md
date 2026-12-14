@@ -6,11 +6,21 @@ An independent Rust retrieval engine and Expo development module for apps that s
 
 When invoice `INV-418` changes from 30 days to 14 days, the app should show the new clause, keep another account's terms separate, and stop showing the clause after deletion. The [acceptance suite](fixtures/cases.json) exercises that sequence against a desktop SQLite reference.
 
-**Development status** · The iOS and Android playground calls Rust for cosine similarity and handles typed errors. Exact search, hybrid ranking and citations run in the standalone Rust core. The full retrieval API, model inference and npm distribution are still pending.
+**Development status** · The iOS and Android playground compares exact top-five search in Rust and TypeScript on the same synthetic data. Hybrid ranking and citations run in the standalone Rust core. The full retrieval API, model inference and npm distribution are still pending.
 
 [![Animated comparison of Rust and TypeScript search on macOS, followed by iOS and Android integration checks](docs/demo/comparison.gif)](https://raw.githubusercontent.com/StasReeco/expo-evidence-kit/main/docs/demo/comparison.mp4)
 
 [Watch the 21-second MP4](https://raw.githubusercontent.com/StasReeco/expo-evidence-kit/main/docs/demo/comparison.mp4) · [Benchmark data](research/vector-scale.json) · [Run the playground](packages/expo-evidence-kit/README.md)
+
+## On-device comparison playground
+
+| [Android screen recording](https://raw.githubusercontent.com/StasReeco/expo-evidence-kit/main/docs/demo/mobile.mp4) | [iOS simulator](docs/screenshots/ios-benchmark.png) |
+|:--:|:--:|
+| <img src="docs/demo/mobile.gif" width="240" alt="Pixel emulator switching from one thousand to ten thousand vectors and comparing both scans"> | <img src="docs/screenshots/ios-benchmark.png" width="240" alt="iPhone simulator with matching top-five IDs and scores"> |
+
+Choose **1K, 10K, 100K or 250K** vectors in the [playground](packages/expo-evidence-kit/README.md). Each engine searches five queries. Timings appear only when all 25 result IDs and scores agree. The screen also shows JS frame gaps, sampled process memory and the Expo echo round trip.
+
+The [250K Pixel run](docs/screenshots/android-250000.png) processed 250 batches of 1,000 vectors. These are **debug emulator checks** with optimized Rust. Recording, run order and simulator load affect results. Use the [raw mobile runs](research/mobile-debug.json) and [methodology](docs/VALIDATION.md#mobile-comparison) to interpret them separately from the desktop benchmark.
 
 ## Architecture
 
@@ -24,13 +34,16 @@ flowchart TD
     E --> G["evidence-ffi"]
     F --> G
     G -->|"cosine similarity"| H["evidence-core · vector math"]
+    G -->|"synthetic benchmark batches"| K["evidence-core · exact vector store"]
+    K --> H
+    A --> L["TypeScript · Hermes reference scan"]
     G -. "planned ranking API" .-> I["evidence-core · snapshot and ranking"]
     I --> H
     I --> J["Scoped citations · document, revision, anchor, UTF-8 byte range"]
 ```
 
 - **Rust core** stores normalized embeddings and scans exact top-K. The mutable store rejects stale revisions and retains deletion tombstones in memory. Multi-chunk snapshots filter by workspace, revision and canonical codes before reciprocal rank fusion and overlap removal.
-- **Native boundary** uses Expo Modules and generated UniFFI bindings. The current diagnostic copies two small vectors and returns one number. The planned ranking API keeps corpus-sized data native.
+- **Native boundary** uses Expo Modules and generated UniFFI bindings. The benchmark generates vectors locally in each engine. Only small ranked lists and measurements return to JavaScript. The planned ranking API keeps corpus-sized data native.
 - **Desktop reference** implements the [adapter contract](tools/acceptance/contract.mts) with one SQLite database per workspace. The Ukrainian and Hebrew fixture questions exercise explicit invoice codes. Semantic language quality remains unmeasured.
 
 [Detailed architecture](docs/ARCHITECTURE.md) · [Engineering decisions](docs/DECISIONS.md) · [Progress](docs/PROGRESS.md)

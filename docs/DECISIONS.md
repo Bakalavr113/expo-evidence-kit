@@ -61,3 +61,9 @@ The diagnostic takes owned Vec<f32> arguments because buffers must survive conve
 Use Expo Modules API AsyncFunction and requireNativeModule. No custom React Native TurboModule spec or Codegen configuration is needed for these calls. The generated UniFFI sources handle the Swift/Kotlin to Rust boundary. CocoaPods links an XCFramework of static Rust libraries and exposes the C header through the pod umbrella. Gradle consumes generated Kotlin and per-ABI shared libraries with JNA 5.17.0.
 
 Each platform converts JS numbers to Float before UniFFI serialization. Reject vector failures with stable codes ERR_EMPTY_VECTOR, ERR_DIMENSION_MISMATCH, ERR_NON_FINITE and ERR_ZERO_MAGNITUDE. This diagnostic copies vectors, so keep the corpus native when adding ranking.
+
+## 010 · Memory-bounded mobile comparison
+
+A UniFFI BenchmarkBatch object owns one synthetic VectorStore. Kotlin closes it with use and Swift releases it through ARC. JS keeps one reference batch at a time. The raw vectors occupy 1.536 MB per batch before allocator and index overhead. No vector array crosses the bridge during this workload.
+
+Each engine returns only its five best rows per query per batch. A row outside its local top five already has at least five rows ahead of it globally under the same score and document-ID ordering. Keeping just those local winners therefore preserves exact results. The JS coordinator merges batches, verifies parity and supports cancellation at batch boundaries.

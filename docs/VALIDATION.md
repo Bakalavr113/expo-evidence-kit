@@ -137,3 +137,28 @@ On macOS ARM64, Rust 1.100.1 and Node 22.13.0 used the previous 384-component ge
 The [demo](demo/comparison.mp4) animates measured p50 values with a per-size scale and ends with the actual Expo simulator screenshots. It is a replay of saved data. Regenerate with `python3 tools/demo.py` on macOS with Arial, Pillow and FFmpeg on PATH. The GIF is a reduced-frame-rate preview.
 
 Regression tests include all byte ranges around a multilingual string, signed zero, nonfinite stale candidates, 100,000 duplicate votes, 10,000 document revisions and deletions, revision ceilings, conflicting invoice sources and invalid Unicode workspace identifiers. The desktop reference conservatively abstains on multiple active sources for the same code.
+
+## Mobile comparison
+
+[Recorded data](../research/mobile-debug.json) · [Android capture](../docs/demo/mobile.mp4) · [Run locally](../packages/expo-evidence-kit/README.md)
+
+Development builds on Apple Silicon used Hermes and optimized Rust via UniFFI. Rows below follow execution order. Each scan value is the median of five accumulated query times in milliseconds. There is one recording in the dataset. Its numbers appear in the video. Only 10K was run on iOS.
+
+| Device | Vectors | First | Rust ms | TypeScript ms | Context |
+|---|---:|---|---:|---:|---|
+| iPhone 17 simulator | 10,000 | Rust | 3.14 | 289.53 | Launch |
+| Pixel 8 Pro emulator | 10,000 | Rust | 10.25 | 428.45 | Launch |
+| Pixel | 1,000 | JS | 0.33 | 37.34 | Before recording |
+| Pixel | 10,000 | Rust | 23.35 | 234.90 | Screen recording |
+| Pixel | 100,000 | JS | 73.61 | 1,995.39 | [Result](screenshots/android-100000.png) |
+| Pixel | 250,000 | Rust | 200.39 | 4,480.00 | [Result](screenshots/android-250000.png) |
+| Pixel | 10,000 | JS | 4.37 | 174.97 | Android frame check |
+
+Both engines use the desktop generator with row seeds 1 through N. Each batch builds 1,000 normalized 384-dimensional f32 vectors, warms up with seed 1,000,000 and runs seeds 1,000,001 through 1,000,005. The timer includes query normalization and exact local top-five selection. It excludes data generation, ingestion, bridge calls, scheduling and cross-batch merging. Each query repeats normalization per batch. These timings cannot be compared directly to a single resident corpus scan. IDs must match in order and each absolute score difference must be at most 1e-10.
+
+- **JS responsiveness** measures intervals between requestAnimationFrame callbacks during each complete stage, including setup and scheduler delays. The JSON fields maxGap and late report the largest interval in ms and count above 33⅓ ms. A JavaScript gap does not prove a dropped display frame.
+- **Android rendering** used adb shell dumpsys gfxinfo dev.evidencekit.playground reset before the last 10K run and a read after completion. Android marked 13 of 30 rendered frames janky with a 29 ms p95. This covers both engines and app rendering together, so no per-engine attribution is possible.
+- **Memory** is the highest sampled whole-process resident size, in decimal MB, after building each batch. iOS uses mach task info and Android reads VmRSS. A negative value means unavailable. The measurements include caches and retained allocations from previous runs.
+- **Echo** is the median of 11 small string round trips through Expo. This estimates basic native dispatch overhead only. It excludes UniFFI and does not measure large-payload serialization.
+
+The screen recording was captured on the Pixel emulator and trimmed to 12 seconds at original speed. The 10K repeats vary substantially. Report production performance only after repeated release runs on physical devices with both orders.

@@ -15,3 +15,15 @@ export async function cosineSimilarity(
 ): Promise<number> {
   return native.cosineSimilarity(left, right);
 }
+
+export type { BenchmarkResult, SearchSample } from './ExpoEvidenceKit.types';
+
+/** Playground diagnostics. One synthetic batch has 1,000 rows and five timed queries. */
+export async function benchmarkBatch(index: number) {
+  if (!Number.isInteger(index) || index < 0 || index >= 250) throw new RangeError('Invalid batch');
+  return native.benchmarkBatch(index);
+}
+
+export async function residentMB(): Promise<number> {
+  return native.residentMB();
+}
