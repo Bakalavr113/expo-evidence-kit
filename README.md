@@ -13,7 +13,22 @@ python3 tools/probe.py
 python3 tools/probe.py --scale
 ```
 
-The smoke test checks a reference SQL query against synthetic invoices. The scale run creates a temporary database, tests up to 100,000 short records, prints JSON and removes it. These are desktop experiments. Rust and mobile implementation start at task E01.
+The smoke test checks a reference SQL query against synthetic invoices. The scale run creates a temporary database, tests up to 100,000 short records, prints JSON and removes it. These are desktop experiments. The Rust core supports in-memory exact top-K search over one active embedding per document. See the [store tests](rust/crates/evidence-core/tests/store.rs) for usage and [validation](docs/VALIDATION.md) for the Rust and TypeScript comparison. Expo integration remains planned.
+
+## Rust core
+
+With Rust and Cargo 1.100.1 (tested), run the following from the repository root. The first test or benchmark run needs registry access for development dependencies.
+
+```sh
+cd rust
+cargo fmt --all -- --check
+cargo build --workspace
+cargo test --workspace
+cargo clippy --workspace --all-targets -- -D warnings
+cargo bench --bench vector -- --warm-up-time 1 --measurement-time 2 --sample-size 50
+```
+
+See [progress](docs/PROGRESS.md) and [decisions](docs/DECISIONS.md) for the current scope and numerical contract.
 
 1. [Implementation plan](PLAN.md) — milestones and first tasks
 2. [Research](docs/RESEARCH.md) — adoption data, competitors and naming

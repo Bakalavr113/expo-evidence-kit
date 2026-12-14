@@ -1,0 +1,16 @@
+[package]
+name = "evidence-core"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dev-dependencies]
+criterion = { version = "0.7", default-features = false }
+
+[[bench]]
+name = "vector"
+harness = false
+
+[[bench]]
+name = "search"
+harness = false

@@ -16,7 +16,7 @@ If starting from the extracted ZIP instead, run git init -b main, review git sta
 
 ## GitHub handoff
 
-No remote is configured. Select an owner and visibility before publishing. For a new private repository under your personal account, run from the project root after checking the GitHub login and reviewing tracked files.
+Check `git remote` and `git branch -vv` first. The development checkout already tracks origin/feature/rust-core. Skip repository creation for an existing remote. For a fresh snapshot, select an owner and visibility before publishing. For a new private repository under your personal account, run from the project root after checking the GitHub login and reviewing tracked files.
 
 ```sh
 gh auth login

@@ -44,3 +44,35 @@ Result row to copy into each report
 ```csv
 commit,device,os,build,adapter,model_hash,corpus,query_class,n,p50_ms,p95_ms,peak_mb,first_token_ms,hit_at_5,unsupported_errors,stale,foreign,notes
 ```
+
+## Rust vector baseline · 14 December 2026
+
+Run the [README commands](../README.md#rust-core) with the workspace lockfile. Apple Silicon macOS, Rust 1.100.1, optimized Criterion bench profile, 384 synthetic f32 components, 1 s warmup and 2 s measurement per operation, 50 samples. Inputs are generated outside the timed loop. Validation is included. Normalization includes output allocation and drop.
+
+| Operation | Criterion estimate (ns) | Reported interval (ns) |
+|---|---:|---:|
+| dot_product | 290.30 | 288.93–292.40 |
+| magnitude | 228.03 | 226.41–229.79 |
+| cosine_similarity | 767.53 | 755.25–781.26 |
+| normalize | 396.83 | 386.21–410.69 |
+
+Criterion flagged 13 of 50 dot-product samples as outliers. Repeat before using this short run for regression thresholds. These measurements cover individual calls on the host. Corpus scans, bridge costs, TypeScript comparisons and phone performance remain unmeasured.
+
+## Exact top-5 host comparison · 14 December 2026
+
+Apple Silicon macOS, Rust 1.100.1 optimized and Node 22.13.0. Run sequentially from the repository root.
+
+```sh
+(cd rust && cargo bench --bench search -- --compare-host)
+node --experimental-strip-types tools/search.mts
+```
+
+| Active vectors | Rust p50 / p95 ms | Node TypeScript p50 / p95 ms |
+|---:|---:|---:|
+| 1,000 | 0.2972 / 0.3091 | 0.5887 / 0.6488 |
+| 10,000 | 2.9759 / 3.0678 | 5.9255 / 6.0125 |
+| 100,000 | 29.5235 / 30.1870 | 60.0121 / 60.4228 |
+
+Both programs generate 384 components per row using the same wrapping 32-bit recurrence seeded by row number, with seed zero for the fixed query. Five warmups precede 100 timed calls per size. Percentiles use nearest rank. Timings include query normalization, validated dot products and bounded sorted selection. Ingestion is excluded. All three ordered ID lists matched across runtimes.
+
+This is a warm single-query comparison. Rust iterates a BTreeMap and Node iterates an ordered array of active rows. Node implements the scan only. Neither measures a bridge, Hermes, device memory pressure or real-world retrieval quality. For a separate Criterion run use `cd rust && cargo bench --bench search`.

@@ -1,0 +1,3 @@
+[workspace]
+members = ["crates/evidence-core"]
+resolver = "3"
