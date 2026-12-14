@@ -17,3 +17,29 @@ jobs:
           npm ci --ignore-scripts
           npm run check
           npm test
+  rust:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo fmt --all -- --check
+      - run: cargo test --workspace --locked
+      - run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
+  expo:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: packages/expo-evidence-kit
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.13.0'
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: npm run lint
+      - run: npm test -- --runInBand --watchman=false
+      - run: npm --prefix example ci --ignore-scripts
+      - run: npm --prefix example run check

@@ -2,9 +2,15 @@ import { DatabaseSync } from 'node:sqlite'
 import { join } from 'node:path'
 import type { Open, Revision, Result } from './contract.mts'
 
+function validText(value: string) {
+  return value.trim().length > 0 && !/[\uD800-\uDFFF\0]/u.test(value)
+}
+
 // Desktop test oracle only. All operations use a single writer.
 export function reference(directory: string): Open {
   return async workspace => {
+    // Node replaces isolated surrogates with U+FFFD during UTF-8 conversion.
+    if (!validText(workspace)) throw Error('invalid workspace')
     const filename = Buffer.from(workspace).toString('hex') + '.db'
     const db = new DatabaseSync(join(directory, filename))
     db.exec(`CREATE TABLE IF NOT EXISTS docs (
@@ -25,6 +31,10 @@ export function reference(directory: string): Open {
     }
 
     function write({ id, revision }: Revision, code: string | null, quote: string | null) {
+      if (!validText(id)) throw Error('invalid document ID')
+      if (code !== null && (!/^INV-[0-9]+$/.test(code) || !quote || !validText(quote))) {
+        throw Error('invalid invoice')
+      }
       if (!Number.isSafeInteger(revision) || revision < 0) throw Error('invalid revision')
       const old = rowOf(db.prepare('SELECT * FROM docs WHERE id = ?').get(id))
       if (old && old.revision > revision) throw Error('stale revision')
@@ -36,11 +46,13 @@ export function reference(directory: string): Open {
     }
 
     async function lookup(query: string): Promise<Result> {
-      const codes = new Set(query.match(/(?<![\p{L}\p{N}_-])INV-[0-9]+(?![\p{L}\p{N}_-])/gu))
+      const codes = new Set(query.match(/(?<![\p{L}\p{N}\p{M}_-])INV-[0-9]+(?![\p{L}\p{N}\p{M}_-])/gu))
       const [code] = codes
-      const row = codes.size === 1
-        ? rowOf(db.prepare('SELECT * FROM docs WHERE code = ? ORDER BY id LIMIT 1').get(code))
-        : undefined
+      const rows = codes.size === 1
+        ? db.prepare('SELECT * FROM docs WHERE code = ? LIMIT 2').all(code)
+        : []
+      // Never pick an arbitrary quote when multiple active documents share a code.
+      const row = rows.length === 1 ? rowOf(rows[0]) : undefined
       if (!row || row.quote === null) return { workspace, status: 'insufficient_evidence' }
       return { workspace, status: 'supported', id: row.id,
         revision: row.revision, quote: row.quote }

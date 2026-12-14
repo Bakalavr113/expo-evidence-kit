@@ -207,7 +207,8 @@ impl<'a> Snapshot<'a> {
                     document: id,
                     revision: doc.revision,
                     chunk: c.chunk,
-                    score: c.score,
+                    // total_cmp distinguishes signed zeros. Treat both as ties.
+                    score: if c.score == 0.0 { 0.0 } else { c.score },
                 },
                 passage: p,
             });

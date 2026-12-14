@@ -263,3 +263,64 @@ fn hybrid_scan_combines_keyword_and_vector_ranks() {
         Outcome::InsufficientEvidence
     );
 }
+
+#[test]
+fn signed_zero_ties_use_chunk_id() {
+    let s = snapshot();
+    let Outcome::Supported(hits) = s.rank(&[hit(4, 0.0), hit(3, -0.0)], 1).unwrap() else {
+        panic!()
+    };
+    assert_eq!(hits[0].source.chunk, 3);
+}
+
+#[test]
+fn inactive_nan_cannot_break_active_results() {
+    let s = snapshot();
+    let invalid = Candidate {
+        revision: 3,
+        ..hit(3, f64::NAN)
+    };
+    let valid = hit(1, -1.);
+    assert_eq!(
+        s.fuse(&[invalid, valid], &[], &[], 5),
+        s.fuse(&[valid], &[], &[], 5)
+    );
+}
+
+#[test]
+fn repeated_votes_keep_ranks_dense_under_load() {
+    let s = snapshot();
+    let mut duplicates = vec![hit(1, 1.); 100_000];
+    duplicates.push(hit(3, 0.1));
+    let expected = s
+        .fuse(&[hit(1, 1.), hit(3, 0.1)], &[hit(3, 2.)], &[], 5)
+        .unwrap();
+    assert_eq!(
+        s.fuse(&duplicates, &[hit(3, 2.)], &[], 5).unwrap(),
+        expected
+    );
+}
+
+#[test]
+fn every_utf8_boundary_is_checked_without_rounding() {
+    let text = "а🙂e\u{301} שלום";
+    for start in 0..=text.len() + 1 {
+        for end in 0..=text.len() + 1 {
+            let mut s = Snapshot::new(WorkspaceId("hotel".into()), 2).unwrap();
+            let result = s.add_document(
+                DocumentId("terms".into()),
+                2,
+                BTreeMap::from([("p", text)]),
+                &[chunk(1, "p", start..end, &[1., 0.])],
+            );
+            let expected = text.get(start..end).filter(|q| !q.trim().is_empty());
+            assert_eq!(result.is_ok(), expected.is_some());
+            if let Some(quote) = expected {
+                let Outcome::Supported(hits) = s.rank(&[hit(1, 1.)], 1).unwrap() else {
+                    panic!()
+                };
+                assert_eq!(hits[0].quote, quote);
+            }
+        }
+    }
+}

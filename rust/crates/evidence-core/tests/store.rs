@@ -124,3 +124,35 @@ fn bounded_selection_matches_full_sort() {
         );
     }
 }
+
+#[test]
+fn revision_ceiling_and_failed_revival_preserve_tombstones() {
+    let mut s = store("ceiling");
+    s.remove(id("a"), u64::MAX - 1).unwrap();
+    assert!(s.upsert(id("a"), u64::MAX, "invalid", &[0., 0.]).is_err());
+    assert_eq!(s.upsert(id("a"), 1, "old", &X), Err(StoreError::Stale));
+    assert!(s.search(&X, usize::MAX).unwrap().is_empty());
+    s.upsert(id("a"), u64::MAX, "valid", &X).unwrap();
+    assert_eq!(s.remove(id("a"), u64::MAX), Err(StoreError::Conflict));
+    assert_eq!(s.search(&X, 1).unwrap()[0].revision, u64::MAX);
+}
+
+#[test]
+fn bulk_replacements_and_deletions_filter_before_top_k() {
+    let mut s = store("bulk");
+    for i in 0..10_000 {
+        let key = format!("{i:05}");
+        s.upsert(id(&key), 1, "old", &X).unwrap();
+        if i % 2 == 0 {
+            s.remove(id(&key), 2).unwrap();
+        } else {
+            s.upsert(id(&key), 2, "active", &Y).unwrap();
+        }
+    }
+    let hits = s.search(&X, usize::MAX).unwrap();
+    assert_eq!(hits.len(), 5000);
+    for (i, h) in hits.iter().enumerate() {
+        assert_eq!(h.document.0, format!("{:05}", 2 * i + 1));
+        assert_eq!((h.score, h.revision), (0., 2));
+    }
+}
