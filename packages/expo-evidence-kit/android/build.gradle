@@ -16,3 +16,12 @@ android {
     abortOnError false
   }
 }
+
+android.sourceSets.main {
+  java.srcDir 'generated/kotlin'
+  jniLibs.srcDir 'generated/jniLibs'
+}
+
+dependencies {
+  implementation 'net.java.dev.jna:jna:5.17.0@aar'
+}

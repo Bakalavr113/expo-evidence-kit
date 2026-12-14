@@ -1,0 +1,7 @@
+[bindings.swift]
+module_name = "EvidenceKitCore"
+ffi_module_name = "EvidenceKitCoreFFI"
+
+[bindings.kotlin]
+package_name = "expo.modules.evidencekit.rust"
+cdylib_name = "evidence_ffi"

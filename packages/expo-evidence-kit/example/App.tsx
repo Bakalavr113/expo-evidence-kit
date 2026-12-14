@@ -1,4 +1,4 @@
-import { probeAsync } from 'expo-evidence-kit';
+import { cosineSimilarity, probeAsync } from 'expo-evidence-kit';
 import { useEffect, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -11,15 +11,21 @@ export default function App() {
   useEffect(() => {
     let active = true;
     setStatus('Checking…');
-    probeAsync(sample)
-      .then(({ platform, text }) => {
-        if (!active) return;
-        const passed = platform === Platform.OS && text === sample;
-        setStatus(passed ? 'Round trip passed' : 'Unexpected native response');
-      })
-      .catch((error) => {
-        if (active) setStatus(String(error));
-      });
+    async function check() {
+      const { platform, text } = await probeAsync(sample);
+      if (platform !== Platform.OS || text !== sample) throw Error('Native echo failed');
+      const score = await cosineSimilarity([1, 0, 0], [0.8, 0.6, 0]);
+      if (!(Math.abs(score - 0.8) < 1e-6)) throw Error('Unexpected cosine ' + score);
+      const code = await cosineSimilarity([1], [1, 2]).then(
+        () => 'accepted',
+        (error) => error.code
+      );
+      if (code !== 'ERR_DIMENSION_MISMATCH') throw Error('Mismatch check failed: ' + code);
+      if (active) setStatus('Cosine ' + score.toFixed(6) + '\nDimension mismatch caught');
+    }
+    check().catch((error) => {
+      if (active) setStatus(String(error));
+    });
     return () => {
       active = false;
     };
@@ -29,13 +35,13 @@ export default function App() {
     <View style={styles.screen}>
       <View style={styles.content}>
         <Text style={styles.label}>EVIDENCE KIT / {Platform.OS.toUpperCase()}</Text>
-        <Text style={styles.title}>Native module</Text>
+        <Text style={styles.title}>Rust similarity</Text>
         <Text style={styles.copy}>
-          Send a sample through the native module and check that every character returns unchanged.
+          Compare two vectors in Rust, then verify that vectors of different lengths are rejected.
         </Text>
         <View style={styles.card}>
           <Text selectable style={styles.copy}>
-            {sample}
+            [1, 0, 0] · [0.8, 0.6, 0]
           </Text>
           <Text accessibilityLiveRegion="polite" testID="probe-status" style={styles.status}>
             {status}

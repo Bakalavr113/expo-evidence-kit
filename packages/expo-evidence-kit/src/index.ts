@@ -7,3 +7,11 @@ export type { NativeProbe };
 export async function probeAsync(text: string): Promise<NativeProbe> {
   return native.probeAsync(text);
 }
+
+/** Sends small vectors to Rust as f32 values. Keep corpus-sized data native. */
+export async function cosineSimilarity(
+  left: readonly number[],
+  right: readonly number[]
+): Promise<number> {
+  return native.cosineSimilarity(left, right);
+}
