@@ -76,3 +76,28 @@ node --experimental-strip-types tools/search.mts
 Both programs generate 384 components per row using the same wrapping 32-bit recurrence seeded by row number, with seed zero for the fixed query. Five warmups precede 100 timed calls per size. Percentiles use nearest rank. Timings include query normalization, validated dot products and bounded sorted selection. Ingestion is excluded. All three ordered ID lists matched across runtimes.
 
 This is a warm single-query comparison. Rust iterates a BTreeMap and Node iterates an ordered array of active rows. Node implements the scan only. Neither measures a bridge, Hermes, device memory pressure or real-world retrieval quality. For a separate Criterion run use `cd rust && cargo bench --bench search`.
+
+## Milestone 3 · Chunk retrieval
+
+From rust/ run `cargo test --test evidence` and `cargo bench --bench evidence -- --warm-up-time 1 --measurement-time 2 --sample-size 50`. Five integration tests exercise foreign, stale and missing keys, duplicate and overlapping evidence, deterministic ties, adjacent multilingual ranges, failed ingestion and query validation.
+
+Apple Silicon host, 500 synthetic documents with two overlapping 384-dimensional chunks each, fixed query, top five. Criterion estimated 317.87 µs (306.08–335.03 µs) with six high outliers among 50 samples. Includes query normalization, scoring, sorting, overlap suppression and citation construction. Snapshot construction is excluded.
+
+## Milestone 4 · Hybrid retrieval
+
+Run `cargo bench --bench evidence -- hybrid --warm-up-time 1 --measurement-time 2 --sample-size 50` from rust/. Same 1,000 chunks as Milestone 3 plus 100 precomputed keyword hits, no code constraint, top five. Host Criterion estimate 460.42 µs (453.84–467.72 µs), three high outliers. Includes the vector scan, fusion and citation selection. Excludes keyword retrieval, embedding generation, indexing and mobile bridge costs.
+
+## E01 · TypeScript acceptance baseline
+
+Node 22.13.0 and TypeScript 5.9.3 passed strict checking and three local tests. All 13 steps in fixtures/cases.json completed with five search and two ask assertions. Additional checks cover significant zeros, near codes, ambiguous questions, retry conflicts and stale imports after reopening a deletion. Injecting a foreign workspace with a correct quote caused the runner to reject the result as expected. See README for reproduction.
+
+## E02 · Native development build log · 14 December 2026
+
+Node 22.13.0, Expo 58.1.3, expo-dev-client 58.0.23, React 19.3.0, React Native 0.88.1, Rust 1.100.1 (standalone only). The SDK recommended RN 0.88.2. The installed template pinned 0.88.1 and Android compiled Expo Modules Core from source. Recheck the patch before release. Offline Metro warned about manifest assets. The playground uses system text.
+
+| Target | Build | Observed result |
+|---|---|---|
+| iPhone 17 simulator, iOS 26.5 arm64 | Xcode 26.5, CocoaPods 1.16.2, Debug | [Round trip passed](screenshots/ios-probe.png) |
+| Pixel 8 Pro emulator, Android API 35 arm64 | Java 21.0.5, compile SDK 37, NDK 27.1.12297006, Kotlin 2.2.10, assembleDebug | [Round trip passed](screenshots/android-probe.png) |
+
+Installed and launched both clients against local Metro. The app compared the platform and multilingual string returned by the native AsyncFunction. Clean offline npm installs using the populated cache, TypeScript build, playground type check, module lint and two mocked Jest tests passed. See the [module README](../packages/expo-evidence-kit/README.md) for reproduction. Physical phones, release builds and Rust bindings remain untested.

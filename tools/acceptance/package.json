@@ -1,0 +1,12 @@
+{
+  "name": "evidence-acceptance",
+  "private": true,
+  "scripts": {
+    "check": "tsc --noEmit --strict --target es2022 --module nodenext --allowImportingTsExtensions *.mts",
+    "test": "node --experimental-strip-types --experimental-sqlite --test runner.test.mts"
+  },
+  "devDependencies": {
+    "@types/node": "22.13.1",
+    "typescript": "5.9.3"
+  }
+}

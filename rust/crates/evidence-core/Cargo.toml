@@ -14,3 +14,7 @@ harness = false
 [[bench]]
 name = "search"
 harness = false
+
+[[bench]]
+name = "evidence"
+harness = false

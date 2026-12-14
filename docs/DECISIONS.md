@@ -19,3 +19,33 @@ Each VectorStore belongs to one workspace and one fixed embedding dimension. The
 Normalize once per write and query. Scan all active records and keep a sorted Vec of up to K borrowed hits. Binary insertion is simple for K=5 and avoids sorting the corpus. With N records and D dimensions, worst-case time is O(N × (D + K)) because insertion can shift K elements. Scratch space is O(D + K). Reconsider a heap if large limits become common.
 
 Hits borrow IDs from the store. Rust prevents mutation through &mut self while those references are still in use. A future native adapter must copy compact results across the boundary and recheck workspace epoch and revision before display.
+
+## 004 · Evidence snapshots and ranking
+
+Keep the mutable single-vector store as a baseline. Build an independent Snapshot from one authorized workspace and one active revision per document. The host omits deleted or pending sources and replaces the snapshot on revision or workspace changes. This avoids reading a changing index during ranking. The caller must recheck freshness before presenting results.
+
+Each chunk owns a normalized vector and borrows its original anchor and quote. Offsets are half-open UTF-8 byte ranges within a section. Rust str::get rejects invalid boundaries. Only the snapshot supplies citation text. External candidates supply identifiers and a finite score where larger is better.
+
+Rank matching candidates by descending score, ascending document ID and ascending chunk ID. Keep the highest-ranked passage when ranges intersect in the same document and anchor. Adjacent ranges remain eligible. Apply the limit after suppression so duplicates cannot exhaust the result budget. For M eligible candidates, sorting costs O(M log M) and overlap checks cost up to O(MK). Scratch storage grows with M. Benchmark before optimizing this correctness baseline.
+
+InsufficientEvidence means no eligible passage. Supported indicates available passages only. Semantic relevance thresholds and answer verification remain separate work.
+
+## 005 · Reciprocal Rank Fusion and exact identifiers
+
+Snapshot::fuse accepts two external candidate pools. Snapshot::hybrid_search accepts external keyword scores and computes semantic scores from the query vector. Higher scores must indicate better matches within each pool. The adapter must invert lower-is-better scores before calling either method. Use full candidate pools where possible because discarded hits cannot be recovered.
+
+The host extracts and canonicalizes identifiers using the same rules for ingestion and queries. Attach trusted codes to active documents via add_document_with_codes. Every supplied query code must match the same document exactly, including leading zeros. An empty slice disables this filter. Missing codes yield insufficient evidence even when vector matches exist. Plain rank and search are unfiltered by code.
+
+Filter before assigning one-based positions. Sort by score and stable IDs, count each chunk once per channel and sum 1/(60 + rank) over present channels. Apply overlap suppression and limit after fusion. Citation.fusion exposes both ranks and FusionTrace::score reconstructs the score. This measures agreement across lists, not confidence. The full vector scan votes even for weak matches. Relevance thresholds still need calibration. Candidate storage grows linearly with the size of both input pools.
+
+## 006 · E01 adapter comparison
+
+Keep the asynchronous comparison interface in tools/acceptance independent of the eventual public Expo SDK. An Open factory binds each handle to one workspace. The runner closes the previous handle when switching accounts or reopening. It reads the canonical fixture directly to avoid duplicate expectations. A discriminated result carries workspace and status, plus document ID, revision and verbatim quote when supported.
+
+The Node desktop reference uses a separate SQLite file per workspace and a single writer. Null code and quote retain the deletion revision. Only one distinct explicit INV code is supported. Synchronous database calls are confined to this desktop test implementation.
+
+## 007 · Expo module boundary
+
+Keep the playground in the standalone module's example directory. Its file dependency exercises Expo autolinking against the local package. Generate app-specific native projects with prebuild and track the reusable Swift and Kotlin module sources. Keep npm publication disabled.
+
+The asynchronous probe checks text and platform transport independently of retrieval. The next adapter should convert snapshot-borrowed Rust citations into owned compact results before handing them to UniFFI. Keep bulk embeddings native.

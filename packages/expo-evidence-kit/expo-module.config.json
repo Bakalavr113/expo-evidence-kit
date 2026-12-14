@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["ExpoEvidenceKitModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.evidencekit.ExpoEvidenceKitModule"]
+  }
+}

@@ -10,8 +10,8 @@ A mobile engineer maintains an offline field or procurement app. Their users wor
 
 | ID | Work in order | Done when |
 |---|---|---|
-| E01 | Run the Python smoke test. Copy the cases in fixtures/cases.json into a test runner. Define the common adapter contract in TypeScript. | Every result compares workspace, expected document, revision, quote and status. |
-| E02 | Create a standalone Expo module under packages using npx create-expo-module@latest expo-evidence-kit. Keep the generated example app. Pin Node, Expo, RN, Xcode, NDK and Rust versions in the first build log. | A dev build runs on iOS and Android, with versions recorded. |
+| E01 | Completed locally. The Python probe and TypeScript adapter runner use synthetic data. The runner reads fixtures/cases.json directly. | Every result compares workspace, expected document, revision, quote and status. |
+| E02 | Completed locally on simulator and emulator. See the [development build log](docs/VALIDATION.md) and [example app](packages/expo-evidence-kit/README.md). | A dev build runs on iOS and Android, with versions recorded. |
 | E03 | Extend the vector foundation in rust/crates/evidence-core. Implement a pure function that collapses duplicate hits and rejects inactive revisions. Write cargo tests first. | Same fixture input always yields the same ordering. No live DB dependency. |
 | E04 | Use UniFFI for generated Swift and Kotlin bindings. Link an iOS XCFramework and Android arm64 shared library. Expose an asynchronous rank call in Expo. | A local release build returns the same IDs as Rust tests on both phones. |
 | E05 | Implement one reference adapter using Expo SQLite FTS5 and an indexed exact code column. Store documents per workspace. | Repeating a write produces no duplicates. All exact lookup cases pass after restart. |

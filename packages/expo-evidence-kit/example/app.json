@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "Evidence Playground",
+    "slug": "evidence-playground",
+    "scheme": "evidenceplayground",
+    "ios": { "bundleIdentifier": "dev.evidencekit.playground" },
+    "android": { "package": "dev.evidencekit.playground" },
+    "experiments": { "autolinkingModuleResolution": true }
+  }
+}

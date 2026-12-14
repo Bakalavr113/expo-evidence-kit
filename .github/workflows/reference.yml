@@ -9,3 +9,11 @@ jobs:
       - uses: actions/checkout@v4
       - run: python3 tools/probe.py
       - run: python3 -m json.tool fixtures/cases.json > /dev/null
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.13.0'
+      - working-directory: tools/acceptance
+        run: |
+          npm ci --ignore-scripts
+          npm run check
+          npm test
