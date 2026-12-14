@@ -49,3 +49,15 @@ The Node desktop reference uses a separate SQLite file per workspace and a singl
 Keep the playground in the standalone module's example directory. Its file dependency exercises Expo autolinking against the local package. Generate app-specific native projects with prebuild and track the reusable Swift and Kotlin module sources. Keep npm publication disabled.
 
 The asynchronous probe checks text and platform transport independently of retrieval. The next adapter should convert snapshot-borrowed Rust citations into owned compact results before handing them to UniFFI. Keep bulk embeddings native.
+
+## 008 · UniFFI boundary
+
+The evidence-ffi crate owns the exported API. Its Rust library supports tests, the static archive targets Swift, and the dynamic library supports Kotlin through JNA. The bindgen feature enables the CLI only for generation. The runtime and generator share one exact UniFFI 0.29.4 dependency. Generate from host library metadata under rust/target/bindings. Keep generated sources and binaries out of Git and regenerate together when changing exports.
+
+The diagnostic takes owned Vec<f32> arguments because buffers must survive conversion across the language boundary. The core borrows those allocations for the calculation. Map every VectorError explicitly to SimilarityError with u64 fields so platform pointer widths never change the exported type. UniFFI generates the low-level memory and calling conventions. Keep this synchronous function off the UI thread in the future Expo wrapper. Production ranking should exchange compact records instead of repeated vector copies.
+
+## 009 · Mobile Rust linking
+
+Use Expo Modules API AsyncFunction and requireNativeModule. No custom React Native TurboModule spec or Codegen configuration is needed for these calls. The generated UniFFI sources handle the Swift/Kotlin to Rust boundary. CocoaPods links an XCFramework of static Rust libraries and exposes the C header through the pod umbrella. Gradle consumes generated Kotlin and per-ABI shared libraries with JNA 5.17.0.
+
+Each platform converts JS numbers to Float before UniFFI serialization. Reject vector failures with stable codes ERR_EMPTY_VECTOR, ERR_DIMENSION_MISMATCH, ERR_NON_FINITE and ERR_ZERO_MAGNITUDE. This diagnostic copies vectors, so keep the corpus native when adding ranking.

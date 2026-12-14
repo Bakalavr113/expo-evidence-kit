@@ -101,3 +101,39 @@ Node 22.13.0, Expo 58.1.3, expo-dev-client 58.0.23, React 19.3.0, React Native 0
 | Pixel 8 Pro emulator, Android API 35 arm64 | Java 21.0.5, compile SDK 37, NDK 27.1.12297006, Kotlin 2.2.10, assembleDebug | [Round trip passed](screenshots/android-probe.png) |
 
 Installed and launched both clients against local Metro. The app compared the platform and multilingual string returned by the native AsyncFunction. Clean offline npm installs using the populated cache, TypeScript build, playground type check, module lint and two mocked Jest tests passed. See the [module README](../packages/expo-evidence-kit/README.md) for reproduction. Physical phones, release builds and Rust bindings remain untested.
+
+## E04 part 1 · Binding smoke tests
+
+On Apple Silicon macOS with Rust 1.100.1, Xcode 26.5, Java 21 and Gradle 9.4.1, run the following from the root. Set GRADLE_HOME to the unpacked distribution. The test reuses its Kotlin 2.3.0 compiler and JNA 5.17.0 jars. No global Kotlin installation is required.
+
+```sh
+tools/generate-bindings.sh
+GRADLE_HOME=$(echo "$HOME"/.gradle/wrapper/dists/gradle-9.4.1-bin/*/gradle-9.4.1) tools/test-bindings.sh
+```
+
+Swift linked the host static archive and Kotlin loaded the host dynamic library. Each reported 0.7999999928474427 for [1,0,0] and [0.8,0.6,0], within 1e-6 of 0.8. Both caught a typed dimension mismatch with lengths 1 and 2. The generated Kotlin code emitted a redundant conversion warning. Swift also passed type checking for the arm64 iOS simulator SDK.
+
+Reproduce mobile release libraries from rust/ on macOS with cargo-ndk 4.1.2 and NDK 27.1.12297006.
+
+```sh
+cargo build --locked -p evidence-ffi --lib --release --target aarch64-apple-ios --target aarch64-apple-ios-sim --target x86_64-apple-ios
+ANDROID_NDK_HOME="$HOME/Library/Android/sdk/ndk/27.1.12297006" cargo ndk -t arm64-v8a -t armeabi-v7a -t x86_64 -P 24 build --locked -p evidence-ffi --lib --release
+```
+
+Verified the exported cosine symbol in all three Apple archives and three Android shared libraries. These checks cover compilation and exports. Expo linking and execution of Rust on mobile remain pending.
+
+## E04 part 2 · Expo to Rust
+
+Using the E02 development environment, built release Rust libraries, linked them into debug apps and launched against local Metro. Both [iPhone 17 iOS 26.5](screenshots/ios-rust.png) and [Pixel 8 Pro API 35](screenshots/android-rust.png) passed. The playground verifies the multilingual echo, compares cosine similarity with 0.8 within 1e-6 and requires ERR_DIMENSION_MISMATCH for lengths one and two. The Android emulator needed a System UI wait during startup. Offline Metro warned about manifest assets. Neither prevented the check.
+
+Rebuild using the [module instructions](../packages/expo-evidence-kit/README.md). TypeScript build, lint, three Jest tests and example type checking passed. This run measures correctness only.
+
+## Variable-query scale run · 14 December 2026
+
+[Vector results](../research/vector-scale.json) and [SQLite probe](../research/sqlite-macos.json) are separate desktop runs. Reproduce from the root with `python3 tools/compare.py` and `python3 tools/probe.py --scale`. The original single-query baseline above remains for historical comparison.
+
+On macOS ARM64, Rust 1.100.1 and Node 22.13.0 used the previous 384-component generator, a growing corpus with row seeds 1 through N and independent query seeds 1,000,000 through 1,000,104 per size. The first five are warmups. Query generation and output are outside the timed interval. Each reported percentile uses nearest rank. Optimized Rust ran first, followed by Node. Every one of 400 result lists matched on all five ordered IDs and absolute score tolerance 1e-10. Different layouts, fixed execution order and one host limit generalization. Parity between implementations does not establish semantic relevance.
+
+The [demo](demo/comparison.mp4) animates measured p50 values with a per-size scale and ends with the actual Expo simulator screenshots. It is a replay of saved data. Regenerate with `python3 tools/demo.py` on macOS with Arial, Pillow and FFmpeg on PATH. The GIF is a reduced-frame-rate preview.
+
+Regression tests include all byte ranges around a multilingual string, signed zero, nonfinite stale candidates, 100,000 duplicate votes, 10,000 document revisions and deletions, revision ceilings, conflicting invoice sources and invalid Unicode workspace identifiers. The desktop reference conservatively abstains on multiple active sources for the same code.

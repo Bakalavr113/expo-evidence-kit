@@ -1,52 +1,92 @@
 # Expo Evidence Kit
 
-A proposed Expo SDK for answering questions from changing offline documents. Working package name `expo-evidence-kit`. Independent project. A private development module exists. No npm release exists yet.
+[![Reference checks](https://github.com/StasReeco/expo-evidence-kit/actions/workflows/reference.yml/badge.svg)](https://github.com/StasReeco/expo-evidence-kit/actions/workflows/reference.yml)
 
-**First demo** — Ask which terms apply to INV-418. Open the exact passage, switch accounts, replace a policy while offline, restart, then remove it. The same question must produce the current evidence or an explicit refusal. An optional local LLM may summarize the evidence.
+An independent Rust retrieval engine and Expo development module for apps that search changing offline documents.
 
-## Start in VS Code
+When invoice `INV-418` changes from 30 days to 14 days, the app should show the new clause, keep another account's terms separate, and stop showing the clause after deletion. The [acceptance suite](fixtures/cases.json) exercises that sequence against a desktop SQLite reference.
 
-Open this directory with File → Open Folder. In a terminal run the following with Python 3.10+ including SQLite FTS5. Keep assertions enabled. No downloads are required.
+**Development status** · The iOS and Android playground calls Rust for cosine similarity and handles typed errors. Exact search, hybrid ranking and citations run in the standalone Rust core. The full retrieval API, model inference and npm distribution are still pending.
+
+[![Animated comparison of Rust and TypeScript search on macOS, followed by iOS and Android integration checks](docs/demo/comparison.gif)](https://raw.githubusercontent.com/StasReeco/expo-evidence-kit/main/docs/demo/comparison.mp4)
+
+[Watch the 21-second MP4](https://raw.githubusercontent.com/StasReeco/expo-evidence-kit/main/docs/demo/comparison.mp4) · [Benchmark data](research/vector-scale.json) · [Run the playground](packages/expo-evidence-kit/README.md)
+
+## Architecture
+
+```mermaid
+flowchart TD
+    A["React Native playground · TypeScript"] --> B["Expo Modules API · AsyncFunction"]
+    B --> C["Swift · iOS"]
+    B --> D["Kotlin · Android"]
+    C --> E["UniFFI · static XCFramework"]
+    D --> F["UniFFI · JNA + shared library"]
+    E --> G["evidence-ffi"]
+    F --> G
+    G -->|"cosine similarity"| H["evidence-core · vector math"]
+    G -. "planned ranking API" .-> I["evidence-core · snapshot and ranking"]
+    I --> H
+    I --> J["Scoped citations · document, revision, anchor, UTF-8 byte range"]
+```
+
+- **Rust core** stores normalized embeddings and scans exact top-K. The mutable store rejects stale revisions and retains deletion tombstones in memory. Multi-chunk snapshots filter by workspace, revision and canonical codes before reciprocal rank fusion and overlap removal.
+- **Native boundary** uses Expo Modules and generated UniFFI bindings. The current diagnostic copies two small vectors and returns one number. The planned ranking API keeps corpus-sized data native.
+- **Desktop reference** implements the [adapter contract](tools/acceptance/contract.mts) with one SQLite database per workspace. The Ukrainian and Hebrew fixture questions exercise explicit invoice codes. Semantic language quality remains unmeasured.
+
+[Detailed architecture](docs/ARCHITECTURE.md) · [Engineering decisions](docs/DECISIONS.md) · [Progress](docs/PROGRESS.md)
+
+## Try it on iOS or Android
+
+Follow the [native build instructions](packages/expo-evidence-kit/README.md) to generate the Rust libraries and run a development client. Expo Go lacks this custom module.
+
+```ts
+import { cosineSimilarity } from 'expo-evidence-kit';
+
+const score = await cosineSimilarity([1, 0, 0], [0.8, 0.6, 0]);
+// Approximately 0.8, computed in Rust
+```
+
+The [iPhone simulator](docs/screenshots/ios-rust.png) and [Pixel emulator](docs/screenshots/android-rust.png) both returned the expected score and rejected unequal lengths with `ERR_DIMENSION_MISMATCH`.
+
+## Exact top-five search on Apple Silicon
+
+All **400 query runs** returned the same five IDs in order, with absolute score differences at most 1e-10. Each size used the same deterministic set of 100 distinct queries, following five warmups. Latencies are milliseconds per search.
+
+| Synthetic vectors | Rust p50 | Rust p95 | TypeScript / Node p50 | TypeScript / Node p95 |
+|---:|---:|---:|---:|---:|
+| 1,000 | 0.29 | 0.31 | 0.60 | 0.64 |
+| 10,000 | 2.91 | 2.98 | 6.14 | 6.36 |
+| 100,000 | 29.19 | 30.98 | 61.13 | 66.23 |
+| 250,000 | 73.38 | 74.59 | 152.19 | 163.25 |
+
+At 250,000 vectors the Node median was **2.07×** the Rust median in this run. Both implementations normalize 384-dimensional float32 inputs and use bounded sorted selection. Rust scans an ordered map and Node scans an ordered array. The numbers cover warm desktop search and exclude ingestion, embedding generation and the mobile bridge. They cannot predict Hermes or phone latency.
+
+### Reproduce the comparison
+
+Use Rust 1.100.1, Node 22.13.0 and Python 3.10+ on an idle host. The largest corpus alone uses 384 MB of raw vector data, plus containers and runtime overhead.
 
 ```sh
-python3 tools/probe.py
+python3 tools/compare.py
 python3 tools/probe.py --scale
 ```
 
-The smoke test checks a reference SQL query against synthetic invoices. The scale run creates a temporary database, tests up to 100,000 short records, prints JSON and removes it. These are desktop experiments. The Rust core supports in-memory exact top-K search over one active embedding per document. See the [store tests](rust/crates/evidence-core/tests/store.rs) for usage and [validation](docs/VALIDATION.md) for the Rust and TypeScript comparison. For multi-chunk documents, [evidence snapshots](rust/crates/evidence-core/tests/evidence.rs) support exact search and ranking of external candidates with original UTF-8 citations. Use `Snapshot::hybrid_search` with keyword candidates and a query vector, or `Snapshot::fuse` with two scored candidate pools. Both accept mandatory canonical identifiers and return per-channel ranks. See [the adapter requirements](docs/DECISIONS.md). The [Expo development playground](packages/expo-evidence-kit/README.md) verifies Swift and Kotlin transport. Rust linking is pending.
+The comparison runs optimized Rust and Node sequentially, checks every result and prints JSON. The separate SQLite probe measures identifier and common-word lookup up to 100,000 rows. See [validation](docs/VALIDATION.md) for methodology and limitations.
 
-## Rust core
-
-With Rust and Cargo 1.100.1 (tested), run the following from the repository root. The first test or benchmark run needs registry access for development dependencies.
+## Run the tests
 
 ```sh
+python3 tools/probe.py
+(cd tools/acceptance && npm ci --ignore-scripts && npm run check && npm test)
 cd rust
 cargo fmt --all -- --check
-cargo build --workspace
-cargo test --workspace
-cargo clippy --workspace --all-targets -- -D warnings
-cargo bench --bench vector -- --warm-up-time 1 --measurement-time 2 --sample-size 50
+cargo test --workspace --locked
+cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
 ```
 
-See [progress](docs/PROGRESS.md) and [decisions](docs/DECISIONS.md) for the current scope and numerical contract.
+For native wrapper tests and device setup see the [module README](packages/expo-evidence-kit/README.md). For Swift and Kotlin host tests see [binding verification](docs/VALIDATION.md#e04-part-1--binding-smoke-tests).
 
-1. [Implementation plan](PLAN.md) — milestones and first tasks
-2. [Research](docs/RESEARCH.md) — adoption data, competitors and naming
-3. [Architecture](docs/ARCHITECTURE.md) — boundaries, data model and public API
-4. [Validation](docs/VALIDATION.md) — test cases and scale measurements
-5. [Release plan](docs/RELEASE.md) — GitHub handoff and npm gates
+## Project notes
 
-Use synthetic fixtures only. No client code, real invoices, models or signing files belong in this repository. No open-source license has been selected.
+[Implementation plan](PLAN.md) · [Research](docs/RESEARCH.md) · [Release gates](docs/RELEASE.md) · [Changelog](CHANGELOG.md)
 
-## TypeScript acceptance checks
-
-Use Node 22.13.0. The [comparison contract](tools/acceptance/contract.mts) accepts workspace-scoped adapters. The [runner](tools/acceptance/runner.mts) reads fixtures/cases.json directly. Node's experimental SQLite implementation uses temporary files, one per workspace.
-
-```sh
-cd tools/acceptance
-npm ci --ignore-scripts
-npm run check
-npm test
-```
-
-The desktop reference resolves a single explicit invoice code and returns the current quote. The multilingual questions test identifier extraction only. No embeddings, Rust bridge or inference run here.
+Use synthetic fixtures only. Keep real documents, model weights and signing files outside the repository. No project license has been selected. Third-party notices remain in effect.

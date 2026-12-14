@@ -48,20 +48,25 @@ function search(rows: Row[], query: Float32Array): Hit[] {
   return best
 }
 
+const scale = process.argv.includes('--scale')
 const rows: Row[] = []
 const query = vector(0)
-for (const count of [1000, 10000, 100000]) {
+for (const count of [1000, 10000, 100000, 250000]) {
+  if (!scale && count === 250000) break
   for (let i = rows.length + 1; i <= count; i++) {
     rows.push({ id: String(i).padStart(6, '0'), values: normalize(vector(i)) })
   }
   const samples: number[] = []
   for (let i = 0; i < 105; i++) {
+    const input = scale ? vector(1_000_000 + i) : query
     const start = performance.now()
-    const hits = search(rows, query)
+    const hits = search(rows, input)
     const ms = performance.now() - start
     if (i >= 5) samples.push(ms)
-    if (i === 104) console.log(count, JSON.stringify(hits.map(h => h.document)).replaceAll(',', ', '))
+    if (scale && i >= 5) console.log(count, i, ms.toFixed(6), JSON.stringify(hits.map(h => h.document)), JSON.stringify(hits.map(h => h.score)))
+    if (!scale && i === 104) console.log(count, JSON.stringify(hits.map(h => h.document)).replaceAll(',', ', '))
   }
+  if (scale) continue
   samples.sort((a, b) => a - b)
   console.log('p50', samples[49].toFixed(4), 'p95', samples[94].toFixed(4), 'ms')
 }
