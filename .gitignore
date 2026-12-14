@@ -1,0 +1,9 @@
+node_modules/
+.expo/
+target/
+__pycache__/
+.env*
+*.db*
+*.gguf
+*.onnx
+.DS_Store

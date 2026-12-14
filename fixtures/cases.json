@@ -1,0 +1,18 @@
+{
+  "synthetic": true,
+  "steps": [
+    {"op":"upsert","workspace":"hotel","id":"terms","revision":1,"code":"INV-418","quote":"Payment is due in 30 days."},
+    {"op":"upsert","workspace":"restaurant","id":"terms","revision":1,"code":"INV-418","quote":"Payment is due in 90 days."},
+    {"op":"upsert","workspace":"hotel","id":"other","revision":1,"code":"INV-4180","quote":"Payment is due in 45 days."},
+    {"op":"search","workspace":"hotel","query":"INV-418","expected":["terms",1,"Payment is due in 30 days."]},
+    {"op":"search","workspace":"restaurant","query":"INV-418","expected":["terms",1,"Payment is due in 90 days."]},
+    {"op":"upsert","workspace":"hotel","id":"terms","revision":2,"code":"INV-418","quote":"Payment is due in 14 days."},
+    {"op":"reopen","workspace":"hotel"},
+    {"op":"search","workspace":"hotel","query":"INV-418","expected":["terms",2,"Payment is due in 14 days."]},
+    {"op":"ask","workspace":"hotel","query":"Коли потрібно оплатити INV-418?","expected":["terms",2,"Payment is due in 14 days."]},
+    {"op":"ask","workspace":"hotel","query":"מתי צריך לשלם את INV-418?","expected":["terms",2,"Payment is due in 14 days."]},
+    {"op":"remove","workspace":"hotel","id":"terms","revision":3},
+    {"op":"search","workspace":"hotel","query":"INV-418","expected":"insufficient_evidence"},
+    {"op":"search","workspace":"restaurant","query":"INV-418","expected":["terms",1,"Payment is due in 90 days."]}
+  ]
+}

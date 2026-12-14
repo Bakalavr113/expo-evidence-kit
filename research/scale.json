@@ -1,0 +1,49 @@
+{
+  "machine": "x86_64",
+  "os": "Linux",
+  "sqlite": "3.53.1",
+  "results": [
+    {
+      "rows": 1000,
+      "query": "identifier",
+      "p50_ms": 0.0342,
+      "p95_ms": 0.0702,
+      "bytes": 167936
+    },
+    {
+      "rows": 1000,
+      "query": "common",
+      "p50_ms": 1.0595,
+      "p95_ms": 1.4888,
+      "bytes": 167936
+    },
+    {
+      "rows": 10000,
+      "query": "identifier",
+      "p50_ms": 0.0522,
+      "p95_ms": 0.1374,
+      "bytes": 1384448
+    },
+    {
+      "rows": 10000,
+      "query": "common",
+      "p50_ms": 10.7657,
+      "p95_ms": 18.6142,
+      "bytes": 1384448
+    },
+    {
+      "rows": 100000,
+      "query": "identifier",
+      "p50_ms": 0.0566,
+      "p95_ms": 0.1349,
+      "bytes": 14086144
+    },
+    {
+      "rows": 100000,
+      "query": "common",
+      "p50_ms": 120.0875,
+      "p95_ms": 147.0393,
+      "bytes": 14086144
+    }
+  ]
+}
