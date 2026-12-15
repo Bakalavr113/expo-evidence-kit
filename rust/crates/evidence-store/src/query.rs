@@ -1,4 +1,4 @@
-use crate::{Answer, Citation, Query, Reason, StoreError, Workspace, write::valid_date};
+use crate::{Answer, Citation, Query, Reason, StoreError, Workspace};
 use evidence_core::lexical::code_tokens;
 use rusqlite::params;
 
@@ -18,9 +18,18 @@ FROM history h JOIN revisions r ON r.document=h.document AND r.revision=(
 )";
 
 impl Workspace {
+    /// The single distinct code mentioned in `text`, if there is exactly one.
+    pub fn requested_code<'t>(&self, text: &'t str) -> Option<&'t str> {
+        let pattern = self.config.code_pattern.as_ref()?;
+        let mut tokens = code_tokens(text).filter(|token| pattern.matches(token));
+        let code = tokens.next()?;
+        tokens.all(|other| other == code).then_some(code)
+    }
+
     pub fn query(&self, q: &Query) -> Result<Answer, StoreError> {
-        if !q.as_of.as_deref().is_none_or(valid_date) || q.limit > i64::MAX as usize {
-            return Err(StoreError::Invalid("date or limit".into()));
+        self.check_date(q.as_of.as_deref())?;
+        if q.limit > i64::MAX as usize {
+            return Err(StoreError::Invalid("limit".into()));
         }
         if let Some(v) = &q.vector {
             self.config.validate_vector(v)?;
@@ -28,17 +37,11 @@ impl Workspace {
         let empty = Answer::InsufficientEvidence {
             excluded_deleted: 0,
             excluded_superseded: 0,
+            ambiguous: 0,
         };
-        let Some(pattern) = &self.config.code_pattern else {
+        let Some(code) = self.requested_code(&q.text) else {
             return Ok(empty);
         };
-        let mut tokens = code_tokens(&q.text).filter(|token| pattern.matches(token));
-        let Some(code) = tokens.next() else {
-            return Ok(empty);
-        };
-        if tokens.any(|other| other != code) {
-            return Ok(empty);
-        }
         let mut matches = self.reader.prepare_cached(MATCHES)?;
         let mut rows = matches.query(params![code, q.as_of])?;
         let mut required = self.reader.prepare_cached(
@@ -47,7 +50,7 @@ impl Workspace {
         let mut selected = None;
         let mut deleted = 0;
         let mut superseded = 0;
-        let mut ambiguous = false;
+        let mut matching = 0;
         while let Some(row) = rows.next()? {
             let document: String = row.get(0)?;
             let revision: u64 = row.get(2)?;
@@ -68,12 +71,13 @@ impl Workspace {
                     break;
                 }
             }
-            if eligible && selected.replace((document, revision)).is_some() {
-                ambiguous = true;
+            if eligible {
+                matching += 1;
+                selected = Some((document, revision));
             }
         }
         if let Some((document, revision)) = selected
-            && !ambiguous
+            && matching == 1
             && q.limit > 0
         {
             let citations = self
@@ -107,6 +111,7 @@ impl Workspace {
         Ok(Answer::InsufficientEvidence {
             excluded_deleted: deleted,
             excluded_superseded: superseded,
+            ambiguous: if matching > 1 { matching } else { 0 },
         })
     }
 }

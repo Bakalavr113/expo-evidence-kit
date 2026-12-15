@@ -53,10 +53,11 @@ private func answer(_ result: Answer) -> Payload {
   case .supported(let hits): return ["status": "supported", "hits": hits.map(citation)]
   case .candidates(let id, let hits):
     return ["status": "candidates", "queryId": Double(id), "hits": hits.map(citation)]
-  case .insufficientEvidence(let deleted, let superseded):
+  case .insufficientEvidence(let deleted, let superseded, let ambiguous):
     var result: Payload = ["status": "insufficient_evidence", "hits": [Payload]()]
     if let deleted { result["excludedDeleted"] = Double(deleted) }
     if let superseded { result["excludedSuperseded"] = Double(superseded) }
+    if let ambiguous { result["ambiguousDocuments"] = Double(ambiguous) }
     return result
   }
 }
@@ -82,6 +83,9 @@ private func reply(_ call: () throws -> Any) -> Payload {
       position = index
     case .Conflict(let index): code = "CONFLICT"
       position = index
+    case .ScheduledConflict(let index): code = "SCHEDULED_CONFLICT"
+      position = index
+    case .HistoryCompacted: code = "HISTORY_COMPACTED"
     }
     var failure: Payload = ["error": code]
     if let position { failure["index"] = Int(position) }
@@ -144,11 +148,18 @@ public class ExpoEvidenceKitModule: Module {
     AsyncFunction("changeCodePattern") { [session] (handle: Int, prefix: String, alpha: Bool) in
       session.run(handle) { try Double($0.changeCodePattern(pattern: Pattern(prefix: prefix, alphanumeric: alpha))) }
     }
-    AsyncFunction("applyChanges") { [session] (handle: Int, rows: [InputRow]) in
+    AsyncFunction("applyChanges") { [session] (handle: Int, rows: [InputRow], supersede: Bool) in
       session.run(handle) { db in
-        try db.apply(changes: rows.map { Change(row: try $0.row(), effectiveFrom: $0.effectiveFrom) })
+        try db.apply(changes: rows.map { Change(row: try $0.row(), effectiveFrom: $0.effectiveFrom) },
+                     supersedeScheduled: supersede)
         return NSNull()
       }
+    }
+    AsyncFunction("compact") { [session] (handle: Int, asOf: String) in
+      session.run(handle) { try Double($0.compact(asOf: asOf)) }
+    }
+    AsyncFunction("deleteV1Archive") { [session] (handle: Int) in
+      session.run(handle) { try $0.deleteV1Archive() }
     }
     AsyncFunction("readRow") { [session] (handle: Int, id: String, asOf: String?) in
       session.run(handle) { db -> Any in

@@ -19,7 +19,13 @@ export default requireNativeModule<{
   migrationSkippedCodes(handle: number): Reply<number>;
   changeCodePattern(handle: number, prefix: string, alphanumeric: boolean): Reply<number>;
   readRow(handle: number, id: string, asOf: string | null): Reply<StoredRow | null>;
-  applyChanges(handle: number, changes: NativeChange[]): Reply<void>;
+  applyChanges(
+    handle: number,
+    changes: NativeChange[],
+    supersedeScheduled: boolean
+  ): Reply<void>;
+  compact(handle: number, asOf: string): Reply<number>;
+  deleteV1Archive(handle: number): Reply<boolean>;
   queryIndex(handle: number, query: NativeQuery): Reply<SearchResult>;
   verify(handle: number, id: number, scores: number[]): Reply<SearchResult>;
 

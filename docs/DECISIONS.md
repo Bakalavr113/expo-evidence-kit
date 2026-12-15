@@ -178,3 +178,19 @@ The result counts deleted postings, so one code can count multiple times. Docume
 The Expo module owns the storage root and one generated UniFFI workspace. A Rust mutex serializes access and shutdown releases the database lock. Account generations prevent late results from crossing workspace switches. The Rust answer enum works like a TypeScript discriminated union. Only the candidates variant carries a verification ID. The existing one-section API keeps its AND keyword semantics during the transition to T5. Verification forwards the store result, including UNIMPLEMENTED until T6.
 
 Batching amortizes bridge and durable commit costs. A call rejects more than 100 changes so callers know the entire batch commits or rolls back. The store reports validation positions separately from messages. Single writes use a one-element batch. SQLite selects the latest eligible revision before ranking and reads citation metadata at the same date. The legacy row conversion preserves existing content hashes. The FFI crate uses serde_json only in tests to read synthetic fixtures and construct v1 imports.
+
+## 028 · Unreachable text is deleted, scheduled changes are protected
+
+An undated revision is eligible on every date, so it hides every lower revision. A dated one hides lower revisions that start on the same day or later. The write that hides a chunk now deletes it. Dated queries stay complete because only text that no date could return is removed. BM25 statistics then depend on reachable text alone. Scheduled text still counts before its date.
+
+The same rule exposed a defect. Correcting today's text with an undated revision silently cancelled a change scheduled for next year. Such a write now fails with `ScheduledConflict` and the index of the change. The host can date the correction, resend the scheduled change with a higher revision, or cancel it with `supersede_scheduled`. The flag belongs to the call and not to a document, so it stays visible where the decision is made. The store does not know today's date. Once a dated rule is in force, date the next write as well, or call `compact` with the current date.
+
+`compact(as_of)` erases the revisions, codes, hashes and text that cannot be in force on or after the date. It keeps the deletion marker, so stale writes still fail, but refusals no longer count what was erased. The date is stored, and queries for earlier dates fail with `HistoryCompacted` instead of returning a partial answer. A query without a date finds nothing for a document whose rule in force is dated.
+
+Deleting a row does not erase it. SQLite `secure_delete` overwrites freed pages, the FTS5 `secure-delete` option removes terms from the index, and `compact` truncates the write-ahead log. Tests search the raw files for the deleted text. Until `compact` or `close`, the log can still contain it. Flash storage, filesystem snapshots and backups are outside the store's control. The cost is slower replacement, see [VALIDATION.md](VALIDATION.md#store-hardening).
+
+Schema version 3 rebuilds the keyword index from the stored quotes in one transaction on first open. FTS5 split words at combining marks, so दिन matched दान. Marks now belong to words. U+02BC is a letter in Unicode, so обʼєкт did not match об'єкт. Text analysis now splits at all three apostrophes, which keeps `supplier` matching `supplier's`. Codes are unaffected.
+
+## 029 · Remove unused public API before the first release
+
+`rankEvidence` ranked rows sent from JavaScript. No app code has used it since native search moved to SQLite, and it let a caller decide which rows were active. `lookupInvoice` duplicated `lookupCode`. Both are removed. Ranking and fusion stay in the core for T5. The in-memory `LexicalIndex` moved to test support, where it serves as an independent reference for the SQLite index.

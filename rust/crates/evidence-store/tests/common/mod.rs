@@ -16,13 +16,16 @@ pub struct Root(pub PathBuf);
 
 impl Root {
     pub fn new(tag: &str) -> Self {
+        // The clock alone is too coarse for tests that start together.
+        static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
         let nanos = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .unwrap()
             .as_nanos();
         let path = std::env::temp_dir().join(format!(
-            "evidence-store-{tag}-{}-{nanos}",
-            std::process::id()
+            "evidence-store-{tag}-{}-{nanos}-{}",
+            std::process::id(),
+            NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
         ));
         std::fs::create_dir_all(&path).unwrap();
         Self(path)

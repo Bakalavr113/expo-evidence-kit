@@ -18,9 +18,9 @@ fun main() {
         openWorkspace(root.path, "smoke", false, Pattern("PO-", true)).use { db ->
             fun change(id: String, text: String) =
                 Change(StoredRow(id, 1uL, Section(text, "page", "PO-A1")), null)
-            db.apply(listOf(change("a", "Due")))
+            db.apply(listOf(change("a", "Due")), false)
             try {
-                db.apply(listOf(change("b", "Later"), change("a", "Changed")))
+                db.apply(listOf(change("b", "Later"), change("a", "Changed")), false)
                 error("Expected conflict")
             } catch (e: StoreException.Conflict) { check(e.index == 1u) }
             check(db.read("b", null) == null)

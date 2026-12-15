@@ -105,6 +105,14 @@ Use YYYY-MM-DD for optional `effectiveFrom` on writes and `asOf` on search or ex
 
 A refused exact lookup reports `excludedDeleted` and `excludedSuperseded`, so the app can say that a source existed but is no longer current. Keyword search leaves both undefined because it does not count them.
 
+A write that would hide a revision scheduled for a later date fails with `SCHEDULED_CONFLICT`. Give the correction its own `effectiveFrom`, resend the scheduled change with a higher revision, or cancel it on purpose:
+
+```ts
+await index.remove({ id: 'terms', revision: 4 }, { supersedeScheduled: true });
+```
+
+When several active documents share a code, `lookupCode` refuses to choose and reports their number in `ambiguousDocuments`.
+
 Treat `candidates` hits as unverified. The interface accepts `index.verify(result.queryId, scores)` in citation order for that status. Candidate retrieval is scheduled for T5 and the verification gate for T6. Until then the store returns `UNIMPLEMENTED` for verification.
 
 ## Storage and migration
@@ -113,9 +121,15 @@ The native module uses an unencrypted SQLite database per workspace in `evidence
 
 On first open, a v1 workspace is imported in one transaction. Each active section becomes one chunk. Deleted rows retain their revision. A nonempty code outside the configured pattern is omitted while its text stays searchable. Call `await index.migrationSkippedCodes()` for the persisted number of affected rows. The original directory is renamed to `<hex>.migrated-v1` and kept. A corrupt row aborts the import. Repair the source before retrying. The separate Expo SQLite experiment is outside the v1 JSON migration.
 
+## Erasing data and backups
+
+Replaced and deleted text is removed from the database, but the write-ahead log can keep it until the workspace closes. `await index.compact('2026-12-16')` erases everything that cannot be in force on or after that date, including revision history, and empties the log. Later queries for earlier dates fail with `HISTORY_COMPACTED`. `await index.deleteV1Archive()` deletes the original v1 files once you no longer need them.
+
+The database is not encrypted by this library. It relies on the app sandbox and the device's own storage encryption. Backups are the host app's decision: on Android set `"allowBackup": false` in app.json or exclude `evidence-v2` and `evidence-v1` from backup rules. On iOS the files are in Application Support, which iCloud and computer backups include by default. Copies in existing backups are not erased by `compact`.
+
 ## Memory and Unicode
 
-Enable the optional Ukrainian day-form analyzer with `openEvidenceKit({ workspace: 'hotel', ukrainian: true })`. It matches днів with дні. NFKC and lowercase apply by default to free text. Exact metadata filters and quoted text preserve original bytes.
+Keyword search treats ', ’ and ʼ as the same apostrophe. Enable the optional Ukrainian day-form analyzer with `openEvidenceKit({ workspace: 'hotel', ukrainian: true })`. It matches днів with дні. NFKC and lowercase apply by default to free text. Exact metadata filters and quoted text preserve original bytes.
 
 Await writes sequentially or use a small bounded pool. At 32 pending submissions the wrapper rejects new work with BUSY. Close remains available. The previous in-memory admission budget is obsolete. A rejected write leaves the previous revision intact.
 

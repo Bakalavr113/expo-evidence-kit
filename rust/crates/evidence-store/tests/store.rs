@@ -74,7 +74,8 @@ fn mandatory_codes_ambiguity_and_exclusions_follow_effective_revision() {
         ws.query(&dated).unwrap(),
         Answer::InsufficientEvidence {
             excluded_deleted: 1,
-            excluded_superseded: 1
+            excluded_superseded: 1,
+            ambiguous: 0,
         }
     );
     assert_eq!(

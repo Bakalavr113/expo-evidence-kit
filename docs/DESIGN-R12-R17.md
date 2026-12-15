@@ -70,7 +70,8 @@ CREATE TABLE codes (
 CREATE INDEX codes_by_revision ON codes(document, revision);
 
 CREATE VIRTUAL TABLE chunk_terms USING fts5(
-  terms, content='chunks', content_rowid='rowid', tokenize='unicode61 remove_diacritics 0'
+  terms, content='chunks', content_rowid='rowid',
+  tokenize="unicode61 remove_diacritics 0 categories 'L* N* Co Mn Mc'"
 );
 -- AFTER INSERT and AFTER DELETE triggers on chunks keep chunk_terms in sync.
 ```
@@ -78,7 +79,7 @@ CREATE VIRTUAL TABLE chunk_terms USING fts5(
 The rules this layout encodes:
 
 - **Eligibility is a date-scoped join.** On date `D`, a document's eligible revision is its highest revision with `effective_from IS NULL OR effective_from <= D`. If that revision is a deletion, nothing is eligible. Queries without a date treat every dated revision as ineligible, so a future rule can never leak in. The host supplies dates and the store never reads the clock, which keeps results deterministic. Every ranking step starts from this join, so no model can widen it.
-- **Future revisions are stored, superseded ones are compacted.** A write may add a revision that takes effect later while the current one stays eligible. `compact(as_of)` deletes revisions, chunks and codes that can never become eligible again on or after `as_of`. Keep them only if an audit feature needs them, and never let them be eligible for answers.
+- **Future revisions are stored, unreachable text is deleted.** A write may add a revision that takes effect later while the current one stays eligible. Chunks that no date can reach are deleted in the write that hides them. `compact(as_of)` deletes the revisions, chunks and codes that cannot be eligible on or after `as_of`, and earlier dates are refused afterwards. See decision 028.
 - **Rust owns text analysis.** `terms` stores the output of the core analyzer: NFKC, lowercase, optional language folding. FTS5 only splits that output on spaces. Keyword behaviour stays identical across platforms and independent of the SQLite build.
 - **Vectors live with their chunk.** A vector is written in the same transaction as its revision, so a crash can never pair a vector with the wrong text.
 - **Store sections, not just chunks?** Keep only chunk quotes. A citation needs the quote, anchor and byte range, and the host still owns the full source document for its viewer.
@@ -95,7 +96,8 @@ The rules this layout encodes:
 2. In one `IMMEDIATE` transaction, for each change, read the document's highest stored revision and the hash of the same revision if it exists:
    - lower than the highest stored revision → `Stale`, and the whole batch rolls back;
    - an equal revision with an equal hash and date → no-op; anything else → `Conflict`, rollback;
-   - otherwise insert the revision, its chunks and its codes. Earlier revisions stay until `compact`.
+   - a lower revision scheduled for a later date than this change → `ScheduledConflict`, rollback, unless the caller sets `supersede_scheduled`;
+   - otherwise insert the revision, its chunks and its codes. Earlier revision numbers, hashes and codes stay until `compact`.
 3. Commit, then apply the same changes to the in-memory `VectorIndex`. If the process dies between the commit and this step, the next open rebuilds the index from the database.
 
 Batch errors name the failing change index, so the host can retry the rest.

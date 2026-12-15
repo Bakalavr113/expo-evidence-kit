@@ -12,11 +12,14 @@
 //! Every query also receives adversarial keyword candidates with the highest
 //! score: every other revision of its workspace (older or not yet effective)
 //! and every document of the other workspace. None may ever be cited.
+#[path = "../tests/support/lexical_index.rs"]
+mod lexical_index;
 use evidence_core::{
     evidence::{Candidate, Chunk, Outcome, Snapshot},
-    lexical::{LexicalIndex, ukrainian_terms},
+    lexical::ukrainian_terms,
     store::{DocumentId, WorkspaceId},
 };
+use lexical_index::LexicalIndex;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 

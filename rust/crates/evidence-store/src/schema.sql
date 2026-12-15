@@ -1,6 +1,7 @@
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;
 -- schema_version, embedding_model, embedding_dimension, reranker_model,
--- gate_kind ('score'|'margin'), gate_threshold, code_pattern
+-- gate_kind ('score'|'margin'), gate_threshold, code_pattern, analyzer,
+-- migration_skipped_codes, compacted_through
 
 CREATE TABLE revisions (
   document       TEXT NOT NULL,
@@ -33,12 +34,6 @@ CREATE TABLE codes (
   FOREIGN KEY (document, revision) REFERENCES revisions ON DELETE CASCADE
 ) STRICT, WITHOUT ROWID;
 
-CREATE VIRTUAL TABLE chunk_terms USING fts5(
-  terms, content='chunks', content_rowid='rowid', tokenize='unicode61 remove_diacritics 0'
-);
-CREATE TRIGGER chunks_insert AFTER INSERT ON chunks BEGIN
-  INSERT INTO chunk_terms(rowid, terms) VALUES (new.rowid, new.terms);
-END;
-CREATE TRIGGER chunks_delete AFTER DELETE ON chunks BEGIN
-  INSERT INTO chunk_terms(chunk_terms, rowid, terms) VALUES ('delete', old.rowid, old.terms);
-END;
+-- Read codes back by document, and find chunks without an embedding, without scans.
+CREATE INDEX codes_by_revision ON codes(document, revision);
+CREATE INDEX chunks_without_vector ON chunks(document, revision, ordinal) WHERE vector IS NULL;

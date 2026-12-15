@@ -1,5 +1,7 @@
 use criterion::{Criterion, criterion_group, criterion_main};
-use evidence_core::lexical::LexicalIndex;
+#[path = "../tests/support/lexical_index.rs"]
+mod lexical_index;
+use lexical_index::LexicalIndex;
 fn bench(c: &mut Criterion) {
     let mut index = LexicalIndex::default();
     let mut previous = 0;

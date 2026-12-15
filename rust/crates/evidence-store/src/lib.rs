@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 //! Dates are ISO 8601 calendar dates (`YYYY-MM-DD`) supplied by the host. The
 //! store never reads the system clock, so results stay deterministic.
+mod compact;
 mod database;
 pub mod legacy;
 mod pattern;
@@ -108,6 +109,12 @@ pub enum Change {
     },
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct ApplyOptions {
+    /// Let a change cancel lower revisions that are scheduled for a later date.
+    pub supersede_scheduled: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Query {
     pub text: String,
@@ -157,6 +164,8 @@ pub enum Answer {
     InsufficientEvidence {
         excluded_deleted: usize,
         excluded_superseded: usize,
+        /// Active documents sharing the requested code, when there is more than one.
+        ambiguous: usize,
     },
 }
 
@@ -171,6 +180,13 @@ pub enum StoreError {
     Conflict {
         index: usize,
     },
+    /// The change would hide a revision that has not taken effect yet. Nothing was
+    /// committed. Date the change, or set [`ApplyOptions::supersede_scheduled`].
+    ScheduledConflict {
+        index: usize,
+    },
+    /// The date precedes the last compaction, so the answer could be incomplete.
+    HistoryCompacted,
     Busy,
     /// The handle, or a query ID, belongs to a closed or switched workspace.
     Closed,
@@ -205,9 +221,12 @@ pub struct Workspace {
     name: String,
     config: WorkspaceConfig,
     skipped_codes: usize,
-    writer: rusqlite::Connection,
+    compacted_through: Option<String>,
+    archive: PathBuf,
+    // Fields drop in order. The read-only connection cannot remove the write-ahead
+    // log, so the writer must close after it, and the lock after both.
     reader: rusqlite::Connection,
-    // Drop last, after SQLite closes both connections.
+    writer: rusqlite::Connection,
     _lock: std::fs::File,
 }
 

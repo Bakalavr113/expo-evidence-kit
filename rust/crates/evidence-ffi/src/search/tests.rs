@@ -22,7 +22,7 @@ fn batch(row: Row) -> Change {
 }
 impl Workspace {
     fn write(&self, row: Row) -> Result<(), StoreError> {
-        self.apply(vec![batch(row)])
+        self.apply(vec![batch(row)], false)
     }
     fn read_row(&self, id: &str) -> Result<Option<Row>, StoreError> {
         Ok(self.read(id.into(), None)?.map(Into::into))
@@ -325,11 +325,11 @@ fn atomic_batches_and_dates() {
     let root = Temp::new("batch");
     let db = open(&root.0, "shop".into(), false).unwrap();
     assert_eq!(
-        db.apply((0..101).map(|_| batch(row(1, "early"))).collect()),
+        db.apply((0..101).map(|_| batch(row(1, "early"))).collect(), false),
         Err(StoreError::InvalidRequest)
     );
     assert_eq!(
-        db.apply(vec![batch(row(1, "early")), batch(row(1, "late"))]),
+        db.apply(vec![batch(row(1, "early")), batch(row(1, "late"))], false),
         Err(StoreError::Conflict { index: 1 })
     );
     assert_eq!(db.read("terms".into(), None), Ok(None));
@@ -338,11 +338,11 @@ fn atomic_batches_and_dates() {
         ..batch(row(2, "late"))
     };
     assert_eq!(
-        db.apply(vec![batch(row(1, "early")), dated("2025-02-29")]),
+        db.apply(vec![batch(row(1, "early")), dated("2025-02-29")], false),
         Err(StoreError::InvalidDocument { index: Some(1) })
     );
     assert_eq!(db.read("terms".into(), None), Ok(None));
-    db.apply(vec![batch(row(1, "early")), dated("2025-03-01")])
+    db.apply(vec![batch(row(1, "early")), dated("2025-03-01")], false)
         .unwrap();
     for text in ["late", "", "INV-418"] {
         let query = |date: &str| {
@@ -436,7 +436,10 @@ fn last_stale_change_rolls_back_the_previous_99() {
         })
         .collect::<Vec<_>>();
     changes.push(batch(row(1, "stale")));
-    assert_eq!(db.apply(changes), Err(StoreError::Stale { index: 99 }));
+    assert_eq!(
+        db.apply(changes, false),
+        Err(StoreError::Stale { index: 99 })
+    );
     assert!(db.search("pending", None, 25).unwrap().is_empty());
     assert_eq!(db.read_row("terms").unwrap(), Some(row(2, "committed")));
 }
@@ -453,7 +456,8 @@ fn dated_deletion_hides_both_exact_and_keyword_matches() {
         },
         effective_from: Some("2025-02-01".into()),
     };
-    db.apply(vec![batch(row(1, "Due")), deletion]).unwrap();
+    db.apply(vec![batch(row(1, "Due")), deletion], false)
+        .unwrap();
     for exact in [false, true] {
         let search = |date: &str| {
             db.query(Query {
@@ -483,14 +487,17 @@ fn reads_follow_the_date_and_refusals_report_only_known_counts() {
     let mut recoded = row(2, "New");
     recoded.id = "moved".into();
     recoded.section.as_mut().unwrap().code = "INV-10".into();
-    db.apply(vec![
-        Change {
-            effective_from: Some("2027-01-01".into()),
-            ..batch(row(1, "scheduled"))
-        },
-        batch(other),
-        batch(recoded),
-    ])
+    db.apply(
+        vec![
+            Change {
+                effective_from: Some("2027-01-01".into()),
+                ..batch(row(1, "scheduled"))
+            },
+            batch(other),
+            batch(recoded),
+        ],
+        false,
+    )
     .unwrap();
     let read = |date: Option<&str>| db.read("terms".into(), date.map(Into::into));
     assert_eq!(read(None), Ok(None));
@@ -502,7 +509,25 @@ fn reads_follow_the_date_and_refusals_report_only_known_counts() {
 
     let mut gone = row(2, "");
     gone.section = None;
-    db.write(gone).unwrap();
+    assert_eq!(
+        db.apply(
+            vec![Change {
+                row: StoredRow {
+                    id: "terms".into(),
+                    revision: 2,
+                    section: None
+                },
+                effective_from: None
+            }],
+            false
+        ),
+        Err(StoreError::ScheduledConflict { index: 0 })
+    );
+    db.apply(vec![batch(gone)], true).unwrap();
+    let mut twin = row(1, "Twin");
+    twin.id = "twin".into();
+    twin.section.as_mut().unwrap().code = "INV-10".into();
+    db.write(twin).unwrap();
     let ask = |text: &str, exact| {
         db.query(Query {
             text: text.into(),
@@ -513,12 +538,19 @@ fn reads_follow_the_date_and_refusals_report_only_known_counts() {
         })
         .unwrap()
     };
-    let counts = |deleted, superseded| Answer::InsufficientEvidence {
+    let counts = |deleted, superseded, ambiguous| Answer::InsufficientEvidence {
         excluded_deleted: deleted,
         excluded_superseded: superseded,
+        ambiguous,
     };
-    assert_eq!(ask("INV-418", true), counts(Some(1), Some(0)));
-    assert_eq!(ask("INV-9", true), counts(Some(0), Some(1)));
+    assert_eq!(ask("INV-418", true), counts(Some(1), Some(0), Some(0)));
+    assert_eq!(ask("INV-9", true), counts(Some(0), Some(1), Some(0)));
+    assert_eq!(ask("INV-10", true), counts(Some(0), Some(0), Some(2)));
     // Keyword search does not count exclusions, so it must not claim zero.
-    assert_eq!(ask("scheduled", false), counts(None, None));
+    assert_eq!(ask("scheduled", false), counts(None, None, None));
+
+    assert_eq!(db.compact("soon".into()), Err(StoreError::InvalidQuery));
+    assert_eq!(db.compact("2027-06-01".into()), Ok(2));
+    assert_eq!(read(Some("2027-01-01")), Err(StoreError::HistoryCompacted));
+    assert_eq!(db.delete_v1_archive(), Ok(false));
 }

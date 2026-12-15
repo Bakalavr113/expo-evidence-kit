@@ -126,7 +126,7 @@ pub(crate) fn import(
         config
             .prepare(&change)
             .map_err(|_| StoreError::Corrupt)?
-            .insert(tx, index)?;
+            .insert(tx, index, crate::ApplyOptions::default(), None)?;
     }
     tx.execute(
         "INSERT INTO meta VALUES ('migration_skipped_codes',?)",
@@ -141,12 +141,6 @@ const READ_ROW: &str = "SELECT r.revision,r.hash IS NULL,c.quote,c.anchor,coales
                  WHERE r.document=? AND (r.effective_from IS NULL OR r.effective_from<=?2)
                  ORDER BY r.revision DESC,c.ordinal,k.code LIMIT 1";
 
-fn check_date(date: Option<&str>) -> Result<(), StoreError> {
-    if !date.is_none_or(crate::write::valid_date) {
-        return Err(StoreError::Invalid("as_of".into()));
-    }
-    Ok(())
-}
 impl Workspace {
     pub fn name(&self) -> &str {
         &self.name
@@ -157,7 +151,7 @@ impl Workspace {
         self.read_row_at(id, None)
     }
     pub fn read_row_at(&self, id: &str, date: Option<&str>) -> Result<Option<Row>, StoreError> {
-        check_date(date)?;
+        self.check_date(date)?;
         Ok(self
             .reader
             .prepare_cached(READ_ROW)?
@@ -196,13 +190,8 @@ impl Workspace {
         limit: usize,
         date: Option<&str>,
     ) -> Result<Vec<String>, StoreError> {
-        check_date(date)?;
-        use evidence_core::lexical::{tokens, ukrainian_terms};
-        let analyzer = match self.config.analyzer {
-            crate::Analyzer::Plain => None,
-            crate::Analyzer::Ukrainian => Some(ukrainian_terms as fn(&str) -> &str),
-        };
-        let terms = tokens(text, analyzer);
+        self.check_date(date)?;
+        let terms = self.config.terms(text);
         if terms.is_empty() {
             if let Some(code) = code
                 && text.trim().is_empty()

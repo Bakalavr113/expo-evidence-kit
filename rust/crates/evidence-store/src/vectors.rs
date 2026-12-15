@@ -2,6 +2,11 @@ use crate::{ChunkRef, StoreError, Workspace};
 use rusqlite::{TransactionBehavior, params};
 use std::collections::BTreeMap;
 
+const MISSING_VECTORS: &str = "SELECT document,revision,anchor,start,end,quote FROM chunks c
+             WHERE vector IS NULL AND revision=(
+                 SELECT max(revision) FROM revisions WHERE document=c.document AND effective_from IS NULL)
+             ORDER BY document,revision,ordinal LIMIT ?";
+
 #[derive(Debug, Clone)]
 pub struct VectorUpdate {
     pub document: String,
@@ -15,12 +20,7 @@ pub struct VectorUpdate {
 impl Workspace {
     /// Backfill only currently eligible undated chunks, in stable source order.
     pub fn missing_vectors(&self, limit: usize) -> Result<Vec<ChunkRef>, StoreError> {
-        let mut stmt = self.reader.prepare_cached(
-            "SELECT document,revision,anchor,start,end,quote FROM chunks c
-             WHERE vector IS NULL AND revision=(
-                 SELECT max(revision) FROM revisions WHERE document=c.document AND effective_from IS NULL)
-             ORDER BY document,revision,ordinal LIMIT ?",
-        )?;
+        let mut stmt = self.reader.prepare_cached(MISSING_VECTORS)?;
         let rows = stmt.query_map([i64::try_from(limit).unwrap_or(i64::MAX)], |row| {
             Ok(ChunkRef {
                 document: row.get(0)?,
@@ -84,4 +84,21 @@ impl Workspace {
         tx.commit()?;
         Ok(())
     }
+}
+
+#[test]
+fn missing_vectors_use_the_partial_index() {
+    let db = rusqlite::Connection::open_in_memory().unwrap();
+    db.execute_batch(include_str!("schema.sql")).unwrap();
+    let plan: Vec<String> = db
+        .prepare(&format!("EXPLAIN QUERY PLAN {MISSING_VECTORS}"))
+        .unwrap()
+        .query_map([1], |r| r.get(3))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    assert!(
+        plan[0].contains("chunks_without_vector") && !plan.join(" ").contains("TEMP B-TREE"),
+        "{plan:?}"
+    );
 }

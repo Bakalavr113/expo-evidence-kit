@@ -4,7 +4,7 @@
     "slug": "evidence-playground",
     "scheme": "evidenceplayground",
     "ios": { "bundleIdentifier": "dev.evidencekit.playground" },
-    "android": { "package": "dev.evidencekit.playground" },
+    "android": { "package": "dev.evidencekit.playground", "allowBackup": false },
     "experiments": { "autolinkingModuleResolution": true }
   }
 }

@@ -80,7 +80,8 @@ Each brief below is self-contained and can be pasted as a task. Work them in ord
 
 **Scope.**
 - Store chunk vectors as little-endian `f32` BLOBs in the same transaction as their revision. Reject a dimension or model that differs from `meta`.
-- Implement `Workspace::compact(as_of)` in one transaction. Keep the revision in effect on the cutoff date (including tombstones) and every future revision that can still become eligible. Remove unreachable history, cascade deletions to chunks, codes and FTS postings, and update tiles after commit. Test eligibility on and after the cutoff, future changes, deletion, stale retries and reopen.
+- `Workspace::compact(as_of)` and the pruning of unreachable chunks already exist (decision 028). Drop the same rows from the tiles after each commit, and test a reopen against the live tiles.
+- Give `missing_vectors` an `as_of` date. It currently returns only undated chunks, so a scheduled revision would reach its date without an embedding. Expose `missing_vectors` and `set_vectors` through UniFFI and JS.
 - Load tiles in a background task on open. Keyword and code queries must not wait for it. Semantic queries wait, or return `Busy` when the caller does not want to wait.
 - The tile scan filters by the eligible (document, revision) set for the query date before scoring.
 - Run the keyword channel as FTS5 `MATCH` over Rust-analyzed terms joined with **OR**, ranked by `bm25()`, top 50. Record a decision that supersedes the AND rule of decision 014 for this channel.

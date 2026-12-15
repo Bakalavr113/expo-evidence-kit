@@ -25,7 +25,6 @@ pub(crate) fn valid(value: &str, max: usize) -> bool {
 impl WorkspaceConfig {
     fn metadata(&self) -> Result<BTreeMap<String, String>, StoreError> {
         let mut meta = BTreeMap::new();
-        meta.insert("schema_version".into(), "2".into());
         meta.insert(
             "analyzer".into(),
             match self.analyzer {
@@ -125,9 +124,9 @@ impl Workspace {
         }
 
         // Keep v1 authoritative until the published database can be opened.
-        let result = connect(&path, &meta).and_then(|(writer, reader, count)| {
+        let result = connect(&path, &meta, &config).and_then(|opened| {
             // A crash between publishing and archiving leaves a committed marker.
-            if count.is_some()
+            if opened.skipped_codes.is_some()
                 && source.try_exists().map_err(|_| StoreError::Io)?
                 && !archive.try_exists().map_err(|_| StoreError::Io)?
             {
@@ -138,7 +137,7 @@ impl Workspace {
                 };
                 fs::rename(&source, &archive).map_err(|_| StoreError::Io)?;
             }
-            Ok((writer, reader, count.unwrap_or_default()))
+            Ok(opened)
         });
         if importing && result.is_err() {
             for ext in ["sqlite-wal", "sqlite-shm", "sqlite"] {
@@ -149,13 +148,15 @@ impl Workspace {
                 }
             }
         }
-        let (writer, reader, skipped_codes) = result?;
+        let opened = result?;
         Ok(Self {
             name,
             config,
-            writer,
-            reader,
-            skipped_codes,
+            reader: opened.reader,
+            writer: opened.writer,
+            skipped_codes: opened.skipped_codes.unwrap_or_default(),
+            compacted_through: opened.compacted_through,
+            archive,
             _lock: lock,
         })
     }
@@ -181,10 +182,13 @@ fn initialize(
 ) -> Result<(), StoreError> {
     let mut db = Connection::open(staged)?;
     db.execute_batch(
-        "PRAGMA journal_mode=DELETE; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON;",
+        "PRAGMA journal_mode=DELETE; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON;
+         PRAGMA secure_delete=ON;",
     )?;
     let tx = db.transaction()?;
     tx.execute_batch(include_str!("schema.sql"))?;
+    tx.execute_batch(TERMS)?;
+    tx.execute("INSERT INTO meta VALUES ('schema_version',?)", [VERSION])?;
     for (key, value) in meta {
         tx.execute("INSERT INTO meta VALUES (?,?)", [key, value])?;
     }
@@ -195,24 +199,44 @@ fn initialize(
     db.close().map_err(|(_, err)| StoreError::from(err))
 }
 
+/// Bump together with a step in [`upgrade`].
+const VERSION: &str = "3";
+const TERMS: &str = include_str!("terms.sql");
+
+struct Opened {
+    writer: Connection,
+    reader: Connection,
+    skipped_codes: Option<usize>,
+    compacted_through: Option<String>,
+}
+
 fn connect(
     path: &Path,
     meta: &BTreeMap<String, String>,
-) -> Result<(Connection, Connection, Option<usize>), StoreError> {
+    config: &WorkspaceConfig,
+) -> Result<Opened, StoreError> {
     // Only initialize() may create files. Never repair a truncated database here.
     let mut writer = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_WRITE)?;
     writer.execute_batch(
-        "PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON;",
+        "PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON;
+         PRAGMA secure_delete=ON;",
     )?;
     let tx = writer.transaction()?;
     let mut stored = tx
         .prepare("SELECT key,value FROM meta")?
         .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
         .collect::<rusqlite::Result<BTreeMap<String, String>>>()?;
-    let count = stored
+    let skipped_codes = stored
         .remove("migration_skipped_codes")
         .map(|s| s.parse::<usize>().map_err(|_| StoreError::Corrupt))
         .transpose()?;
+    let compacted_through = stored.remove("compacted_through");
+    let upgrading = match stored.remove("schema_version").as_deref() {
+        Some(VERSION) => false,
+        Some("2") => true,
+        Some(_) => return Err(StoreError::ConfigMismatch),
+        None => return Err(StoreError::Corrupt),
+    };
     // The only permitted configuration transition is enabling embeddings.
     // Compare the entire resulting configuration before persisting either key.
     let keys = ["embedding_model", "embedding_dimension"];
@@ -232,11 +256,56 @@ fn connect(
             tx.execute("INSERT INTO meta VALUES (?,?)", [key, &meta[key]])?;
         }
     }
-    // Existing T1 databases only have the forward code index. Read-back
-    // of metadata by document must not scan the entire codes table.
-    tx.execute_batch("CREATE INDEX IF NOT EXISTS codes_by_revision ON codes(document,revision)")?;
+    if upgrading {
+        upgrade(&tx, config)?;
+    }
     tx.commit()?;
+    if upgrading {
+        crate::compact::truncate_log(&writer)?;
+    }
     let reader = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
     reader.execute_batch("PRAGMA foreign_keys=ON; PRAGMA synchronous=FULL;")?;
-    Ok((writer, reader, count))
+    Ok(Opened {
+        writer,
+        reader,
+        skipped_codes,
+        compacted_through,
+    })
+}
+
+/// Version 2 indexed unreachable text, split words at vowel signs and kept the letter
+/// apostrophe. Rebuild the derived index from the quotes in the caller's transaction.
+fn upgrade(tx: &rusqlite::Transaction<'_>, config: &WorkspaceConfig) -> Result<(), StoreError> {
+    tx.execute_batch(
+        "DROP TRIGGER chunks_insert; DROP TRIGGER chunks_delete; DROP TABLE chunk_terms;
+         CREATE INDEX IF NOT EXISTS codes_by_revision ON codes(document, revision);
+         CREATE INDEX IF NOT EXISTS chunks_without_vector
+           ON chunks(document, revision, ordinal) WHERE vector IS NULL;",
+    )?;
+    tx.execute(crate::compact::PRUNE_ALL, [])?;
+    {
+        let mut page =
+            tx.prepare("SELECT rowid,quote FROM chunks WHERE rowid>? ORDER BY rowid LIMIT 256")?;
+        let mut update = tx.prepare("UPDATE chunks SET terms=? WHERE rowid=?")?;
+        let mut after = i64::MIN;
+        loop {
+            let rows = page
+                .query_map([after], |r| {
+                    Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?))
+                })?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+            let Some((last, _)) = rows.last() else { break };
+            after = *last;
+            for (id, quote) in &rows {
+                update.execute(rusqlite::params![config.terms(quote).join(" "), id])?;
+            }
+        }
+    }
+    tx.execute_batch(TERMS)?;
+    tx.execute_batch("INSERT INTO chunk_terms(chunk_terms) VALUES ('rebuild');")?;
+    tx.execute(
+        "UPDATE meta SET value=? WHERE key='schema_version'",
+        [VERSION],
+    )?;
+    Ok(())
 }

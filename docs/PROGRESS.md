@@ -1,4 +1,12 @@
-# Progress · 15 December 2026
+# Progress · 16 December 2026
+
+## Store hardening · 16 December 2026
+
+A review of T1–T4 found that an undated correction cancelled scheduled changes, replaced revisions affected ranking and speed, and words with ʼ or vowel signs matched incorrectly. Branch `fix/store-hardening` fixes these, adds `compact` and archive deletion, and removes `rankEvidence` and `lookupInvoice`. See decisions 028 and 029 and the [measurements](VALIDATION.md#store-hardening).
+
+Formatting, workspace tests, strict Clippy, the semantic example, 24 Jest tests, typechecks, 16 acceptance tests on Node 26.8.2, both binding smoke tests and all six mobile Rust targets passed.
+
+Next is T5. Open points: `missing_vectors` ignores scheduled revisions (added to the T5 brief), the database is not encrypted, and physical devices remain T7.
 
 ## T3 · Typed UniFFI boundary · 15 December 2026
 

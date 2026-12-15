@@ -1,5 +1,15 @@
 # Test plan and experiment record
 
+## Store hardening
+
+16 December 2026 · macOS arm64, Rust 1.100.1. The review measured 1,000 documents with 1, 10 and 100 revisions each. A search for a word present in every document took 1.8, 9.9 and 78.1 ms before the change, as the mean of five calls. Criterion now reports 0.71, 0.73 and 0.86 ms (`cargo bench -p evidence-store --bench store`). The two methods differ, so compare the growth and not the absolute values.
+
+Replacing 100 documents now takes 8.0, 7.6 and 10.1 ms at 1k, 10k and 100k documents. T1 recorded 5.4, 2.7 and 1.7 ms. The new write erases the replaced text and its index terms. Exact lookup stayed at 9 µs and `read_row` at 2 µs.
+
+Disabling any one of nine protections, such as `secure_delete`, the log truncation or the pruning, makes at least one regression test fail. The SQLite index and the in-memory reference return the same documents for 46 words in Cyrillic, Latin, Devanagari, Bengali, Tamil, Thai, Arabic, Hebrew, Japanese and Korean.
+
+The Release example with `EXPO_PUBLIC_CODE_PROBE=1` passed on an iPhone 17 Pro simulator (iOS 26.5) and a Pixel 8 Pro emulator (API 35). It covers codes, scheduled conflicts, dated reads, ambiguity, compaction and deletion counts through the native bridge. Physical devices and the 100k write probe were not repeated.
+
 ## T4 configurable codes
 
 15 December 2026 · Release example with `EXPO_PUBLIC_CODE_PROBE=1` on clean virtual devices. The [probe](../packages/expo-evidence-kit/example/codeProbe.ts) uses the Library screen’s open and search functions. It seeds Purchasing, queries through the native bridge, closes the handle, reopens and repeats. Each pass checks two supported citations and four rejections.

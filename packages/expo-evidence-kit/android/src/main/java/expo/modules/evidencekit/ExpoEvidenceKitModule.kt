@@ -55,6 +55,7 @@ private fun answer(result: Answer): Payload = when (result) {
     put("hits", emptyList<Payload>())
     result.excludedDeleted?.let { put("excludedDeleted", it.toDouble()) }
     result.excludedSuperseded?.let { put("excludedSuperseded", it.toDouble()) }
+    result.ambiguous?.let { put("ambiguousDocuments", it.toDouble()) }
   }
 }
 
@@ -75,6 +76,9 @@ private fun reply(call: () -> Any?): Payload = try {
     is StoreException.InvalidDocument -> mapOf("error" to "INVALID_DOCUMENT", "index" to error.index?.toInt())
     is StoreException.Stale -> mapOf("error" to "STALE", "index" to error.index.toInt())
     is StoreException.Conflict -> mapOf("error" to "CONFLICT", "index" to error.index.toInt())
+    is StoreException.ScheduledConflict ->
+      mapOf("error" to "SCHEDULED_CONFLICT", "index" to error.index.toInt())
+    is StoreException.HistoryCompacted -> mapOf("error" to "HISTORY_COMPACTED")
   }
 }
 
@@ -119,11 +123,17 @@ class ExpoEvidenceKitModule : Module() {
     AsyncFunction("changeCodePattern") { handle: Int, prefix: String, alpha: Boolean ->
       runIndex(handle) { it.changeCodePattern(Pattern(prefix, alpha)).toDouble() }
     }
-    AsyncFunction("applyChanges") { handle: Int, rows: List<InputRow> ->
+    AsyncFunction("applyChanges") { handle: Int, rows: List<InputRow>, supersede: Boolean ->
       runIndex(handle) { db ->
-        db.apply(rows.map { Change(it.row(), it.effectiveFrom) })
+        db.apply(rows.map { Change(it.row(), it.effectiveFrom) }, supersede)
         null
       }
+    }
+    AsyncFunction("compact") { handle: Int, asOf: String ->
+      runIndex(handle) { it.compact(asOf).toDouble() }
+    }
+    AsyncFunction("deleteV1Archive") { handle: Int ->
+      runIndex(handle) { it.deleteV1Archive() }
     }
     AsyncFunction("readRow") { handle: Int, id: String, asOf: String? ->
       runIndex(handle) { db ->

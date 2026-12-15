@@ -69,6 +69,27 @@ fn store(c: &mut Criterion) {
             )
         });
     }
+    // Replaced revisions must not slow down a common word.
+    for revisions in [1, 10, 100] {
+        let root = Root::new("bench-history");
+        let mut ws = open(
+            &root,
+            "hotel",
+            WorkspaceConfig {
+                code_pattern: Some(invoices()),
+                ..Default::default()
+            },
+        );
+        for revision in 1..=revisions {
+            for start in (0..1000).step_by(100) {
+                ws.apply(&batch(start, revision)).unwrap();
+            }
+        }
+        group.bench_function(
+            BenchmarkId::new("common_word_1k_docs_revisions", revisions),
+            |b| b.iter(|| ws.keyword_ids("payment", None, 5).unwrap()),
+        );
+    }
     group.finish();
 }
 criterion_group!(benches, store);

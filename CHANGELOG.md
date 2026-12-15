@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Breaking:** removed `rankEvidence` and the `lookupInvoice` alias before the first release. Use `search` and `lookupCode`.
+- A write that would hide a revision scheduled for a later date now fails with `SCHEDULED_CONFLICT`. Date the change, or pass `supersedeScheduled`.
+- Added `compact(asOf)`, which erases unreachable revisions and their text from disk, and `deleteV1Archive()`. Replaced text leaves the index as soon as no date can reach it, so old revisions no longer affect ranking or speed.
+- Keyword search treats ', ’ and ʼ as the same apostrophe and keeps vowel signs inside words. Existing databases are upgraded on first open.
+- Refused code lookups report `ambiguousDocuments`. Repeating a write with a vector fills a missing one or fails with `CONFLICT`.
+- Closing a workspace removes its write-ahead log. The example app disables Android backup.
+
 - Added an effective date to `read` and optional `excludedDeleted` and `excludedSuperseded` counts to refusals. Keyword search omits the counts because it does not compute them. A failed or repeated open always releases the previous workspace.
 - Replaced JSON search requests with a typed UniFFI workspace on iOS and Android. Added atomic `apply` for up to 100 changes, indexed errors, effective dates, `asOf` and the candidates and verification interface. Verification awaits T6.
 - Exposed `CONFIG_MISMATCH` separately from invalid workspace names and rejected empty code prefixes. Added native fixture checks and batched 100k E05 measurements on both virtual devices.

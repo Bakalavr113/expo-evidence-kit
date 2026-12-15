@@ -17,9 +17,9 @@ func change(_ id: String, _ text: String) -> Change {
     let section = Section(text: text, anchor: "page", code: "PO-A1")
     return Change(row: StoredRow(id: id, revision: 1, section: section), effectiveFrom: nil)
 }
-try db.apply(changes: [change("a", "Due")])
+try db.apply(changes: [change("a", "Due")], supersedeScheduled: false)
 do {
-    try db.apply(changes: [change("b", "Later"), change("a", "Changed")])
+    try db.apply(changes: [change("b", "Later"), change("a", "Changed")], supersedeScheduled: false)
     fatalError("Expected conflict")
 } catch StoreError.Conflict(let index) { precondition(index == 1) }
 let rolledBack = try db.read(id: "b", asOf: nil)

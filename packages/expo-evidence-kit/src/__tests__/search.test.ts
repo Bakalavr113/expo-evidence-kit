@@ -23,7 +23,7 @@ test('scopes writes and exact metadata queries to the native handle', async () =
   await index.upsert({ id: 'doc', revision: 2, text: 'Київ' });
   expect(mockRequest).toHaveBeenLastCalledWith('applyChanges', 1, [
     { id: 'doc', revision: 2, section: { anchor: 'body', code: '', text: 'Київ' } },
-  ]);
+  ], false);
   await index.search({ query: '', code: 'INV-418' });
   expect(mockRequest).toHaveBeenLastCalledWith('queryIndex', 1, {
     query: '',
@@ -187,7 +187,7 @@ test('passes dates and keeps candidates separate until verification', async () =
   await db.upsert({ id: 'doc', revision: 2, text: 'Due', effectiveFrom: asOf });
   expect(mockRequest).toHaveBeenLastCalledWith('applyChanges', 1, [
     expect.objectContaining({ effectiveFrom: asOf }),
-  ]);
+  ], false);
   const candidates = { status: 'candidates', queryId: 7, hits: [] };
   mockRequest.mockResolvedValueOnce({ value: candidates });
   await expect(db.search({ query: 'Due', asOf })).resolves.toEqual(candidates);
@@ -206,5 +206,23 @@ test('dated reads and refusal counts pass through unchanged', async () => {
   const refused = { status: 'insufficient_evidence', hits: [], excludedDeleted: 1 };
   mockRequest.mockResolvedValueOnce({ value: refused });
   await expect(index.lookupCode({ query: 'INV-1' })).resolves.toEqual(refused);
+  await index.close();
+});
+
+test('writes can cancel a schedule, and history can be erased', async () => {
+  const index = await openEvidenceKit({ workspace: 'erase' });
+  await index.remove({ id: 'terms', revision: 3 }, { supersedeScheduled: true });
+  expect(mockRequest).toHaveBeenLastCalledWith('applyChanges', 1, expect.anything(), true);
+  mockRequest.mockResolvedValueOnce({ error: 'SCHEDULED_CONFLICT', index: 0 });
+  await expect(index.upsert({ id: 'terms', revision: 3, text: 'x' })).rejects.toMatchObject({
+    code: 'SCHEDULED_CONFLICT',
+    index: 0,
+  });
+  mockRequest.mockResolvedValueOnce({ value: 2 });
+  await expect(index.compact('2027-01-01')).resolves.toBe(2);
+  expect(mockRequest).toHaveBeenLastCalledWith('compact', 1, '2027-01-01');
+  await expect(index.compact('soon')).rejects.toMatchObject({ code: 'INVALID_QUERY' });
+  mockRequest.mockResolvedValueOnce({ value: true });
+  await expect(index.deleteV1Archive()).resolves.toBe(true);
   await index.close();
 });

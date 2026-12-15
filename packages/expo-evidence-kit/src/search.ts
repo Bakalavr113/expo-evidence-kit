@@ -25,6 +25,10 @@ export type Citation = {
 export type Change =
   | ({ type: 'upsert' } & EvidenceDocument)
   | ({ type: 'remove' } & Pick<EvidenceDocument, 'id' | 'revision' | 'effectiveFrom'>);
+export type WriteOptions = {
+  /** Cancel revisions scheduled for a later date instead of failing with SCHEDULED_CONFLICT. */
+  supersedeScheduled?: boolean;
+};
 export type SearchResult =
   | { status: 'supported'; hits: Citation[] }
   | {
@@ -32,6 +36,8 @@ export type SearchResult =
       hits: Citation[];
       excludedDeleted?: number;
       excludedSuperseded?: number;
+      /** Active documents sharing the requested code, when there is more than one. */
+      ambiguousDocuments?: number;
     }
   | { status: 'candidates'; queryId: number; hits: Citation[] };
 export type SearchOptions = {
@@ -50,10 +56,20 @@ export interface EvidenceIndex {
   /** Imported v1 sections retained without a nonmatching code. */
   migrationSkippedCodes(): Promise<number>;
   read(id: string, asOf?: string): Promise<StoredRow | null>;
-  apply(changes: readonly Change[]): Promise<void>;
+  apply(changes: readonly Change[], options?: WriteOptions): Promise<void>;
+  /**
+   * Permanently erase revisions that cannot be in force on or after the date (YYYY-MM-DD).
+   * Queries for earlier dates then fail with HISTORY_COMPACTED. Returns the number erased.
+   */
+  compact(asOf: string): Promise<number>;
+  /** Delete the original files kept after a v1 import. Returns whether any existed. */
+  deleteV1Archive(): Promise<boolean>;
   verify(queryId: number, scores: readonly number[]): Promise<SearchResult>;
-  upsert(document: EvidenceDocument): Promise<void>;
-  remove(document: Pick<EvidenceDocument, 'id' | 'revision' | 'effectiveFrom'>): Promise<void>;
+  upsert(document: EvidenceDocument, options?: WriteOptions): Promise<void>;
+  remove(
+    document: Pick<EvidenceDocument, 'id' | 'revision' | 'effectiveFrom'>,
+    options?: WriteOptions
+  ): Promise<void>;
   search(options: SearchOptions): Promise<SearchResult>;
   /** Return one unambiguous active document matching the workspace pattern. */
   lookupCode(options: Pick<SearchOptions, 'query' | 'signal' | 'asOf'>): Promise<SearchResult>;
@@ -153,7 +169,10 @@ export async function openEvidenceKit({
     });
   }
 
-  async function apply(changes: readonly Change[]) {
+  async function apply(
+    changes: readonly Change[],
+    { supersedeScheduled = false }: WriteOptions = {}
+  ) {
     if (changes.length > 100) throw new EvidenceError('INVALID_REQUEST');
     const batch = changes.map((change, index) => {
       const { id, revision, effectiveFrom } = change;
@@ -168,7 +187,7 @@ export async function openEvidenceKit({
         throw new EvidenceError('INVALID_DOCUMENT', index);
       return { id, revision, section: { text, anchor, code }, effectiveFrom };
     });
-    await run(() => native.applyChanges(handle, batch));
+    await run(() => native.applyChanges(handle, batch, supersedeScheduled));
   }
   function search({ query, code, limit = 5, signal, asOf }: SearchOptions, exact = false) {
     if (
@@ -186,8 +205,13 @@ export async function openEvidenceKit({
     search({ query, signal, asOf, limit: 1 }, true);
   return {
     apply,
-    upsert: (document) => apply([{ ...document, type: 'upsert' }]),
-    remove: (document) => apply([{ ...document, type: 'remove' }]),
+    upsert: (document, options) => apply([{ ...document, type: 'upsert' }], options),
+    remove: (document, options) => apply([{ ...document, type: 'remove' }], options),
+    async compact(asOf) {
+      if (asOf.length !== 10) throw new EvidenceError('INVALID_QUERY');
+      return run(() => native.compact(handle, asOf));
+    },
+    deleteV1Archive: () => run(() => native.deleteV1Archive(handle)),
     search: (options) => search(options),
     lookupCode,
     async verify(queryId, scores) {

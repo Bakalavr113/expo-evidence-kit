@@ -1,4 +1,6 @@
-use crate::{Analyzer, Change, StoreError, Workspace, WorkspaceConfig, database::valid};
+use crate::{
+    Analyzer, ApplyOptions, Change, StoreError, Workspace, WorkspaceConfig, database::valid,
+};
 use evidence_core::{lexical, vector::normalize};
 use rusqlite::{OptionalExtension, Transaction, TransactionBehavior, params};
 use std::collections::HashMap;
@@ -50,6 +52,15 @@ pub(crate) struct Revision<'a> {
 }
 
 impl WorkspaceConfig {
+    /// The one text analysis shared by writes, queries and upgrades.
+    pub(crate) fn terms(&self, text: &str) -> Vec<String> {
+        let analyzer = match self.analyzer {
+            Analyzer::Plain => None,
+            Analyzer::Ukrainian => Some(lexical::ukrainian_terms as fn(&str) -> &str),
+        };
+        lexical::tokens(text, analyzer)
+    }
+
     pub(crate) fn validate_vector(&self, v: &[f32]) -> Result<Vec<f32>, StoreError> {
         if self.dimension != Some(v.len()) {
             return Err(StoreError::Invalid("vector dimension".into()));
@@ -111,10 +122,6 @@ impl WorkspaceConfig {
                     return Err(StoreError::Invalid("section anchor".into()));
                 }
             }
-            let analyzer = match self.analyzer {
-                Analyzer::Plain => None,
-                Analyzer::Ukrainian => Some(lexical::ukrainian_terms as fn(&str) -> &str),
-            };
             for chunk in chunks {
                 let quote = sources
                     .get(&chunk.anchor)
@@ -131,7 +138,7 @@ impl WorkspaceConfig {
                     anchor: &chunk.anchor,
                     start: chunk.start,
                     quote,
-                    terms: lexical::tokens(quote, analyzer).join(" "),
+                    terms: self.terms(quote).join(" "),
                     vector,
                 });
             }
@@ -141,7 +148,54 @@ impl WorkspaceConfig {
 }
 
 impl Revision<'_> {
-    pub(crate) fn insert(&self, tx: &Transaction<'_>, index: usize) -> Result<(), StoreError> {
+    /// Attach vectors supplied with an otherwise identical write. The hash vouches for
+    /// the text, so a chunk that does not line up with the stored one is a conflict.
+    fn fill_vectors(&self, tx: &Transaction<'_>, index: usize) -> Result<(), StoreError> {
+        for (ordinal, c) in self.chunks.iter().enumerate() {
+            let Some(vector) = &c.vector else { continue };
+            let stored = tx
+                .prepare_cached(
+                    "SELECT rowid,vector,anchor=?4 AND start=?5 AND end=?6 FROM chunks
+                     WHERE document=?1 AND revision=?2 AND ordinal=?3",
+                )?
+                .query_row(
+                    params![
+                        self.id,
+                        self.revision,
+                        ordinal,
+                        c.anchor,
+                        c.start,
+                        c.start + c.quote.len()
+                    ],
+                    |r| {
+                        Ok((
+                            r.get::<_, i64>(0)?,
+                            r.get::<_, Option<Vec<u8>>>(1)?,
+                            r.get::<_, bool>(2)?,
+                        ))
+                    },
+                )
+                .optional()?;
+            match stored {
+                Some((id, None, true)) => {
+                    tx.prepare_cached("UPDATE chunks SET vector=? WHERE rowid=?")?
+                        .execute(params![vector, id])?;
+                }
+                Some((_, Some(old), true)) if &old == vector => {}
+                _ => return Err(StoreError::Conflict { index }),
+            }
+        }
+        Ok(())
+    }
+
+    /// `through` is the last compaction date. Changes up to it are already in force.
+    pub(crate) fn insert(
+        &self,
+        tx: &Transaction<'_>,
+        index: usize,
+        options: ApplyOptions,
+        through: Option<&str>,
+    ) -> Result<(), StoreError> {
         let current = tx
             .prepare_cached(
                 "SELECT revision, hash, effective_from FROM revisions
@@ -161,12 +215,29 @@ impl Revision<'_> {
             }
             if self.revision == revision {
                 return if self.hash == hash.as_deref() && self.date == date.as_deref() {
-                    Ok(())
+                    self.fill_vectors(tx, index)
                 } else {
                     Err(StoreError::Conflict { index })
                 };
             }
         }
+        if !options.supersede_scheduled
+            && tx
+                .prepare_cached(
+                    "SELECT EXISTS(SELECT 1 FROM revisions WHERE document=?1
+                     AND effective_from>coalesce(?2,'') AND effective_from>coalesce(?3,''))",
+                )?
+                .query_row(params![self.id, self.date, through], |r| r.get(0))?
+        {
+            return Err(StoreError::ScheduledConflict { index });
+        }
+        // Text that no date can reach any more leaves the index and the disk now.
+        tx.prepare_cached(
+            "DELETE FROM chunks WHERE document=?1 AND (?2 IS NULL OR EXISTS(
+                SELECT 1 FROM revisions r WHERE r.document=?1 AND r.revision=chunks.revision
+                AND r.effective_from>=?2))",
+        )?
+        .execute(params![self.id, self.date])?;
         tx.prepare_cached(
             "INSERT INTO revisions(document,revision,effective_from,hash) VALUES (?,?,?,?)",
         )?
@@ -201,10 +272,21 @@ impl Revision<'_> {
 impl Workspace {
     /// Validate before taking the write lock. Dropping an uncommitted transaction rolls it back.
     pub fn apply(&mut self, changes: &[Change]) -> Result<(), StoreError> {
-        self.apply_indexed(changes).map_err(|(_, e)| e)
+        self.apply_with(changes, ApplyOptions::default())
+    }
+    pub fn apply_with(
+        &mut self,
+        changes: &[Change],
+        options: ApplyOptions,
+    ) -> Result<(), StoreError> {
+        self.apply_indexed(changes, options).map_err(|(_, e)| e)
     }
     /// Preserve the input position for adapters without parsing error messages.
-    pub fn apply_indexed(&mut self, changes: &[Change]) -> Result<(), (Option<usize>, StoreError)> {
+    pub fn apply_indexed(
+        &mut self,
+        changes: &[Change],
+        options: ApplyOptions,
+    ) -> Result<(), (Option<usize>, StoreError)> {
         if changes.len() > 100 {
             return Err((
                 None,
@@ -225,7 +307,8 @@ impl Workspace {
             .transaction_with_behavior(TransactionBehavior::Immediate)
             .map_err(|e| (None, e.into()))?;
         for (index, row) in rows.iter().enumerate() {
-            row.insert(&tx, index).map_err(|e| (Some(index), e))?;
+            row.insert(&tx, index, options, self.compacted_through.as_deref())
+                .map_err(|e| (Some(index), e))?;
         }
         tx.commit().map_err(|e| (None, e.into()))?;
         Ok(())

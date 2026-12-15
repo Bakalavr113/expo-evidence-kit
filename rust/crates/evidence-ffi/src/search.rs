@@ -20,6 +20,8 @@ pub enum StoreError {
     InvalidDocument { index: Option<u32> },
     Stale { index: u32 },
     Conflict { index: u32 },
+    ScheduledConflict { index: u32 },
+    HistoryCompacted,
 }
 impl std::fmt::Display for StoreError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -40,6 +42,8 @@ impl From<store::StoreError> for StoreError {
             E::Invalid(_) => Self::InvalidDocument { index: None },
             E::Stale { index } => Self::Stale { index: index as _ },
             E::Conflict { index } => Self::Conflict { index: index as _ },
+            E::ScheduledConflict { index } => Self::ScheduledConflict { index: index as _ },
+            E::HistoryCompacted => Self::HistoryCompacted,
         }
     }
 }
@@ -147,6 +151,7 @@ pub enum Answer {
     InsufficientEvidence {
         excluded_deleted: Option<u64>,
         excluded_superseded: Option<u64>,
+        ambiguous: Option<u64>,
     },
 }
 fn query_error(e: store::StoreError) -> StoreError {
@@ -159,6 +164,7 @@ fn insufficient() -> Answer {
     Answer::InsufficientEvidence {
         excluded_deleted: None,
         excluded_superseded: None,
+        ambiguous: None,
     }
 }
 fn convert(a: store::Answer) -> Answer {
@@ -192,9 +198,11 @@ fn convert(a: store::Answer) -> Answer {
         store::Answer::InsufficientEvidence {
             excluded_deleted,
             excluded_superseded,
+            ambiguous,
         } => Answer::InsufficientEvidence {
             excluded_deleted: Some(excluded_deleted as u64),
             excluded_superseded: Some(excluded_superseded as u64),
+            ambiguous: Some(ambiguous as u64),
         },
     }
 }
@@ -256,7 +264,14 @@ impl Workspace {
                 .map_err(query_error)
         })
     }
-    pub fn apply(&self, changes: Vec<Change>) -> Result<(), StoreError> {
+    /// Erase history that cannot be eligible on or after the date. Returns revisions deleted.
+    pub fn compact(&self, as_of: String) -> Result<u64, StoreError> {
+        self.with(|db| Ok(db.compact(&as_of).map_err(query_error)? as _))
+    }
+    pub fn delete_v1_archive(&self) -> Result<bool, StoreError> {
+        self.with(|db| Ok(db.delete_v1_archive()?))
+    }
+    pub fn apply(&self, changes: Vec<Change>, supersede_scheduled: bool) -> Result<(), StoreError> {
         if changes.len() > 100 {
             return Err(StoreError::InvalidRequest);
         }
@@ -271,8 +286,11 @@ impl Workspace {
                     })
             })
             .collect::<Result<Vec<_>, _>>()?;
+        let options = store::ApplyOptions {
+            supersede_scheduled,
+        };
         self.with(|db| {
-            db.apply_indexed(&batch).map_err(|(i, e)| match e {
+            db.apply_indexed(&batch, options).map_err(|(i, e)| match e {
                 store::StoreError::Invalid(_) => StoreError::InvalidDocument {
                     index: i.map(|v| v as _),
                 },
@@ -302,25 +320,27 @@ impl Workspace {
         }
         self.with(|db| {
             let date = as_of.as_deref();
-            let ids = if exact {
-                match db
-                    .query(&store::Query {
+            if exact {
+                let code = db.requested_code(&text).unwrap_or_default().to_owned();
+                let mut answer = convert(
+                    db.query(&store::Query {
                         text,
                         limit: 1,
-                        as_of: as_of.clone(),
+                        as_of,
                         ..Default::default()
                     })
-                    .map_err(query_error)?
-                {
-                    store::Answer::Supported { citations, .. } => {
-                        citations.into_iter().map(|c| c.document).collect()
+                    .map_err(query_error)?,
+                );
+                if let Answer::Supported { hits } = &mut answer {
+                    for hit in hits {
+                        hit.code.clone_from(&code);
                     }
-                    other => return Ok(convert(other)),
                 }
-            } else {
-                db.keyword_ids_at(&text, code.as_deref(), limit as _, date)
-                    .map_err(query_error)?
-            };
+                return Ok(answer);
+            }
+            let ids = db
+                .keyword_ids_at(&text, code.as_deref(), limit as _, date)
+                .map_err(query_error)?;
             if ids.is_empty() {
                 return Ok(insufficient());
             }

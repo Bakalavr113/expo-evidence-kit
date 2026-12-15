@@ -1,5 +1,7 @@
 //! Host-only index comparison. Run with tools/e06/compare.mjs.
-use evidence_core::lexical::LexicalIndex;
+#[path = "../tests/support/lexical_index.rs"]
+mod lexical_index;
+use lexical_index::LexicalIndex;
 use std::{hint::black_box, time::Instant};
 
 fn main() {
