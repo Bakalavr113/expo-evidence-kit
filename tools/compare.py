@@ -40,9 +40,19 @@ def verify(reference, candidate, tolerance):
             raise ValueError(f'Ranking mismatch at {key}')
 
 
+def agreement(reference, candidate):
+    """sqlite-vec scores in float32, so near-ties may reorder. Count, do not fail."""
+    same = sum(reference[k][1] == candidate[k][1] for k in reference)
+    sets = sum(set(reference[k][1]) == set(candidate[k][1]) for k in reference)
+    diff = max(abs(x - y) for k in reference for x, y in zip(reference[k][2], candidate[k][2]))
+    return dict(queries=len(reference), identical_order=same, identical_set=sets, max_abs_score_diff=diff)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--baseline', type=Path, help='old Rust search executable, runs three pairs')
+    parser.add_argument('--sqlite-vec', action='store_true',
+                        help='also run the sqlite-vec vec0 table (npm --prefix tools/sqlite-vec ci first)')
     args = parser.parse_args()
     current = ('cargo', 'bench', '--locked', '--manifest-path', 'rust/Cargo.toml',
                '--bench', 'search', '--', '--scale')
@@ -54,12 +64,16 @@ def main():
     else:
         commands = {'rust': current, 'node': ('node', '--experimental-strip-types', 'tools/search.mts', '--scale')}
         info.update(node=run('node', '-v'), pairs=1, absolute_tolerance=1e-10)
+        if args.sqlite_vec:
+            commands['sqlite_vec'] = ('node', 'tools/sqlite-vec/search.mjs')
     runs = {label: [] for label in commands}
     for i in range(info['pairs']):
         for label in (reversed(commands) if i % 2 else commands):
             runs[label].append(measure(*commands[label]))
-        left, right = runs.values()
+        left, right = list(runs.values())[:2]
         verify(left[-1], right[-1], info['absolute_tolerance'])
+        if 'sqlite_vec' in runs:
+            info['sqlite_vec_agreement'] = agreement(runs['rust'][-1], runs['sqlite_vec'][-1])
     rows = []
     for n in SIZES:
         row = dict(vectors=n)

@@ -1,5 +1,18 @@
 # Test plan and experiment record
 
+## Exact vector search with sqlite-vec · 15 December 2026
+
+[Raw results](../research/sqlite-vec-comparison.json). The same deterministic 384-dimensional vectors and 100 distinct queries per size as the Rust and Node comparison. sqlite-vec 0.1.9 uses a vec0 table with cosine distance, in an in-memory database through node:sqlite in Node 22.13.0. All 400 top-five lists matched Rust in order. The largest score difference was 2.5e-7, from float32 scoring. Latencies are milliseconds per search, p50 / p95.
+
+| Vectors | Rust | sqlite-vec | Node |
+|---:|---:|---:|---:|
+| 1,000 | 0.051 / 0.054 | 0.30 / 0.32 | 0.49 / 0.50 |
+| 10,000 | 0.44 / 0.46 | 2.91 / 2.94 | 4.83 / 4.91 |
+| 100,000 | 4.32 / 4.86 | 31.2 / 31.6 | 49.3 / 50.1 |
+| 250,000 | 10.8 / 11.4 | 73.1 / 79.6 | 123.6 / 129.2 |
+
+At 250,000 vectors the sqlite-vec median was 6.8 times the Rust median. Ingesting 250,000 vectors into vec0 took 3.7 s in one transaction. sqlite-vec times include the node:sqlite call and row conversion, which is small at this scale. Quantized vec0 columns, disk-backed databases, memory and phones were not measured. Reproduce with `npm --prefix tools/sqlite-vec ci` and `python3 tools/compare.py --sqlite-vec`.
+
 ## E06 host comparison
 
 See the [result sheet](E06.md) for fixture outcomes, installation time, adapter code, query percentiles and limitations.

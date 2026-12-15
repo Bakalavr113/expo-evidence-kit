@@ -1,0 +1,92 @@
+{
+  "os": "Darwin",
+  "arch": "arm64",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "dimensions": 384,
+  "queries_per_size": 100,
+  "node": "v22.13.0",
+  "pairs": 1,
+  "absolute_tolerance": 1e-10,
+  "sqlite_vec_agreement": {
+    "queries": 400,
+    "identical_order": 400,
+    "identical_set": 400,
+    "max_abs_score_diff": 2.4887517924288005e-07
+  },
+  "matched_queries": 400,
+  "results": [
+    {
+      "vectors": 1000,
+      "rust": {
+        "p50_ms": 0.05075,
+        "p95_ms": 0.053542
+      },
+      "node": {
+        "p50_ms": 0.488583,
+        "p95_ms": 0.502459
+      },
+      "sqlite_vec": {
+        "p50_ms": 0.297667,
+        "p95_ms": 0.31775
+      }
+    },
+    {
+      "vectors": 10000,
+      "rust": {
+        "p50_ms": 0.442417,
+        "p95_ms": 0.456166
+      },
+      "node": {
+        "p50_ms": 4.828334,
+        "p95_ms": 4.909167
+      },
+      "sqlite_vec": {
+        "p50_ms": 2.9145,
+        "p95_ms": 2.93775
+      }
+    },
+    {
+      "vectors": 100000,
+      "rust": {
+        "p50_ms": 4.323875,
+        "p95_ms": 4.856
+      },
+      "node": {
+        "p50_ms": 49.2835,
+        "p95_ms": 50.110917
+      },
+      "sqlite_vec": {
+        "p50_ms": 31.215208,
+        "p95_ms": 31.587458
+      }
+    },
+    {
+      "vectors": 250000,
+      "rust": {
+        "p50_ms": 10.825583,
+        "p95_ms": 11.367708
+      },
+      "node": {
+        "p50_ms": 123.576208,
+        "p95_ms": 129.197
+      },
+      "sqlite_vec": {
+        "p50_ms": 73.148459,
+        "p95_ms": 79.552625
+      }
+    }
+  ],
+  "date": "2026-12-15",
+  "sqlite_vec": {
+    "package": "sqlite-vec 0.1.9 (npm, darwin-arm64 loadable extension)",
+    "table": "vec0 float[384] distance_metric=cosine, in-memory database",
+    "runtime": "node:sqlite in Node v22.13.0",
+    "ingest_ms": {
+      "1000": 27.1,
+      "10000": 234.2,
+      "100000": 2295.8,
+      "250000": 3731.7
+    },
+    "notes": "Per-query time includes the node:sqlite call and result conversion. Equal-distance ties are sorted by ID in JS. Quantized vec0 columns were not tested."
+  }
+}

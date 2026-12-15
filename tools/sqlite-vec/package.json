@@ -1,0 +1,11 @@
+{
+  "name": "sqlite-vec-compare",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "search": "node search.mjs --scale"
+  },
+  "dependencies": {
+    "sqlite-vec": "0.1.9"
+  }
+}

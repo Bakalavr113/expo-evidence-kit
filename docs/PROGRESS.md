@@ -1,5 +1,9 @@
 # Progress · 15 December 2026
 
+## sqlite-vec comparison · 15 December 2026
+
+[Exact vector search](VALIDATION.md#exact-vector-search-with-sqlite-vec--15-december-2026) with sqlite-vec 0.1.9 matched all 400 Rust top-five lists. Median latency at 250,000 vectors was 10.8 ms in Rust, 73.1 ms in sqlite-vec and 123.6 ms in Node on the host. This supports keeping Rust for vector scoring and fusion (R17) while SQLite owns storage (R12). Phones, quantized columns and memory remain unmeasured.
+
 ## E06 · Host comparison · 15 December 2026
 
 [Results, methods and reproduction](E06.md). The published react-native-rag 0.11.0 memory store retained account data with application caching. Rebuilding it from SQLite passed all seven assertions, as did E05 alone. Fresh stores lost prior data at step four. Host measurements cover 30 combinations of engine, size and query with 50 measured calls each. Node 26.8.2, SQLite 3.53.4, arm64 macOS and release Rust. Verified two benchmark runs, 47 workspace tests, formatting and Clippy. No physical phone, native OP-SQLite plugin or semantic model in this comparison.
