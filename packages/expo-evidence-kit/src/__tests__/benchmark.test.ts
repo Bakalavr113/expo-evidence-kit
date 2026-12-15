@@ -73,3 +73,58 @@ test('generates five ordered deterministic queries on the final batch', async ()
     expect(sample.scores).toEqual([...sample.scores].sort((a, b) => b - a));
   }
 });
+
+test('matches the Rust reference on query seed 1000005 over the first 1000 vectors', async () => {
+  const { samples } = await jsBatch(0, async () => -1);
+  expect(samples[4].ids).toEqual(['000039', '000307', '000472', '000236', '000619']);
+  expect(samples[4].scores[0]).toBeCloseTo(0.18324664218047576, 10);
+});
+
+test('cancellation while waiting for a suspended frame releases the measurement', async () => {
+  const controller = new AbortController();
+  const frame = jest.spyOn(global, 'requestAnimationFrame').mockReturnValue(42);
+  const cancel = jest.spyOn(global, 'cancelAnimationFrame').mockImplementation(() => {});
+  try {
+    const pending = measure(
+      1000,
+      async () => fixture(0),
+      () => Promise.resolve().then(() => controller.abort()),
+      controller.signal
+    );
+    await expect(pending).rejects.toThrow('Stopped');
+    expect(cancel).toHaveBeenCalledWith(42);
+  } finally {
+    frame.mockRestore();
+    cancel.mockRestore();
+  }
+});
+
+test('fast batches share a frame and total time includes the final wait', async () => {
+  let now = 0;
+  const clock = jest.spyOn(performance, 'now').mockImplementation(() => now);
+  const frame = jest.spyOn(global, 'requestAnimationFrame').mockImplementation(
+    (callback) =>
+      setTimeout(() => {
+        now += 16;
+        callback(now);
+      }, 0) as unknown as number
+  );
+  const cancel = jest
+    .spyOn(global, 'cancelAnimationFrame')
+    .mockImplementation((id) => clearTimeout(id));
+  try {
+    const result = await measure(
+      10000,
+      async (i) => fixture(i),
+      jest.fn(),
+      new AbortController().signal
+    );
+    expect(result.elapsed).toBe(16);
+    expect(result.maxGap).toBe(16);
+    expect(frame).toHaveBeenCalledTimes(2);
+  } finally {
+    cancel.mockRestore();
+    frame.mockRestore();
+    clock.mockRestore();
+  }
+});

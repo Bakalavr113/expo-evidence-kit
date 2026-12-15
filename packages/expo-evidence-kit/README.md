@@ -1,6 +1,8 @@
 # Expo Evidence Kit · native development
 
-Private development package. The Expo Modules API exposes a bounded synthetic vector benchmark, a text probe and Rust cosine similarity through Swift and Kotlin. Full evidence ranking is still standalone. The Expo template notice is preserved in EXPO-TEMPLATE-LICENSE.
+Private development package. The Expo Modules API exposes persistent keyword search, a bounded synthetic vector benchmark, a text probe and Rust cosine similarity through Swift and Kotlin. Full evidence ranking is still standalone. Released under the MIT License (see the repository root). The Expo template notice is preserved in EXPO-TEMPLATE-LICENSE.
+
+Use `await index.lookupInvoice({ query: 'When is INV-418 due?' })` for one invoice. It extracts a standalone uppercase `INV-` followed by ASCII digits and ignores surrounding prose. Leading zeros matter. Repeated copies of the same code are fine. Missing codes, multiple distinct valid codes or multiple active records with that code return `insufficient_evidence`. Only exact metadata counts. Use `search` for keyword matching.
 
 ## Build locally
 
@@ -32,9 +34,18 @@ The first native run generates the example platform projects. Use a development 
 
 ## Benchmark playground
 
-The example starts a 10K comparison on launch. Pick a size to start a new run or tap **Run again** to reverse the engine order. Set `EXPO_PUBLIC_BENCH_SIZE` to 1000, 10000, 100000 or 250000 before starting Metro to change the initial size. **Stop** and backgrounding request cancellation between batches. The TypeScript reference intentionally runs on the JS thread and may briefly delay touches.
+The example opens an editable offline library. Choose **Compare** to start a 10K comparison. Pick a size to start a new run or tap **Run again** to reverse the engine order. Set `EXPO_PUBLIC_BENCH_SIZE` to 1000, 10000, 100000 or 250000 before starting Metro to change the initial size. **Stop** and backgrounding request cancellation between batches. The TypeScript reference intentionally runs on the JS thread and may briefly delay touches.
 
-The dashboard verifies five ordered top-five lists before showing metrics. See [methodology](../../docs/VALIDATION.md#mobile-comparison) and the [Android video](../../docs/demo/mobile.mp4). The benchmark API is a synthetic workload and does not index user documents.
+The dashboard verifies five ordered top-five lists before showing metrics. Median scan reports one query across all batches. Total run time includes building every batch, warmups, all five queries, native dispatch, progress updates, merging and frame waits. See [methodology](../../docs/VALIDATION.md#mobile-comparison) and the [original debug video](../../docs/demo/mobile.mp4). The benchmark API is a synthetic workload and does not index user documents.
+
+The Android library includes [R8 consumer rules](android/consumer-rules.pro) for JNA and UniFFI. After a successful Android development build, test the optimized app on a local arm64 emulator with the following commands from the example directory. This uses the generated example's debug signing configuration for local testing.
+
+```sh
+cd android
+NODE_ENV=production ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a
+adb install -r app/build/outputs/apk/release/app-release.apk
+adb shell am start -W -n dev.evidencekit.playground/.MainActivity
+```
 
 ## Diagnostic
 
@@ -46,3 +57,29 @@ const result = await probeAsync('INV-418 · Київ · שלום · 🧾');
 ```
 
 The playground checks the returned platform against React Native and compares the echoed text exactly. It verifies cosine similarity and the dimension mismatch rejection before every benchmark. Jest tests cover the JS wrapper with a mock. Device checks exercise module discovery, native dispatch and serialization.
+
+## Native library
+
+[Working example](../../README.md#search-your-own-sections) · [TypeScript contract](src/search.ts)
+
+Use one active workspace per module. Calling `openEvidenceKit` switches workspaces. `close()` releases the native index and file lock. An AbortSignal prevents queued searches and suppresses late replies. An active synchronous native scan runs to completion. The host chooses the authorized workspace.
+
+Each document contains one anchored section. Upserts and removals require a nonnegative safe integer revision. A repeated identical write is a no-op, conflicting payloads at the same revision fail with CONFLICT and older revisions fail with STALE. Delete with `await index.remove({ id: 'terms', revision: 3 })`. A later write needs a higher revision.
+
+Workspace and document IDs are limited to 96 UTF-8 bytes each. The section limit is 16 KiB, anchor and code limits are 128 bytes each, the query limit is 1 KiB and result limits range from 1 to 25. Use an empty query with an explicit code for exact lookup. Empty unrestricted queries return insufficient evidence. No stemming or model is required. The demo keeps four editable synthetic documents per workspace. The Compare screen benchmarks generated vectors separately.
+
+Storage uses unencrypted JSON files in app storage and rebuilds in-memory postings on open. Treat this as a prototype. Keep sensitive data out of the demo.
+
+## Memory and Unicode
+
+Enable the optional Ukrainian day-form analyzer with `openEvidenceKit({ workspace: 'hotel', ukrainian: true })`. It matches днів with дні. NFKC and lowercase apply by default to free text. Exact metadata filters and quoted text preserve original bytes.
+
+Await writes sequentially or use a small bounded pool. At 32 pending submissions the wrapper rejects new work with BUSY. Close remains available. INDEX_LIMIT indicates the workspace would exceed the [weighted admission budget](../../docs/DECISIONS.md). A rejected write leaves the previous revision intact. An older oversized workspace can fail to open. Preserve its files and plan migration before adoption. The budget does not guarantee a maximum process footprint.
+
+On a disposable simulator set EXPO_PUBLIC_MEMORY_PROBE=1 before bundling a fresh Release build. The diagnostic replaces the library screen and writes 10,000 synthetic sections to the reserved __synthetic_memory_v1 workspace. Use a fresh app container each time. It runs 150 queries and prints stage samples with the Evidence memory prefix. Unset the variable and force a new JS bundle to restore normal operation.
+
+## E05 storage QA
+
+The [adapter](example/sqliteAdapter.ts) is scoped to the invoice comparison. Use a clean disposable simulator or emulator. After installing example dependencies, run CocoaPods installation in example/ios and rebuild the native app. Set `EXPO_PUBLIC_STORAGE_PROBE=1` when bundling a Release build. Ensure Metro rebundles when changing the flag. The [probe](example/storageProbe.ts) consumes the repository fixture, then grows the same synthetic collection on each backend. Never run this workload against user files.
+
+Look for E05 log entries or open the finished app's Documents/SQLite/e05-report.db on the iOS simulator and read `SELECT samples FROM report`. Each line is a JSON object. Use a fresh install for repeats. Unset the variable and rebuild the bundle for normal use. See [measurements](../../docs/VALIDATION.md#e05-storage-comparison).

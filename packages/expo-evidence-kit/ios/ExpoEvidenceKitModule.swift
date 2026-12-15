@@ -1,4 +1,5 @@
 import ExpoModulesCore
+import Foundation
 
 // Process resident memory, including the JS runtime and UI.
 private func residentMB() -> Double {
@@ -14,8 +15,16 @@ private func residentMB() -> Double {
 }
 
 public class ExpoEvidenceKitModule: Module {
+  private let session = SearchSession()
+
   public func definition() -> ModuleDefinition {
     Name("ExpoEvidenceKit")
+
+    AsyncFunction("searchRequest") { [session] (request: String) throws -> String in
+      let root = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                            appropriateFor: nil, create: true)
+      return session.execute(root: root.path, request: request)
+    }
 
     AsyncFunction("residentMB") { () -> Double in residentMB() }
 

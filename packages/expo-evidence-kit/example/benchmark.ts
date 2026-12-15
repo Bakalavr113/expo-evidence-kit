@@ -16,17 +16,13 @@ function vector(seed: number) {
 
 function dot(a: Float32Array, b: Float32Array) {
   let total = 0;
-  for (let j = 0; j < dimensions; j++) {
-    const x = a[j],
-      y = b[j];
-    if (!Number.isFinite(x) || !Number.isFinite(y)) throw Error('Invalid vector');
-    total += x * y;
-  }
+  for (let j = 0; j < dimensions; j++) total += a[j] * b[j];
   return total;
 }
 
 function normalize(v: Float32Array) {
   const length = Math.sqrt(dot(v, v));
+  if (!Number.isFinite(length)) throw Error('Invalid vector');
   if (!length) throw Error('Zero vector');
   for (let j = 0; j < dimensions; j++) v[j] /= length;
   return v;
@@ -35,6 +31,8 @@ function normalize(v: Float32Array) {
 type Hit = { id: string; score: number };
 
 function insert(best: Hit[], id: string, score: number) {
+  const worst = best[4];
+  if (worst && (score < worst.score || (score === worst.score && id >= worst.id))) return;
   let lo = 0,
     hi = best.length;
   while (lo < hi) {
@@ -79,6 +77,7 @@ export function median(values: number[]) {
 
 export type Metrics = {
   scan: number;
+  elapsed: number;
   memory: number;
   maxGap: number;
   late: number;
@@ -96,20 +95,29 @@ export async function measure(
   if (!sizes.includes(count)) throw Error('Unsupported size');
   const times = Array<number>(queries).fill(0);
   const hits = Array.from({ length: queries }, () => [] as Hit[]);
+  const start = performance.now();
   let memory = -1,
     maxGap = 0,
     late = 0,
     frame = 0,
-    last = performance.now();
+    last = start;
+  let resume: (() => void) | undefined;
+  function wake() {
+    resume?.();
+    resume = undefined;
+  }
   function tick() {
     const now = performance.now(),
       gap = now - last;
     last = now;
     maxGap = Math.max(maxGap, gap);
     if (gap > 1000 / 30) late++;
+    wake();
     frame = requestAnimationFrame(tick);
   }
   frame = requestAnimationFrame(tick);
+  // Frames can stop entirely when the app goes into the background.
+  signal.addEventListener('abort', wake);
   try {
     for (let i = 0; i < count / batchSize; i++) {
       if (signal.aborted) throw Error('Stopped');
@@ -140,12 +148,21 @@ export async function measure(
         });
       });
       onProgress(((i + 1) * batchSize) / count);
-      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      if (signal.aborted) throw Error('Stopped');
+      // A native call can already span a frame. Avoid an unconditional
+      // extra frame per batch, but observe the last gap before reporting.
+      if (performance.now() - last >= 1000 / 60 || i + 1 === count / batchSize) {
+        await new Promise<void>((resolve) => {
+          resume = resolve;
+        });
+        if (signal.aborted) throw Error('Stopped');
+      }
     }
   } finally {
+    signal.removeEventListener('abort', wake);
     cancelAnimationFrame(frame);
   }
-  return { scan: median(times), memory, maxGap, late, hits };
+  return { scan: median(times), elapsed: performance.now() - start, memory, maxGap, late, hits };
 }
 
 export function verify(left: Metrics, right: Metrics) {

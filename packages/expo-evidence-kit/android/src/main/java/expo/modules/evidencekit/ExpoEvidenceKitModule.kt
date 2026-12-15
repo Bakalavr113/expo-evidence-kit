@@ -1,6 +1,7 @@
 package expo.modules.evidencekit
 
 import java.io.File
+import expo.modules.evidencekit.rust.SearchSession
 import expo.modules.evidencekit.rust.BenchmarkBatch
 import expo.modules.evidencekit.rust.SimilarityException
 import expo.modules.evidencekit.rust.cosineSimilarity
@@ -15,8 +16,16 @@ private fun residentMB(): Double = runCatching {
 }.getOrDefault(-1.0)
 
 class ExpoEvidenceKitModule : Module() {
+  private val session = SearchSession()
+
   override fun definition() = ModuleDefinition {
     Name("ExpoEvidenceKit")
+
+    OnDestroy { session.close() }
+    AsyncFunction("searchRequest") { request: String ->
+      val root = requireNotNull(appContext.reactContext).filesDir.absolutePath
+      session.execute(root, request)
+    }
 
     AsyncFunction("residentMB") { residentMB() }
 

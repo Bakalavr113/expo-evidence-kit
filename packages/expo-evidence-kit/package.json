@@ -20,7 +20,7 @@
     "ExpoEvidenceKit"
   ],
   "author": "Expo Evidence Kit contributors",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "dependencies": {},
   "devDependencies": {
     "@babel/core": "^7.26.0",

@@ -1,0 +1,181 @@
+{
+  "date": "2026-12-14",
+  "device": "Pixel 8 Pro API 35 arm64 emulator on Apple Silicon",
+  "build": "Local release with R8 and Hermes, debug signing",
+  "dimensions": 384,
+  "batch_size": 1000,
+  "queries": 5,
+  "verified_top_five_per_run": 5,
+  "score_tolerance": 1e-10,
+  "units": {
+    "scan": "ms",
+    "elapsed": "ms",
+    "memory": "MB",
+    "maxGap": "ms",
+    "late": "count",
+    "echo": "ms"
+  },
+  "runs": [
+    {
+      "count": 10000,
+      "platform": "android",
+      "rust": {
+        "scan": 4.297709,
+        "elapsed": 331.80595900001936,
+        "memory": 155.537408,
+        "maxGap": 70.01650000002701,
+        "late": 3
+      },
+      "js": {
+        "scan": 55.05621000006795,
+        "elapsed": 785.9233759999042,
+        "memory": 169.607168,
+        "maxGap": 75.91779199999291,
+        "late": 13
+      },
+      "echo": 0.08137500006705523,
+      "first": "rust",
+      "launch": true
+    },
+    {
+      "count": 10000,
+      "platform": "android",
+      "rust": {
+        "scan": 0.790002,
+        "elapsed": 49.9738340000622,
+        "memory": 180.14208,
+        "maxGap": 17.723332999972627,
+        "late": 0
+      },
+      "js": {
+        "scan": 38.84870799980126,
+        "elapsed": 560.1904589999467,
+        "memory": 178.76992,
+        "maxGap": 40.09941699996125,
+        "late": 2
+      },
+      "echo": 0.3029589999932796,
+      "first": "js"
+    },
+    {
+      "count": 1000,
+      "platform": "android",
+      "rust": {
+        "scan": 0.146917,
+        "elapsed": 12.240125000011176,
+        "memory": 181.850112,
+        "maxGap": 12.19108299992513,
+        "late": 0
+      },
+      "js": {
+        "scan": 3.29583299998194,
+        "elapsed": 60.5142909999704,
+        "memory": 181.850112,
+        "maxGap": 38.8566250000149,
+        "late": 1
+      },
+      "echo": 0.2520830000285059,
+      "first": "rust"
+    },
+    {
+      "count": 1000,
+      "platform": "android",
+      "rust": {
+        "scan": 0.071917,
+        "elapsed": 5.146167000057176,
+        "memory": 185.07776,
+        "maxGap": 5.115417000022717,
+        "late": 0
+      },
+      "js": {
+        "scan": 3.3914579999400303,
+        "elapsed": 56.93754199997056,
+        "memory": 184.4224,
+        "maxGap": 34.83895799994934,
+        "late": 1
+      },
+      "echo": 0.19208399998024106,
+      "first": "js"
+    },
+    {
+      "count": 100000,
+      "platform": "android",
+      "rust": {
+        "scan": 9.863919000000001,
+        "elapsed": 353.12012599990703,
+        "memory": 190.85312,
+        "maxGap": 20.447416999959387,
+        "late": 0
+      },
+      "js": {
+        "scan": 352.8569580001058,
+        "elapsed": 5547.81575300009,
+        "memory": 186.540032,
+        "maxGap": 79.6833340000594,
+        "late": 30
+      },
+      "echo": 0.17791600001510233,
+      "first": "rust"
+    },
+    {
+      "count": 100000,
+      "platform": "android",
+      "rust": {
+        "scan": 9.049243,
+        "elapsed": 332.5382919999538,
+        "memory": 175.132672,
+        "maxGap": 19.589082999969833,
+        "late": 0
+      },
+      "js": {
+        "scan": 335.67524699983187,
+        "elapsed": 5077.448460999993,
+        "memory": 174.40768,
+        "maxGap": 39.2374589999672,
+        "late": 9
+      },
+      "echo": 0.261458000051789,
+      "first": "js"
+    },
+    {
+      "count": 250000,
+      "platform": "android",
+      "rust": {
+        "scan": 24.001416000000003,
+        "elapsed": 814.9574590000557,
+        "memory": 173.912064,
+        "maxGap": 32.70729100005701,
+        "late": 0
+      },
+      "js": {
+        "scan": 855.0077020005556,
+        "elapsed": 12960.369298000005,
+        "memory": 175.788032,
+        "maxGap": 66.09316699998453,
+        "late": 30
+      },
+      "echo": 0.2607090000528842,
+      "first": "rust"
+    },
+    {
+      "count": 250000,
+      "platform": "android",
+      "rust": {
+        "scan": 23.371581999999997,
+        "elapsed": 848.5367500000866,
+        "memory": 179.052544,
+        "maxGap": 28.581875000032596,
+        "late": 0
+      },
+      "js": {
+        "scan": 862.9561280007474,
+        "elapsed": 12884.952340000076,
+        "memory": 175.714304,
+        "maxGap": 53.69329199998174,
+        "late": 23
+      },
+      "echo": 0.2810420000459999,
+      "first": "js"
+    }
+  ]
+}
