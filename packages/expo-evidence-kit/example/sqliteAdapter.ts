@@ -1,5 +1,5 @@
-import { defaultCodePattern, matchesCode, type CodePattern } from '../src/codePattern.ts';
 import type { Adapter, Invoice, Result, Revision } from '../../../tools/acceptance/contract.mts';
+import { defaultCodePattern, matchesCode, type CodePattern } from '../src/codePattern.ts';
 
 type Param = string | number | null;
 export interface Connection {
@@ -9,15 +9,7 @@ export interface Connection {
   closeAsync(): Promise<void>;
 }
 
-export type LibraryRow = Revision & {
-  code: string | null;
-  quote: string | null;
-  anchor: string | null;
-};
 export interface SQLiteIndex extends Adapter {
-  rows(ids: string[]): Promise<LibraryRow[]>;
-  seed(rows: LibraryRow[]): Promise<void>;
-  save(row: LibraryRow): Promise<void>;
   batch(rows: Invoice[]): Promise<void>;
   keywords(query: string, limit?: number): Promise<Invoice[]>;
   bytes(): Promise<number>;
@@ -25,18 +17,18 @@ export interface SQLiteIndex extends Adapter {
 
 // A single SQL statement commits a batch, including all FTS changes. Never REPLACE
 // a row: an UPSERT preserves its rowid and invokes the update trigger.
-const schema = (library: boolean) => `
+const schema = `
 PRAGMA journal_mode=WAL;
 PRAGMA cache_size=-2048;
 CREATE TABLE IF NOT EXISTS docs (
-  rowid INTEGER PRIMARY KEY, id TEXT UNIQUE NOT NULL, revision INTEGER NOT NULL, code TEXT, quote TEXT${library ? ', anchor TEXT' : ''}
+  rowid INTEGER PRIMARY KEY, id TEXT UNIQUE NOT NULL, revision INTEGER NOT NULL, code TEXT, quote TEXT
 );
 CREATE INDEX IF NOT EXISTS by_code ON docs(code, id);
 CREATE VIRTUAL TABLE IF NOT EXISTS terms USING fts5(quote,content='docs',content_rowid='rowid');
 CREATE TRIGGER IF NOT EXISTS revisions BEFORE UPDATE ON docs BEGIN
   SELECT CASE
     WHEN new.revision < old.revision THEN RAISE(ABORT,'stale revision')
-    WHEN new.revision = old.revision AND (new.code IS NOT old.code OR new.quote IS NOT old.quote${library ? ' OR new.anchor IS NOT old.anchor' : ''})
+    WHEN new.revision = old.revision AND (new.code IS NOT old.code OR new.quote IS NOT old.quote)
       THEN RAISE(ABORT,'revision conflict')
     WHEN new.revision = old.revision THEN RAISE(IGNORE)
   END;
@@ -65,7 +57,7 @@ export function filename(workspace: string) {
   return 'e05-' + Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('') + '.db';
 }
 
-export function sqliteAdapter(connect: (file: string) => Promise<Connection>, library = false) {
+export function sqliteAdapter(connect: (file: string) => Promise<Connection>) {
   let epoch = 0;
   let active: Connection | undefined;
   let tail = Promise.resolve();
@@ -88,7 +80,7 @@ export function sqliteAdapter(connect: (file: string) => Promise<Connection>, li
     workspace: string,
     pattern: CodePattern = defaultCodePattern
   ): Promise<SQLiteIndex> => {
-    const file = (library ? 'library-v1-' : '') + filename(workspace);
+    const file = filename(workspace);
     if (pending >= 32) throw Error('busy');
     const token = ++epoch;
     const check = () => {
@@ -100,7 +92,7 @@ export function sqliteAdapter(connect: (file: string) => Promise<Connection>, li
       active = undefined;
       const connection = await connect(file);
       try {
-        await connection.execAsync(schema(library));
+        await connection.execAsync(schema);
         check();
         active = connection;
         return connection;
@@ -123,7 +115,7 @@ export function sqliteAdapter(connect: (file: string) => Promise<Connection>, li
     async function write(rows: Invoice[], remove: false): Promise<void>;
     async function write(rows: Revision[], remove: true): Promise<void>;
     async function write(rows: Revision[], remove: boolean) {
-      if (library || !rows.length || rows.length > 100) throw Error('invalid batch');
+      if (!rows.length || rows.length > 100) throw Error('invalid batch');
       const params: Param[] = [];
       for (const row of rows) {
         const { id, revision } = row;
@@ -177,44 +169,7 @@ export function sqliteAdapter(connect: (file: string) => Promise<Connection>, li
       });
     }
 
-    async function sections(rows: LibraryRow[], seed: boolean) {
-      if (!library || !rows.length || rows.length > 64) throw Error('invalid library batch');
-      const params: Param[] = [];
-      for (const { id, revision, anchor, code, quote } of rows) {
-        if (
-          !valid(id, 96) ||
-          !Number.isSafeInteger(revision) ||
-          revision < 0 ||
-          (quote === null
-            ? anchor !== null || code !== null
-            : !valid(quote, 16384) || !anchor || !valid(anchor, 128) || !code || !valid(code, 128))
-        )
-          throw Error('invalid section');
-        params.push(id, revision, code, quote, anchor);
-      }
-      const action = seed
-        ? 'NOTHING'
-        : 'UPDATE SET revision=excluded.revision,code=excluded.code,quote=excluded.quote,anchor=excluded.anchor';
-      await run(() =>
-        db.runAsync(
-          `INSERT INTO docs(id,revision,code,quote,anchor) VALUES ${rows.map(() => '(?,?,?,?,?)').join(',')} ON CONFLICT(id) DO ${action}`,
-          params
-        )
-      );
-    }
     return {
-      async rows(ids) {
-        if (!library || !ids.length || ids.length > 64 || ids.some((id) => !valid(id, 96)))
-          throw Error('invalid ids');
-        return run(() =>
-          db.getAllAsync<LibraryRow>(
-            `SELECT id,revision,code,quote,anchor FROM docs WHERE id IN (${ids.map(() => '?').join(',')}) ORDER BY id`,
-            ids
-          )
-        );
-      },
-      seed: (rows) => sections(rows, true),
-      save: (row) => sections([row], false),
       upsert: (doc) => write([doc], false),
       batch: (rows) => write(rows, false),
       remove: (row) => write([row], true),
