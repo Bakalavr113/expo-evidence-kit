@@ -5,8 +5,10 @@
 //! store never reads the system clock, so results stay deterministic.
 mod database;
 mod query;
+mod vectors;
 mod write;
 use std::{fmt, path::PathBuf};
+pub use vectors::VectorUpdate;
 
 /// Structured identifier format for exact lookups, set per workspace (R14).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -206,11 +208,6 @@ pub struct Workspace {
 impl Workspace {
     /// Apply the configured gate to reranker scores for the candidates of `query_id`.
     pub fn verify(&self, _query_id: u64, _scores: &[f32]) -> Result<Answer, StoreError> {
-        Err(StoreError::Unimplemented)
-    }
-
-    /// Eligible chunks that still need an embedding, for example after migration.
-    pub fn missing_vectors(&self, _limit: usize) -> Result<Vec<ChunkRef>, StoreError> {
         Err(StoreError::Unimplemented)
     }
 }

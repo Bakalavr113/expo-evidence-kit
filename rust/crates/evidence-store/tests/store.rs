@@ -191,3 +191,59 @@ fn recover_committed_batch_after_kill() {
     };
     assert_eq!(read("INV-1"), read("INV-2"));
 }
+
+#[test]
+fn vector_backfill_is_atomic_and_durable() {
+    let root = Root::new("vectors");
+    let reopen = || {
+        open(
+            &root,
+            "vectors",
+            WorkspaceConfig {
+                embedding_model: Some("fixture".into()),
+                dimension: Some(2),
+                ..config()
+            },
+        )
+    };
+    let mut ws = reopen();
+    ws.apply(&[whole("a", 1, "hello", &[], None, None)])
+        .unwrap();
+    assert_eq!(ws.missing_vectors(10).unwrap().len(), 1);
+    let update = VectorUpdate {
+        document: "a".into(),
+        revision: 1,
+        anchor: "body".into(),
+        start: 0,
+        end: 5,
+        vector: vec![3., 4.],
+    };
+    let different = VectorUpdate {
+        vector: vec![1., 0.],
+        ..update.clone()
+    };
+    assert!(matches!(
+        ws.set_vectors(&[
+            update.clone(),
+            VectorUpdate {
+                end: 4,
+                ..update.clone()
+            }
+        ]),
+        Err(StoreError::Invalid(_))
+    ));
+    assert_eq!(
+        ws.set_vectors(&[update.clone(), different.clone()]),
+        Err(StoreError::Conflict { index: 1 })
+    );
+    assert_eq!(ws.missing_vectors(10).unwrap().len(), 1);
+    ws.set_vectors(std::slice::from_ref(&update)).unwrap();
+    drop(ws);
+    let mut ws = reopen();
+    assert!(ws.missing_vectors(10).unwrap().is_empty());
+    assert_eq!(
+        ws.set_vectors(&[different]),
+        Err(StoreError::Conflict { index: 0 })
+    );
+    ws.set_vectors(&[update]).unwrap();
+}
