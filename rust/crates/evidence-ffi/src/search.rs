@@ -1,16 +1,9 @@
 //! Typed one-section mobile API. Only the native module supplies the storage root.
-use evidence_core::{
-    evidence::{Candidate, Outcome, Snapshot},
-    store::{DocumentId, WorkspaceId},
-};
 use evidence_store::{
     self as store, Analyzer, CodeBody, CodePattern, OpenOptions, WorkspaceConfig,
     legacy::{LegacySection, Row},
 };
-use std::{
-    collections::BTreeMap,
-    sync::{Arc, Mutex},
-};
+use std::sync::{Arc, Mutex};
 
 #[derive(Debug, PartialEq, uniffi::Error)]
 pub enum StoreError {
@@ -139,7 +132,6 @@ pub struct Citation {
     pub quote: String,
     pub start: u64,
     pub end: u64,
-    pub score: Option<f64>,
     pub keyword_rank: Option<u32>,
     pub semantic_rank: Option<u32>,
 }
@@ -183,7 +175,6 @@ fn convert(a: store::Answer) -> Answer {
                 keyword_rank: c.keyword_rank.map(|x| x as _),
                 semantic_rank: c.semantic_rank.map(|x| x as _),
                 code: String::new(),
-                score: None,
             })
             .collect()
     };
@@ -346,7 +337,6 @@ impl Workspace {
                     start: 0,
                     end: s.text.len() as _,
                     quote: s.text,
-                    score: None,
                     keyword_rank: None,
                     semantic_rank: None,
                 });
@@ -355,95 +345,5 @@ impl Workspace {
         })
     }
 }
-#[derive(uniffi::Record)]
-pub struct Score {
-    pub workspace: String,
-    pub id: String,
-    pub revision: u64,
-    pub score: f64,
-}
-#[uniffi::export]
-pub fn rank_evidence(
-    workspace: String,
-    rows: Vec<StoredRow>,
-    keyword: Vec<Score>,
-    semantic: Option<Vec<Score>>,
-    limit: u32,
-) -> Result<Answer, StoreError> {
-    let active = rows.into_iter().map(Row::from).collect::<Vec<_>>();
-    let active = &active;
-    let keyword = &keyword;
-    let semantic = semantic.as_deref();
-    let limit = limit as usize;
-    if !valid(&workspace, 96)
-        || !(1..=25).contains(&limit)
-        || active.len() > 64
-        || keyword.len() > 128
-        || semantic.is_some_and(|s| s.len() > 128)
-    {
-        return Err(StoreError::InvalidRequest);
-    }
-    let mut snapshot =
-        Snapshot::new(WorkspaceId(workspace), 1).map_err(|_| StoreError::InvalidRequest)?;
-    let mut codes = BTreeMap::new();
-    for row in active {
-        if !row.valid() {
-            return Err(StoreError::InvalidDocument { index: None });
-        }
-        let section = row
-            .section
-            .as_ref()
-            .ok_or(StoreError::InvalidDocument { index: None })?;
-        snapshot
-            .add_section(
-                DocumentId(row.id.clone()),
-                row.revision,
-                &section.anchor,
-                &section.text,
-                &section.code,
-            )
-            .map_err(|_| StoreError::InvalidDocument { index: None })?;
-        codes.insert(row.id.as_str(), section.code.as_str());
-    }
-    fn candidates(scores: &[Score]) -> Vec<Candidate<'_>> {
-        scores
-            .iter()
-            .map(|s| Candidate {
-                workspace: &s.workspace,
-                document: &s.id,
-                revision: s.revision,
-                chunk: 0,
-                score: s.score,
-            })
-            .collect()
-    }
-    let keyword = candidates(keyword);
-    let result = match semantic {
-        Some(scores) => snapshot.fuse(&keyword, &candidates(scores), &[], limit),
-        None => snapshot.rank(&keyword, limit),
-    }
-    .map_err(|_| StoreError::InvalidRequest)?;
-    let Outcome::Supported(hits) = result else {
-        return Ok(insufficient());
-    };
-    let hits = hits
-        .into_iter()
-        .map(|h| Citation {
-            workspace: h.source.workspace.into(),
-            id: h.source.document.into(),
-            revision: h.source.revision,
-            anchor: h.anchor.into(),
-            quote: h.quote.into(),
-            code: codes[h.source.document].into(),
-            start: h.range.start as _,
-            end: h.range.end as _,
-            score: Some(h.source.score),
-            keyword_rank: h.fusion.and_then(|t| t.keyword_rank).map(|v| v as _),
-            semantic_rank: h.fusion.and_then(|t| t.semantic_rank).map(|v| v as _),
-        })
-        .collect();
-    Ok(Answer::Supported { hits })
-}
-
 #[cfg(test)]
 mod tests;

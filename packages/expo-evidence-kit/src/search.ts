@@ -59,8 +59,6 @@ export interface EvidenceIndex {
   lookupCode(options: Pick<SearchOptions, 'query' | 'signal' | 'asOf'>): Promise<SearchResult>;
   /** Remove nonmatching code postings atomically. Returns the removed posting count. */
   changeCodePattern(pattern: CodePattern): Promise<number>;
-  /** Compatibility alias for lookupCode. */
-  lookupInvoice(options: Pick<SearchOptions, 'query' | 'signal' | 'asOf'>): Promise<SearchResult>;
   close(): Promise<void>;
 }
 
@@ -192,7 +190,6 @@ export async function openEvidenceKit({
     remove: (document) => apply([{ ...document, type: 'remove' }]),
     search: (options) => search(options),
     lookupCode,
-    lookupInvoice: lookupCode,
     async verify(queryId, scores) {
       if (
         !Number.isSafeInteger(queryId) ||
@@ -221,71 +218,4 @@ export async function openEvidenceKit({
       await enqueue(releaseCurrent);
     },
   };
-}
-
-export type CandidateScore = { workspace: string; id: string; revision: number; score: number };
-export type RankedCitation = Citation & {
-  score: number;
-  keywordRank: number | null;
-  semanticRank: number | null;
-};
-/** Pure ranking of a trusted active snapshot. Never populate active from model output. */
-export async function rankEvidence({
-  workspace,
-  active,
-  keyword,
-  semantic,
-  limit = 5,
-  signal,
-}: {
-  workspace: string;
-  active: StoredRow[];
-  keyword: CandidateScore[];
-  semantic?: CandidateScore[];
-  limit?: number;
-  signal?: AbortSignal;
-}): Promise<{ status: SearchResult['status']; hits: RankedCitation[] }> {
-  if (
-    !workspace ||
-    workspace.length > 96 ||
-    !Number.isInteger(limit) ||
-    limit < 1 ||
-    limit > 25 ||
-    active.length > 64 ||
-    keyword.length > 128 ||
-    (semantic?.length ?? 0) > 128
-  )
-    throw new EvidenceError('INVALID_REQUEST');
-  const valid = (row: { id: string; revision: number }) =>
-    row.id.length <= 96 && Number.isSafeInteger(row.revision) && row.revision >= 0;
-  let length = 0;
-  for (const row of active) {
-    if (
-      !valid(row) ||
-      !row.section ||
-      row.section.anchor.length > 128 ||
-      row.section.code.length > 128 ||
-      (length += row.section.text.length) > 96000
-    )
-      throw new EvidenceError('INVALID_DOCUMENT');
-  }
-  for (const c of [...keyword, ...(semantic ?? [])]) {
-    if (!valid(c) || !Number.isFinite(c.score) || c.workspace.length > 96)
-      throw new EvidenceError('INVALID_REQUEST');
-  }
-  if (pending >= maxPending) throw new EvidenceError('BUSY');
-  const epoch = generation;
-  function check() {
-    if (epoch !== generation || signal?.aborted) throw new EvidenceError('CANCELLED');
-  }
-  check();
-  const rows = active.map((row) => ({ ...row, section: row.section && { ...row.section } }));
-  const keywords = keyword.map((c) => ({ ...c }));
-  const semantics = semantic?.map((c) => ({ ...c })) ?? null;
-  return enqueue(async () => {
-    check();
-    const value = await request(native.rankSnapshot(workspace, rows, keywords, semantics, limit));
-    check();
-    return value;
-  });
 }

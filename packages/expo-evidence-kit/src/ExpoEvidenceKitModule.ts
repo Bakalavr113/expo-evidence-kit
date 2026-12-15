@@ -1,7 +1,7 @@
 import { requireNativeModule } from 'expo';
 
 import type { BenchmarkResult, NativeProbe } from './ExpoEvidenceKit.types';
-import type { StoredRow, SearchResult, RankedCitation, CandidateScore } from './search';
+import type { StoredRow, SearchResult } from './search';
 
 export type Reply<T> = Promise<{ value: T } | { error: string; index?: number }>;
 export type NativeChange = StoredRow & { effectiveFrom?: string };
@@ -22,13 +22,6 @@ export default requireNativeModule<{
   applyChanges(handle: number, changes: NativeChange[]): Reply<void>;
   queryIndex(handle: number, query: NativeQuery): Reply<SearchResult>;
   verify(handle: number, id: number, scores: number[]): Reply<SearchResult>;
-  rankSnapshot(
-    workspace: string,
-    rows: StoredRow[],
-    keyword: CandidateScore[],
-    semantic: CandidateScore[] | null,
-    limit: number
-  ): Reply<{ status: SearchResult['status']; hits: RankedCitation[] }>;
 
   benchmarkBatch(index: number): Promise<BenchmarkResult>;
   residentMB(): Promise<number>;

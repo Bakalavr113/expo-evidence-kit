@@ -364,42 +364,6 @@ fn atomic_batches_and_dates() {
     assert_eq!(db.verify(1, vec![]), Err(StoreError::Unimplemented));
 }
 #[test]
-fn host_rank_is_scoped_deduplicated_and_preserves_bytes() {
-    let score = |ws: &str, revision, score| Score {
-        workspace: ws.into(),
-        id: "terms".into(),
-        revision,
-        score,
-    };
-    let rank = |rows, semantic| {
-        rank_evidence(
-            "hotel".into(),
-            rows,
-            vec![
-                score("other", 2, 99.),
-                score("hotel", 1, 88.),
-                score("hotel", 2, 1.),
-                score("hotel", 2, 3.),
-            ],
-            semantic,
-            1,
-        )
-    };
-    let rows = vec![row(2, "Київ").into()];
-    let Answer::Supported { hits } = rank(rows.clone(), None).unwrap() else {
-        panic!()
-    };
-    assert_eq!(hits[0].score, Some(3.));
-    assert_eq!(hits[0].end, 8);
-    assert_eq!(hits[0].anchor, "p2");
-    let Answer::Supported { hits } = rank(rows, Some(vec![score("hotel", 2, 5.)])).unwrap() else {
-        panic!()
-    };
-    assert_eq!(hits[0].semantic_rank, Some(1));
-    assert_eq!(rank(vec![], None), Ok(insufficient()));
-    assert!(rank(vec![row(2, "A").into(), row(3, "B").into()], None).is_err());
-}
-#[test]
 fn native_invoice_fixture() {
     let root = Temp::new("fixture");
     let cases: serde_json::Value =

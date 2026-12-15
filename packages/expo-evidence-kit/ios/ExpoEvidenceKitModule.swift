@@ -35,16 +35,6 @@ private func integer(_ value: Double) throws -> UInt64 {
   guard let n = UInt64(exactly: value), n <= 9007199254740991 else { throw StoreError.InvalidRequest }
   return n
 }
-private struct InputScore: Record {
-  @Field var workspace: String
-  @Field var id: String
-  @Field var revision: Double
-  @Field var score: Double
-
-  func value() throws -> Score {
-    Score(workspace: workspace, id: id, revision: try integer(revision), score: score)
-  }
-}
 private struct InputQuery: Record {
   @Field var query: String
   @Field var code: String?
@@ -55,14 +45,8 @@ private struct InputQuery: Record {
 
 private typealias Payload = [String: Any]
 private func citation(_ c: Citation) -> Payload {
-  var hit: Payload = ["workspace": c.workspace, "id": c.id, "revision": Double(c.revision),
+  return ["workspace": c.workspace, "id": c.id, "revision": Double(c.revision),
     "anchor": c.anchor, "quote": c.quote, "code": c.code, "start": Double(c.start), "end": Double(c.end)]
-  if let score = c.score {
-    hit["score"] = score
-    hit["keywordRank"] = c.keywordRank.map { Int($0) } as Any? ?? NSNull()
-    hit["semanticRank"] = c.semanticRank.map { Int($0) } as Any? ?? NSNull()
-  }
-  return hit
 }
 private func answer(_ result: Answer) -> Payload {
   switch result {
@@ -181,13 +165,6 @@ public class ExpoEvidenceKitModule: Module {
     AsyncFunction("verify") { [session] (handle: Int, id: Double, scores: [Double]) in
       session.run(handle) { try answer($0.verify(queryId: integer(id), scores: scores.map(Float.init))) }
     }
-    AsyncFunction("rankSnapshot") { (name: String, rows: [InputRow], keyword: [InputScore],
-                                    semantic: [InputScore]?, limit: Int) in
-      reply { try answer(rankEvidence(workspace: name, rows: rows.map { try $0.row() },
-        keyword: keyword.map { try $0.value() }, semantic: semantic?.map { try $0.value() },
-        limit: UInt32(clamping: limit))) }
-    }
-
     AsyncFunction("residentMB") { () -> Double in residentMB() }
 
     AsyncFunction("benchmarkBatch") { (index: Int) throws -> [String: Any] in

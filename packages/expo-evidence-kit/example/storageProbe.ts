@@ -178,7 +178,7 @@ export async function storageProbe(signal: AbortSignal, report: (text: string) =
             })
           ),
         exact: async (i: number) =>
-          (await db.lookupInvoice({ query: row(i).code })).hits[0]?.id === row(i).id,
+          (await db.lookupCode({ query: row(i).code })).hits[0]?.id === row(i).id,
         words: async (i: number) => (await db.search({ query: 'contract' + i })).hits[0]?.id,
         bytes: async () => undefined,
         close: db.close,

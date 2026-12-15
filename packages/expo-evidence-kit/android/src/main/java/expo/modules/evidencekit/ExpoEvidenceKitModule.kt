@@ -30,15 +30,6 @@ class InputRow : Record {
   fun row() = StoredRow(id, revision.toULong(), section?.let { Section(it.text, it.anchor, it.code) })
 }
 
-class InputScore : Record {
-  @Field lateinit var workspace: String
-  @Field lateinit var id: String
-  @Field var revision: Double = 0.0
-  @Field var score: Double = 0.0
-
-  fun value() = Score(workspace, id, revision.toULong(), score)
-}
-
 class InputQuery : Record {
   @Field lateinit var query: String
   @Field var code: String? = null
@@ -49,19 +40,11 @@ class InputQuery : Record {
 
 private typealias Payload = Map<String, Any?>
 
-private fun citation(c: Citation): Payload {
-  val hit = mutableMapOf<String, Any?>(
-    "workspace" to c.workspace, "id" to c.id, "revision" to c.revision.toDouble(),
-    "anchor" to c.anchor, "quote" to c.quote, "code" to c.code,
-    "start" to c.start.toDouble(), "end" to c.end.toDouble()
-  )
-  if (c.score != null) {
-    hit["score"] = c.score
-    hit["keywordRank"] = c.keywordRank?.toInt()
-    hit["semanticRank"] = c.semanticRank?.toInt()
-  }
-  return hit
-}
+private fun citation(c: Citation): Payload = mapOf(
+  "workspace" to c.workspace, "id" to c.id, "revision" to c.revision.toDouble(),
+  "anchor" to c.anchor, "quote" to c.quote, "code" to c.code,
+  "start" to c.start.toDouble(), "end" to c.end.toDouble()
+)
 
 private fun answer(result: Answer): Payload = when (result) {
   is Answer.Supported -> mapOf("status" to "supported", "hits" to result.hits.map(::citation))
@@ -157,12 +140,6 @@ class ExpoEvidenceKitModule : Module() {
     AsyncFunction("verify") { handle: Int, id: Double, scores: List<Double> ->
       runIndex(handle) { answer(it.verify(id.toULong(), scores.map(Double::toFloat))) }
     }
-    AsyncFunction("rankSnapshot") { name: String, rows: List<InputRow>, keyword: List<InputScore>,
-                                    semantic: List<InputScore>?, limit: Int ->
-      reply { answer(rankEvidence(name, rows.map { it.row() }, keyword.map { it.value() },
-                                   semantic?.map { it.value() }, limit.toUInt())) }
-    }
-
     AsyncFunction("residentMB") { residentMB() }
 
     AsyncFunction("benchmarkBatch") { index: Int ->

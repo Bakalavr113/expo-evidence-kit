@@ -1,4 +1,4 @@
-import { openEvidenceKit, rankEvidence } from '../search';
+import { openEvidenceKit } from '../search';
 
 const mockRequest = jest.fn();
 jest.mock('expo', () => ({
@@ -98,50 +98,23 @@ test('opts into Ukrainian analysis and reports native write conflicts without re
   expect(mockRequest).toHaveBeenCalledTimes(3);
 });
 
-test('invoice lookup uses the scoped native path and respects cancellation', async () => {
+test('code lookup uses the scoped native path and respects cancellation', async () => {
   const index = await openEvidenceKit({ workspace: 'hotel' });
   const result = { status: 'insufficient_evidence', hits: [] };
   mockRequest.mockResolvedValueOnce({ value: result });
   const query = 'Коли оплатити INV-418?';
-  await expect(index.lookupInvoice({ query })).resolves.toEqual(result);
+  await expect(index.lookupCode({ query })).resolves.toEqual(result);
   expect(mockRequest).toHaveBeenLastCalledWith('queryIndex', 1, { query, limit: 1, exact: true });
   const controller = new AbortController();
   controller.abort();
-  await expect(index.lookupInvoice({ query, signal: controller.signal })).rejects.toMatchObject({
+  await expect(index.lookupCode({ query, signal: controller.signal })).rejects.toMatchObject({
     code: 'CANCELLED',
   });
-  await expect(index.lookupInvoice({ query: 'a'.repeat(1025) })).rejects.toMatchObject({
+  await expect(index.lookupCode({ query: 'a'.repeat(1025) })).rejects.toMatchObject({
     code: 'INVALID_QUERY',
   });
   await index.close();
   expect(mockRequest).toHaveBeenCalledTimes(3);
-});
-
-test('rank bounds and cancellation protect the native snapshot', async () => {
-  const score = { workspace: 'hotel', id: 'a', revision: 2, score: 1 };
-  const input = {
-    workspace: 'hotel',
-    keyword: [score],
-    active: [{ id: 'a', revision: 2, section: { code: '', anchor: 'p', text: 'Київ' } }],
-  };
-  await expect(
-    rankEvidence({ ...input, keyword: [{ ...score, score: NaN }] })
-  ).rejects.toMatchObject({ code: 'INVALID_REQUEST' });
-  const controller = new AbortController();
-  const pending = rankEvidence({ ...input, signal: controller.signal });
-  controller.abort();
-  await expect(pending).rejects.toMatchObject({ code: 'CANCELLED' });
-  expect(mockRequest).not.toHaveBeenCalled();
-  mockRequest.mockResolvedValueOnce({ value: { status: 'insufficient_evidence', hits: [] } });
-  await rankEvidence(input);
-  expect(mockRequest).toHaveBeenCalledWith(
-    'rankSnapshot',
-    'hotel',
-    input.active,
-    input.keyword,
-    null,
-    5
-  );
 });
 
 test('migration count is scoped to the current workspace handle', async () => {

@@ -70,7 +70,7 @@ Workspace and document IDs are limited to 96 UTF-8 bytes each. The section limit
 
 ## Code patterns
 
-Omitting `codePattern` keeps the default `INV-` plus ASCII digits. `lookupInvoice` remains an alias for `lookupCode`. An empty prefix fails with `INVALID_CODE_PREFIX`. A prefix can contain ASCII letters, digits, hyphens and underscores. The body must contain one or more ASCII digits (`digits`) or letters and digits (`alphanumeric`, also accepted as `alnum`). Exact lookup preserves case and leading zeros.
+Omitting `codePattern` keeps the default `INV-` plus ASCII digits. An empty prefix fails with `INVALID_CODE_PREFIX`. A prefix can contain ASCII letters, digits, hyphens and underscores. The body must contain one or more ASCII digits (`digits`) or letters and digits (`alphanumeric`, also accepted as `alnum`). Exact lookup preserves case and leading zeros.
 
 ```ts
 const codePattern = { prefix: 'PO-', body: 'alphanumeric' } as const;
