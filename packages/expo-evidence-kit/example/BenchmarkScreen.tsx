@@ -1,6 +1,7 @@
 import { Glass } from './Glass';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { benchmarkBatch, cosineSimilarity, probeAsync, residentMB } from 'expo-evidence-kit';
+import { openDatabaseAsync } from 'expo-sqlite';
 import { useEffect, useRef, useState } from 'react';
 import {
   AppState,
@@ -17,6 +18,18 @@ import { jsBatch, measure, median, sizes, verify, type Metrics } from './benchma
 type Report = { rust: Metrics; js: Metrics; echo: number };
 const sample = 'INV-418 · Київ · שלום · 🧾';
 const initial = Number(process.env.EXPO_PUBLIC_BENCH_SIZE);
+
+// iOS Release builds can drop JS console output. QA builds that set
+// EXPO_PUBLIC_BENCH_SIZE also store each synthetic report in bench-report.db.
+async function saveReport(json: string) {
+  const db = await openDatabaseAsync('bench-report.db', { useNewConnection: true });
+  try {
+    await db.execAsync('CREATE TABLE IF NOT EXISTS report (at TEXT NOT NULL, json TEXT NOT NULL)');
+    await db.runAsync('INSERT INTO report VALUES (?, ?)', [new Date().toISOString(), json]);
+  } finally {
+    await db.closeAsync();
+  }
+}
 const mint = '#64edc0',
   gold = '#ffc078',
   white = '#f3fcfa',
@@ -129,12 +142,11 @@ export default function App() {
       verify(rust, js);
       if (!active || abort.signal.aborted) throw Error('Stopped');
       setReport({ rust, js, echo });
-      console.info(
-        'Evidence benchmark',
-        JSON.stringify({ count, platform: Platform.OS, rust, js, echo }, (k, v) =>
-          k === 'hits' ? undefined : v
-        )
+      const json = JSON.stringify({ count, platform: Platform.OS, rust, js, echo }, (k, v) =>
+        k === 'hits' ? undefined : v
       );
+      console.info('Evidence benchmark', json);
+      if (Number.isFinite(initial)) await saveReport(json);
     }
     const timer = setTimeout(() => {
       run()

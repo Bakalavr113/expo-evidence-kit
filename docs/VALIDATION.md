@@ -1,5 +1,20 @@
 # Test plan and experiment record
 
+## Physical iPhone comparison · 15 December 2026
+
+[Raw results](../research/iphone-release.json). iPhone 14 Pro (A16), iOS 27.2.1, Release build with Hermes, connected by USB. The playground generated the same synthetic 384-dimensional vectors in both engines in batches of 1,000 and verified all 25 ordered top-five IDs and scores before recording. Each size ran once on a fresh launch. Scan is the median of five accumulated query times. Elapsed covers preparation, warmups, five queries, transport and merging. Max gap is the longest JS frame interval. Memory is a process RSS sample in MB.
+
+| Vectors | Rust scan ms | Hermes scan ms | Ratio | Elapsed ms Rust / Hermes | Max gap ms Rust / Hermes | RSS MB Rust / Hermes |
+|---:|---:|---:|---:|---:|---:|---:|
+| 1,000 | 0.31 | 7.0 | 23× | 14 / 110 | 13 / 110 | 57 / 61 |
+| 10,000 | 1.45 | 69.7 | 48× | 60 / 808 | 17 / 94 | 59 / 75 |
+| 100,000 | 6.23 | 697.4 | 112× | 212 / 7,936 | 17 / 79 | 63 / 88 |
+| 250,000 | 14.19 | 1749.6 | 123× | 464 / 19,876 | 17 / 80 | 64 / 90 |
+
+At 250,000 vectors Rust scanned in 14 ms and Hermes in 1.75 s per query. Hermes skipped 499 frame intervals during its stage and Rust none. The same workload on the Pixel 8 Pro emulator took 23–24 ms in Rust and 855–863 ms in Hermes. These are single runs on one phone with the device warm from earlier runs. Thermal state, battery level and background activity were not controlled.
+
+To repeat, build the example with `EXPO_PUBLIC_BENCH_SIZE` set to one of 1000, 10000, 100000 or 250000. The app opens the comparison, runs it and appends the report to `Documents/SQLite/bench-report.db`. Copy that file with `xcrun devicectl device copy from --domain-type appDataContainer --domain-identifier dev.evidencekit.playground`.
+
 ## Semantic acceptance · 15 December 2026
 
 [Raw results](../research/semantic-e5.json) from [fixtures/semantic.json](../fixtures/semantic.json): 73 synthetic queries over 25 active English passages in two workspaces, with one superseded revision and two deletions. Queries paraphrase the passages without shared keywords in English, Ukrainian and Hebrew, or ask what no active source answers. Ten hard negatives sit close to an active passage that does not answer them, such as paying by credit card. Embeddings come from Xenova/multilingual-e5-small at revision 761b726, int8 ONNX, with E5 prefixes, mean pooling and L2 normalization. Ranking runs through `Snapshot` in evidence-core, top three. Every query also receives a stale revision and a document from the other workspace as keyword candidates with the highest score.

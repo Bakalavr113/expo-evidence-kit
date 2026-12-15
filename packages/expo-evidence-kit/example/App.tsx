@@ -396,7 +396,9 @@ export default function App() {
   );
 }
 function Main() {
-  const [bench, setBench] = useState(false);
+  // QA builds that set EXPO_PUBLIC_BENCH_SIZE open the comparison directly, so the
+  // benchmark can run on a device without manual navigation.
+  const [bench, setBench] = useState(Boolean(process.env.EXPO_PUBLIC_BENCH_SIZE));
   const [space, setSpace] = useState('Hotel');
   if (bench)
     return (

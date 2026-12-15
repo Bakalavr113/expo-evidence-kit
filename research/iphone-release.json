@@ -1,0 +1,97 @@
+{
+  "date": "2026-12-15",
+  "device": "iPhone 14 Pro (iPhone15,2), iOS 27.2.1, physical",
+  "build": "Release, Hermes, personal development signing, EXPO_PUBLIC_BENCH_SIZE auto-run",
+  "dimensions": 384,
+  "batch_size": 1000,
+  "queries": 5,
+  "verified_top_five_per_run": 5,
+  "score_tolerance": 1e-10,
+  "units": {
+    "scan": "ms",
+    "elapsed": "ms",
+    "memory": "MB",
+    "maxGap": "ms",
+    "late": "count",
+    "echo": "ms"
+  },
+  "notes": "One run per size, sequential fresh launches, device on USB. Results read from the app container database because iOS Release builds can drop JS console output.",
+  "runs": [
+    {
+      "count": 1000,
+      "platform": "ios",
+      "rust": {
+        "scan": 0.30725,
+        "elapsed": 13.530333042144775,
+        "memory": 56.60672,
+        "maxGap": 13.397375106811523,
+        "late": 0
+      },
+      "js": {
+        "scan": 7.03220808506012,
+        "elapsed": 110.09274995326996,
+        "memory": 61.014016,
+        "maxGap": 109.96870791912079,
+        "late": 1
+      },
+      "echo": 0.22770905494689941
+    },
+    {
+      "count": 10000,
+      "platform": "ios",
+      "rust": {
+        "scan": 1.4543749999999998,
+        "elapsed": 60.30083405971527,
+        "memory": 59.457536,
+        "maxGap": 16.723915934562683,
+        "late": 0
+      },
+      "js": {
+        "scan": 69.66116499900818,
+        "elapsed": 808.1497910022736,
+        "memory": 75.28448,
+        "maxGap": 93.8999160528183,
+        "late": 19
+      },
+      "echo": 0.23516690731048584
+    },
+    {
+      "count": 100000,
+      "platform": "ios",
+      "rust": {
+        "scan": 6.232502000000003,
+        "elapsed": 211.7642079591751,
+        "memory": 62.603264,
+        "maxGap": 17.083750009536743,
+        "late": 0
+      },
+      "js": {
+        "scan": 697.3769117593765,
+        "elapsed": 7935.715791940689,
+        "memory": 87.932928,
+        "maxGap": 79.43908393383026,
+        "late": 199
+      },
+      "echo": 0.17045795917510986
+    },
+    {
+      "count": 250000,
+      "platform": "ios",
+      "rust": {
+        "scan": 14.185994000000013,
+        "elapsed": 463.6230410337448,
+        "memory": 63.832064,
+        "maxGap": 17.13587498664856,
+        "late": 0
+      },
+      "js": {
+        "scan": 1749.5608378648758,
+        "elapsed": 19875.893792033195,
+        "memory": 90.27584,
+        "maxGap": 80.48158299922943,
+        "late": 499
+      },
+      "echo": 0.08879196643829346
+    }
+  ]
+}
