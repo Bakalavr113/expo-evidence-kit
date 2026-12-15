@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added effective-dated revisions to the semantic fixture and evaluators, recorded reranker gate scores for model-free replay, a test-first evidence-store skeleton with ignored acceptance tests, Codex task briefs, a CI semantic guarantee check and device benchmark scripts.
 - Ran the Release comparison on a physical iPhone 14 Pro: identical results at all sizes and a 14 ms Rust scan against 1.75 s in Hermes at 250,000 vectors. QA builds can auto-run the comparison and store reports in the app container.
 - Added the R12/R17 design: one SQLite store per workspace opened by Rust, hybrid OR-BM25 and vector candidates, and a host-run cross-encoder gate before evidence is marked supported.
 - Expanded the semantic fixture to 73 queries with hard negatives and a calibration/test split, and compared cosine and cross-encoder answerability gates. bge-reranker-v2-m3 and the smaller mmBERT-based multilingual-reranker-small produced no false support on the held-out split.

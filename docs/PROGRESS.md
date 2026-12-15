@@ -1,5 +1,11 @@
 # Progress · 15 December 2026
 
+## Prepared for implementation · 15 December 2026
+
+The semantic fixture now covers effective dates: a payment revision and a deletion that take effect in 2027. With 79 queries, vector retrieval found 41 of 53 answerable questions first, every effective-date case included, with no leak and no early or superseded citation (decision 022). Both reranker gates kept zero false support on the held-out split: bge-reranker-v2-m3 answered 23 of 26 and mmBERT-small 20 of 26. Their scores are recorded in fixtures/semantic-scores.json.
+
+`evidence-store` now exists as a test-first skeleton of the R12/R17 design, with ignored acceptance tests for the contract, revisions, codes, effective dates, migration, crash durability and gate replay. [CODEX-TASKS.md](CODEX-TASKS.md) has seven briefs. CI runs the semantic example on recorded vectors. Device runs moved to tools/device-bench. The iOS script built and installed but could not launch on the locked phone; its earlier version completed all four sizes.
+
 ## First physical phone · 15 December 2026
 
 The Release playground ran on an iPhone 14 Pro with iOS 27.2.1. All four sizes matched every ordered top-five result. Rust scanned 250,000 vectors in 14 ms against 1.75 s in Hermes and kept the JS thread free of long frames. See [the comparison](VALIDATION.md#physical-iphone-comparison--15-december-2026). E04 ranking parity still needs the full native ranking API, and Android still needs a physical device.

@@ -1,3 +1,3 @@
 [workspace]
-members = ["crates/evidence-core", "crates/evidence-ffi"]
+members = ["crates/evidence-core", "crates/evidence-ffi", "crates/evidence-store"]
 resolver = "3"

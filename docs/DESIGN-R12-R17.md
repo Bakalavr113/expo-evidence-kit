@@ -37,16 +37,18 @@ CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;
 -- schema_version, embedding_model, embedding_dimension, reranker_model,
 -- gate_kind ('score'|'margin'), gate_threshold, code_pattern
 
-CREATE TABLE documents (
-  id        TEXT PRIMARY KEY,
-  revision  INTEGER NOT NULL CHECK (revision >= 0),
-  hash      TEXT,                -- NULL marks a tombstone
-  updated   INTEGER NOT NULL     -- commit sequence, for diagnostics only
+CREATE TABLE revisions (
+  document       TEXT NOT NULL,
+  revision       INTEGER NOT NULL CHECK (revision >= 0),
+  effective_from TEXT,               -- ISO date; NULL means effective on write
+  hash           TEXT,               -- NULL marks a deletion
+  PRIMARY KEY (document, revision)
 ) STRICT;
 
 CREATE TABLE chunks (
   rowid     INTEGER PRIMARY KEY,
-  document  TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
+  document  TEXT NOT NULL,
+  revision  INTEGER NOT NULL,
   ordinal   INTEGER NOT NULL,
   anchor    TEXT NOT NULL,
   start     INTEGER NOT NULL,    -- UTF-8 byte range in the anchored section
@@ -54,13 +56,16 @@ CREATE TABLE chunks (
   quote     TEXT NOT NULL,       -- exact bytes [start, end) of the section
   terms     TEXT NOT NULL,       -- Rust analyzer output, space separated
   vector    BLOB,                -- little-endian f32 × embedding_dimension, unit length
-  UNIQUE (document, ordinal)
+  UNIQUE (document, revision, ordinal),
+  FOREIGN KEY (document, revision) REFERENCES revisions ON DELETE CASCADE
 ) STRICT;
 
 CREATE TABLE codes (
   code      TEXT NOT NULL,       -- byte-exact, never normalized
-  document  TEXT NOT NULL REFERENCES documents(id) ON DELETE CASCADE,
-  PRIMARY KEY (code, document)
+  document  TEXT NOT NULL,
+  revision  INTEGER NOT NULL,
+  PRIMARY KEY (code, document, revision),
+  FOREIGN KEY (document, revision) REFERENCES revisions ON DELETE CASCADE
 ) STRICT, WITHOUT ROWID;
 
 CREATE VIRTUAL TABLE chunk_terms USING fts5(
@@ -71,7 +76,8 @@ CREATE VIRTUAL TABLE chunk_terms USING fts5(
 
 The rules this layout encodes:
 
-- **Only the active revision has chunks.** A replacement deletes the old chunks in the same transaction. A tombstone keeps the `documents` row with `hash = NULL` and no chunks or codes. Eligibility is therefore a join, not a filter that ranking could bypass.
+- **Eligibility is a date-scoped join.** On date `D`, a document's eligible revision is its highest revision with `effective_from IS NULL OR effective_from <= D`. If that revision is a deletion, nothing is eligible. Queries without a date treat every dated revision as ineligible, so a future rule can never leak in. The host supplies dates and the store never reads the clock, which keeps results deterministic. Every ranking step starts from this join, so no model can widen it.
+- **Future revisions are stored, superseded ones are compacted.** A write may add a revision that takes effect later while the current one stays eligible. `compact(as_of)` deletes revisions, chunks and codes that can never become eligible again on or after `as_of`. Keep them only if an audit feature needs them, and never let them be eligible for answers.
 - **Rust owns text analysis.** `terms` stores the output of the core analyzer: NFKC, lowercase, optional language folding. FTS5 only splits that output on spaces. Keyword behaviour stays identical across platforms and independent of the SQLite build.
 - **Vectors live with their chunk.** A vector is written in the same transaction as its revision, so a crash can never pair a vector with the wrong text.
 - **Store sections, not just chunks?** Keep only chunk quotes. A citation needs the quote, anchor and byte range, and the host still owns the full source document for its viewer.
@@ -85,17 +91,17 @@ The rules this layout encodes:
    - the quote equals the section slice;
    - codes match the workspace `code_pattern` (R14);
    - vectors are finite, of the workspace dimension and nonzero (`UnitVector::new`).
-2. In one `IMMEDIATE` transaction, for each change, read `documents.revision, hash`:
-   - a lower revision → `Stale`, and the whole batch rolls back;
-   - an equal revision with an equal hash → no-op; with a different hash → `Conflict`, rollback;
-   - otherwise delete the old chunks and codes, insert the new rows and update `documents`.
+2. In one `IMMEDIATE` transaction, for each change, read the document's highest stored revision and the hash of the same revision if it exists:
+   - lower than the highest stored revision → `Stale`, and the whole batch rolls back;
+   - an equal revision with an equal hash and date → no-op; anything else → `Conflict`, rollback;
+   - otherwise insert the revision, its chunks and its codes. Earlier revisions stay until `compact`.
 3. Commit, then apply the same changes to the in-memory `VectorIndex`. If the process dies between the commit and this step, the next open rebuilds the index from the database.
 
 Batch errors name the failing change index, so the host can retry the rest.
 
 ## Vector index
 
-On open, load `rowid, document, revision, vector` for chunks with vectors into the packed eight-row tiles from `store.rs`. Key them by chunk `rowid` and keep a reverse map for deletes.
+On open, load `rowid, document, revision, vector` for chunks with vectors into the packed eight-row tiles from `store.rs`. Key them by chunk `rowid` and keep a reverse map for deletes. Tiles may hold chunks of several revisions of one document. The scan filters rows by the eligible (document, revision) set for the query date before scoring, the same way required codes filter documents.
 
 Loading happens on a background task:
 - keyword and code queries work immediately;
@@ -105,9 +111,9 @@ Measure the load at 10k, 100k and 250k chunks on phones. 250k × 384 × 4 bytes 
 
 ## Query path
 
-`query(Query { text, vector: Option<Vec<f32>>, codes: Vec<String>, limit })` returns `Answer`.
+`query(Query { text, vector: Option<Vec<f32>>, codes: Vec<String>, limit, as_of: Option<date> })` returns `Answer`.
 
-1. **Scope.** The workspace is the open database. Eligible chunks are those of documents with `hash IS NOT NULL`. Required `codes` restrict the documents through the `codes` table before any scoring.
+1. **Scope.** The workspace is the open database. Eligible chunks are those of each document's eligible revision on `as_of`, as defined above. Required `codes` restrict the documents through the `codes` table before any scoring.
 2. **Exact code lookup.** If the query text contains exactly one token that matches `code_pattern` and it resolves to exactly one active document, return that document's chunks as `Supported { reason: ExactCode }`. Ambiguity returns no exact result, as `lookupInvoice` does today.
 3. **Keyword channel.** Use FTS5 `MATCH` over the analyzed query terms joined with **OR** (not AND), ranked by `bm25()`, top 50. The semantic fixture showed that AND matches almost no natural questions. Record this change from decision 014 as a new decision.
 4. **Semantic channel.** If `vector` is present, run the exact tile scan over eligible chunks, top 50.
@@ -155,12 +161,17 @@ A corrupt v1 row aborts the migration with `Corrupt` and leaves both directories
 
 `rusqlite` with `bundled` compiles SQLite into the library. If the app also uses `expo-sqlite`, it ships two copies. Measure the IPA and AAB delta. On iOS, evaluate linking the system SQLite instead of `bundled`, but verify that it supports FTS5 with the required options. Record the result in DECISIONS.md.
 
+## Test-first skeleton
+
+`rust/crates/evidence-store` holds the public API from this document and returns `StoreError::Unimplemented` everywhere. Its `tests/` directory encodes the acceptance criteria below. Each test is `#[ignore]`d with the task that enables it. See [CODEX-TASKS.md](CODEX-TASKS.md).
+
 ## Testing and acceptance
 
 | Area | Test |
 |---|---|
 | Contract | `fixtures/cases.json` through `evidence-store` on the host and through the native module on simulators and a physical phone, including reopen |
-| Semantic | `fixtures/semantic.json` through `query` + `verify` with recorded scores: zero leaks, zero stale citations; held-out results within one question of VALIDATION.md |
+| Semantic | `fixtures/semantic.json` through `query` + `verify` with scores replayed from `fixtures/semantic-scores.json`: zero leaks, zero ineligible citations, zero false support; correct answers within two of the recorded gate |
+| Effective dates | A dated revision is ineligible before its date and without a date, and becomes eligible on it |
 | Durability | Kill between write and commit (child process) → old or new revision only; reopen rebuilds tiles identically |
 | Migration | v1 workspace with active rows and tombstones → same answers; directory renamed; corrupt row leaves state untouched |
 | Concurrency | Write during query, workspace switch during query, verify after switch → `Closed` |
