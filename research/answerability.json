@@ -1,0 +1,5521 @@
+{
+  "date": "2026-12-15",
+  "synthetic": true,
+  "embedding": {
+    "id": "Xenova/multilingual-e5-small",
+    "revision": "761b726dd34fb83930e26aab4e9ac3899aa1fa78",
+    "dtype": "q8"
+  },
+  "rerankers": [
+    {
+      "name": "mmarco-mMiniLMv2-L12 (int8, ~119 MB)",
+      "id": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+      "revision": "1427fd652930e4ba29e8149678df786c240d8825",
+      "options": {
+        "dtype": "fp32",
+        "model_file_name": "model_qint8_arm64"
+      },
+      "ms_per_query": 73.5553419041096,
+      "top1_answerable": 42
+    },
+    {
+      "name": "bge-reranker-v2-m3 (int8, ~571 MB)",
+      "id": "onnx-community/bge-reranker-v2-m3-ONNX",
+      "revision": "6f5ff65298512715a1e669753bc754d2bc8f367b",
+      "options": {
+        "dtype": "q8"
+      },
+      "ms_per_query": 264.92668264383565,
+      "top1_answerable": 45
+    }
+  ],
+  "cosine_top1_answerable": 37,
+  "answerable": 48,
+  "splits": {
+    "calibration": {
+      "answerable": 24,
+      "unanswerable": 13
+    },
+    "test": {
+      "answerable": 24,
+      "unanswerable": 12
+    }
+  },
+  "results": [
+    {
+      "signal": "cosine top-1",
+      "rule": "strict",
+      "threshold": 0.8745311329820006,
+      "test": {
+        "correct": 1,
+        "wrong_citation": 0,
+        "false_abstention": 23,
+        "false_support": 0,
+        "correct_abstention": 12
+      }
+    },
+    {
+      "signal": "cosine top-1",
+      "rule": "balanced",
+      "threshold": 0.7434870172820002,
+      "test": {
+        "correct": 17,
+        "wrong_citation": 6,
+        "false_abstention": 1,
+        "false_support": 6,
+        "correct_abstention": 6
+      }
+    },
+    {
+      "signal": "cosine margin (top-1 minus top-2)",
+      "rule": "strict",
+      "threshold": 0.06809207571399978,
+      "test": {
+        "correct": 3,
+        "wrong_citation": 0,
+        "false_abstention": 21,
+        "false_support": 0,
+        "correct_abstention": 12
+      }
+    },
+    {
+      "signal": "cosine margin (top-1 minus top-2)",
+      "rule": "balanced",
+      "threshold": 0.027173912213999563,
+      "test": {
+        "correct": 12,
+        "wrong_citation": 0,
+        "false_abstention": 12,
+        "false_support": 1,
+        "correct_abstention": 11
+      }
+    },
+    {
+      "signal": "mmarco-mMiniLMv2-L12 (int8, ~119 MB): score",
+      "rule": "strict",
+      "threshold": 0.42792575883874956,
+      "test": {
+        "correct": 15,
+        "wrong_citation": 1,
+        "false_abstention": 8,
+        "false_support": 0,
+        "correct_abstention": 12
+      }
+    },
+    {
+      "signal": "mmarco-mMiniLMv2-L12 (int8, ~119 MB): score",
+      "rule": "balanced",
+      "threshold": 0.049757371123192284,
+      "test": {
+        "correct": 20,
+        "wrong_citation": 3,
+        "false_abstention": 1,
+        "false_support": 3,
+        "correct_abstention": 9
+      }
+    },
+    {
+      "signal": "mmarco-mMiniLMv2-L12 (int8, ~119 MB): margin",
+      "rule": "strict",
+      "threshold": 0.4936213486036616,
+      "test": {
+        "correct": 11,
+        "wrong_citation": 0,
+        "false_abstention": 13,
+        "false_support": 0,
+        "correct_abstention": 12
+      }
+    },
+    {
+      "signal": "mmarco-mMiniLMv2-L12 (int8, ~119 MB): margin",
+      "rule": "balanced",
+      "threshold": 0.019861882033026898,
+      "test": {
+        "correct": 21,
+        "wrong_citation": 3,
+        "false_abstention": 0,
+        "false_support": 3,
+        "correct_abstention": 9
+      }
+    },
+    {
+      "signal": "bge-reranker-v2-m3 (int8, ~571 MB): score",
+      "rule": "strict",
+      "threshold": 0.005325934472410431,
+      "test": {
+        "correct": 21,
+        "wrong_citation": 1,
+        "false_abstention": 2,
+        "false_support": 0,
+        "correct_abstention": 12
+      }
+    },
+    {
+      "signal": "bge-reranker-v2-m3 (int8, ~571 MB): score",
+      "rule": "balanced",
+      "threshold": 0.005325934472410431,
+      "test": {
+        "correct": 21,
+        "wrong_citation": 1,
+        "false_abstention": 2,
+        "false_support": 0,
+        "correct_abstention": 12
+      }
+    },
+    {
+      "signal": "bge-reranker-v2-m3 (int8, ~571 MB): margin",
+      "rule": "strict",
+      "threshold": 0.005296670694259144,
+      "test": {
+        "correct": 21,
+        "wrong_citation": 0,
+        "false_abstention": 3,
+        "false_support": 0,
+        "correct_abstention": 12
+      }
+    },
+    {
+      "signal": "bge-reranker-v2-m3 (int8, ~571 MB): margin",
+      "rule": "balanced",
+      "threshold": 0.005296670694259144,
+      "test": {
+        "correct": 21,
+        "wrong_citation": 0,
+        "false_abstention": 3,
+        "false_support": 0,
+        "correct_abstention": 12
+      }
+    }
+  ],
+  "cases": [
+    {
+      "class": "paraphrase_en",
+      "split": "calibration",
+      "workspace": "hotel",
+      "query": "How long do I have to pay a bill?",
+      "expected": "pay",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "pay",
+          "score": 0.1953172621252802
+        },
+        {
+          "id": "returns",
+          "score": 0.05713571113585659
+        },
+        {
+          "id": "damage",
+          "score": 0.03614437004024231
+        },
+        {
+          "id": "minimum",
+          "score": 0.006566186742791584
+        },
+        {
+          "id": "frozen",
+          "score": 0.000911203984802468
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "pay",
+          "score": 0.14979892389593616
+        },
+        {
+          "id": "damage",
+          "score": 0.00032562235209677786
+        },
+        {
+          "id": "returns",
+          "score": 0.000032352340184158035
+        },
+        {
+          "id": "minimum",
+          "score": 0.00002358260058150683
+        },
+        {
+          "id": "frozen",
+          "score": 0.0000163030620031389
+        }
+      ],
+      "candidates": [
+        {
+          "id": "pay",
+          "cosine": 0.8838827871250001
+        },
+        {
+          "id": "minimum",
+          "cosine": 0.8439387968679999
+        },
+        {
+          "id": "frozen",
+          "cosine": 0.8275784370169998
+        },
+        {
+          "id": "returns",
+          "cosine": 0.8215789532970003
+        },
+        {
+          "id": "damage",
+          "cosine": 0.8168216054140002
+        }
+      ]
+    },
+    {
+      "class": "paraphrase_en",
+      "split": "test",
+      "workspace": "hotel",
+      "query": "Is there a penalty for paying late?",
+      "expected": "pay",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "pay",
+          "score": 0.0961358956276067
+        },
+        {
+          "id": "minimum",
+          "score": 0.006487067861476659
+        },
+        {
+          "id": "damage",
+          "score": 0.0024035492715486716
+        },
+        {
+          "id": "audit",
+          "score": 0.0014913666834077293
+        },
+        {
+          "id": "frozen",
+          "score": 0.0006605730453531735
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "pay",
+          "score": 0.65569336978625
+        },
+        {
+          "id": "minimum",
+          "score": 0.00047078199623629244
+        },
+        {
+          "id": "audit",
+          "score": 0.00011487804107928187
+        },
+        {
+          "id": "damage",
+          "score": 0.00004984489213510826
+        },
+        {
+          "id": "frozen",
+          "score": 0.000016209347396101286
+        }
+      ],
+      "candidates": [
+        {
+          "id": "pay",
+          "cosine": 0.842865528364
+        },
+        {
+          "id": "minimum",
+          "cosine": 0.8202323395979999
+        },
+        {
+          "id": "frozen",
+          "cosine": 0.7966357820489998
+        },
+        {
+          "id": "damage",
+          "cosine": 0.7830187458349998
+        },
+        {
+          "id": "audit",
+          "cosine": 0.7824244717190004
+        }
+      ]
+    },
+    {
+      "class": "paraphrase_en",
+      "split": "calibration",
+      "workspace": "hotel",
+      "query": "When can a truck drop off goods?",
+      "expected": "delivery",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "returns",
+          "score": 0.12275261734603626
+        },
+        {
+          "id": "delivery",
+          "score": 0.10917909873734312
+        },
+        {
+          "id": "damage",
+          "score": 0.024663364132457222
+        },
+        {
+          "id": "frozen",
+          "score": 0.021252147523047413
+        },
+        {
+          "id": "audit",
+          "score": 0.01114303103123525
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "delivery",
+          "score": 0.03552393744299229
+        },
+        {
+          "id": "damage",
+          "score": 0.0024317258956253994
+        },
+        {
+          "id": "returns",
+          "score": 0.00137410155218469
+        },
+        {
+          "id": "frozen",
+          "score": 0.0008927729174241899
+        },
+        {
+          "id": "audit",
+          "score": 0.000020183920617336226
+        }
+      ],
+      "candidates": [
+        {
+          "id": "frozen",
+          "cosine": 0.8131033531020002
+        },
+        {
+          "id": "returns",
+          "cosine": 0.8085273131170002
+        },
+        {
+          "id": "damage",
+          "cosine": 0.7951164573760001
+        },
+        {
+          "id": "delivery",
+          "cosine": 0.784888661004
+        },
+        {
+          "id": "audit",
+          "cosine": 0.7833808379510003
+        }
+      ]
+    },
+    {
+      "class": "paraphrase_en",
+      "split": "test",
+      "workspace": "hotel",
+      "query": "What should I do if a box arrives broken?",
+      "expected": "damage",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "frozen",
+          "score": 0.06256458282163162
+        },
+        {
+          "id": "damage",
+          "score": 0.011410456218637266
+        },
+        {
+          "id": "delivery",
+          "score": 0.004008802248233134
+        },
+        {
+          "id": "pay",
+          "score": 0.0026930227049847062
+        },
+        {
+          "id": "minimum",
+          "score": 0.0019518017961788299
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "damage",
+          "score": 0.001936884585379632
+        },
+        {
+          "id": "frozen",
+          "score": 0.00007779324981790743
+        },
+        {
+          "id": "delivery",
+          "score": 0.000016616965776913992
+        },
+        {
+          "id": "minimum",
+          "score": 0.000016332457809589404
+        },
+        {
+          "id": "pay",
+          "score": 0.000016080093991344156
+        }
+      ],
+      "candidates": [
+        {
+          "id": "frozen",
+          "cosine": 0.8260248476969994
+        },
+        {
+          "id": "minimum",
+          "cosine": 0.8027578538610001
+        },
+        {
+          "id": "damage",
+          "cosine": 0.7998494429659996
+        },
+        {
+          "id": "pay",
+          "cosine": 0.7896671421820006
+        },
+        {
+          "id": "delivery",
+          "cosine": 0.7889990770719995
+        }
+      ]
+    },
+    {
+      "class": "paraphrase_en",
+      "split": "calibration",
+      "workspace": "hotel",
+      "query": "How cold must frozen food be on arrival?",
+      "expected": "frozen",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "frozen",
+          "score": 0.9941081159447788
+        },
+        {
+          "id": "pallets",
+          "score": 0.008989599369282592
+        },
+        {
+          "id": "returns",
+          "score": 0.0029000371882052256
+        },
+        {
+          "id": "allergens",
+          "score": 0.000867013448483217
+        },
+        {
+          "id": "minimum",
+          "score": 0.000466912602205454
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "frozen",
+          "score": 0.9922473615449329
+        },
+        {
+          "id": "pallets",
+          "score": 0.00303179454894326
+        },
+        {
+          "id": "returns",
+          "score": 0.00011687041021399931
+        },
+        {
+          "id": "minimum",
+          "score": 0.000037004027595388106
+        },
+        {
+          "id": "allergens",
+          "score": 0.000022474818570445583
+        }
+      ],
+      "candidates": [
+        {
+          "id": "frozen",
+          "cosine": 0.8986441335939997
+        },
+        {
+          "id": "allergens",
+          "cosine": 0.8106443173720004
+        },
+        {
+          "id": "minimum",
+          "cosine": 0.8064715662090003
+        },
+        {
+          "id": "pallets",
+          "cosine": 0.7942054484840005
+        },
+        {
+          "id": "returns",
+          "cosine": 0.7878154404599998
+        }
+      ]
+    },
+    {
+      "class": "paraphrase_en",
+      "split": "test",
+      "workspace": "hotel",
+      "query": "Who should I write to about my order?",
+      "expected": "contact",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "contact",
+          "score": 0.3804453621258825
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.01749187222065856
+        },
+        {
+          "id": "allergens",
+          "score": 0.005698483338660625
+        },
+        {
+          "id": "minimum",
+          "score": 0.0012573686822296129
+        },
+        {
+          "id": "frozen",
+          "score": 0.00043275748065374584
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "contact",
+          "score": 0.18711774069441586
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.000026464181266919222
+        },
+        {
+          "id": "allergens",
+          "score": 0.000020968573921978782
+        },
+        {
+          "id": "minimum",
+          "score": 0.000019310538219174642
+        },
+        {
+          "id": "frozen",
+          "score": 0.000016281744702319426
+        }
+      ],
+      "candidates": [
+        {
+          "id": "minimum",
+          "cosine": 0.8212610844750003
+        },
+        {
+          "id": "contact",
+          "cosine": 0.8126433178479997
+        },
+        {
+          "id": "invoice_format",
+          "cosine": 0.8066932949539992
+        },
+        {
+          "id": "frozen",
+          "cosine": 0.7924590110089995
+        },
+        {
+          "id": "allergens",
+          "cosine": 0.7823658299840005
+        }
+      ]
+    },
+    {
+      "class": "paraphrase_en",
+      "split": "calibration",
+      "workspace": "hotel",
+      "query": "Is there a price reduction for big orders?",
+      "expected": "discount",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "discount",
+          "score": 0.18956758703898802
+        },
+        {
+          "id": "price_change",
+          "score": 0.07052190778437582
+        },
+        {
+          "id": "minimum",
+          "score": 0.027067035821819765
+        },
+        {
+          "id": "contact",
+          "score": 0.006785543794308605
+        },
+        {
+          "id": "frozen",
+          "score": 0.004419427210487696
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "discount",
+          "score": 0.19240456060712421
+        },
+        {
+          "id": "minimum",
+          "score": 0.0034759290368885773
+        },
+        {
+          "id": "price_change",
+          "score": 0.00019143185693854938
+        },
+        {
+          "id": "contact",
+          "score": 0.00003407007947582654
+        },
+        {
+          "id": "frozen",
+          "score": 0.000016319223921513805
+        }
+      ],
+      "candidates": [
+        {
+          "id": "minimum",
+          "cosine": 0.8372194211079997
+        },
+        {
+          "id": "discount",
+          "cosine": 0.8054403869330004
+        },
+        {
+          "id": "contact",
+          "cosine": 0.8039739900439996
+        },
+        {
+          "id": "price_change",
+          "cosine": 0.797449893190999
+        },
+        {
+          "id": "frozen",
+          "cosine": 0.7943363280469994
+        }
+      ]
+    },
+    {
+      "class": "paraphrase_en",
+      "split": "test",
+      "workspace": "hotel",
+      "query": "Do food deliveries need allergy information?",
+      "expected": "allergens",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "allergens",
+          "score": 0.929132292023554
+        },
+        {
+          "id": "damage",
+          "score": 0.037209001583068314
+        },
+        {
+          "id": "organic",
+          "score": 0.0151927083135196
+        },
+        {
+          "id": "frozen",
+          "score": 0.006568828036556413
+        },
+        {
+          "id": "minimum",
+          "score": 0.00025584514143873907
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "allergens",
+          "score": 0.6077083930692884
+        },
+        {
+          "id": "frozen",
+          "score": 0.00010741817035201606
+        },
+        {
+          "id": "organic",
+          "score": 0.00009276893279817795
+        },
+        {
+          "id": "damage",
+          "score": 0.00006073793368431194
+        },
+        {
+          "id": "minimum",
+          "score": 0.00002307053139485942
+        }
+      ],
+      "candidates": [
+        {
+          "id": "allergens",
+          "cosine": 0.8745856476870012
+        },
+        {
+          "id": "organic",
+          "cosine": 0.825489437150999
+        },
+        {
+          "id": "frozen",
+          "cosine": 0.819126057299
+        },
+        {
+          "id": "minimum",
+          "cosine": 0.8094869709749993
+        },
+        {
+          "id": "damage",
+          "cosine": 0.8033780096020005
+        }
+      ]
+    },
+    {
+      "class": "paraphrase_en",
+      "split": "calibration",
+      "workspace": "hotel",
+      "query": "What happens if my order is very small?",
+      "expected": "minimum",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "minimum",
+          "score": 0.025109291363840526
+        },
+        {
+          "id": "contact",
+          "score": 0.005247409330813628
+        },
+        {
+          "id": "pay",
+          "score": 0.004626752598864879
+        },
+        {
+          "id": "frozen",
+          "score": 0.003037015050809067
+        },
+        {
+          "id": "pallets",
+          "score": 0.002531433967818737
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "minimum",
+          "score": 0.0227194616027353
+        },
+        {
+          "id": "pallets",
+          "score": 0.00016374768910452683
+        },
+        {
+          "id": "contact",
+          "score": 0.00002396895378426574
+        },
+        {
+          "id": "pay",
+          "score": 0.000017201854632011804
+        },
+        {
+          "id": "frozen",
+          "score": 0.000016742150136905797
+        }
+      ],
+      "candidates": [
+        {
+          "id": "minimum",
+          "cosine": 0.8769662940130002
+        },
+        {
+          "id": "frozen",
+          "cosine": 0.8333806206140004
+        },
+        {
+          "id": "pay",
+          "cosine": 0.8082714749829991
+        },
+        {
+          "id": "contact",
+          "cosine": 0.8049716063810002
+        },
+        {
+          "id": "pallets",
+          "cosine": 0.7947625770450002
+        }
+      ]
+    },
+    {
+      "class": "paraphrase_en",
+      "split": "test",
+      "workspace": "hotel",
+      "query": "What details must appear on a bill?",
+      "expected": "invoice_format",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "invoice_format",
+          "score": 0.06105204132563093
+        },
+        {
+          "id": "allergens",
+          "score": 0.008415344734149033
+        },
+        {
+          "id": "damage",
+          "score": 0.006317500967971993
+        },
+        {
+          "id": "frozen",
+          "score": 0.005636969753207581
+        },
+        {
+          "id": "pay",
+          "score": 0.0032950756286545435
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "invoice_format",
+          "score": 0.09002828299641547
+        },
+        {
+          "id": "allergens",
+          "score": 0.0025442372600962726
+        },
+        {
+          "id": "pay",
+          "score": 0.0006020694383470425
+        },
+        {
+          "id": "damage",
+          "score": 0.00032828961905438853
+        },
+        {
+          "id": "frozen",
+          "score": 0.000019426757555169918
+        }
+      ],
+      "candidates": [
+        {
+          "id": "invoice_format",
+          "cosine": 0.7966853452109993
+        },
+        {
+          "id": "damage",
+          "cosine": 0.788634886408
+        },
+        {
+          "id": "allergens",
+          "cosine": 0.7877576637249998
+        },
+        {
+          "id": "pay",
+          "cosine": 0.7831558228950004
+        },
+        {
+          "id": "frozen",
+          "cosine": 0.7828718592099998
+        }
+      ]
+    },
+    {
+      "class": "paraphrase_en",
+      "split": "calibration",
+      "workspace": "hotel",
+      "query": "How tall can a stack of goods be?",
+      "expected": "pallets",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "pallets",
+          "score": 0.9081999332601608
+        },
+        {
+          "id": "frozen",
+          "score": 0.014376152257253671
+        },
+        {
+          "id": "minimum",
+          "score": 0.0014548703477143266
+        },
+        {
+          "id": "damage",
+          "score": 0.001144995680111972
+        },
+        {
+          "id": "allergens",
+          "score": 0.0008283612625812085
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "pallets",
+          "score": 0.7713811778960032
+        },
+        {
+          "id": "damage",
+          "score": 0.000017882020809041325
+        },
+        {
+          "id": "frozen",
+          "score": 0.000017203905339832034
+        },
+        {
+          "id": "minimum",
+          "score": 0.000016734424235061976
+        },
+        {
+          "id": "allergens",
+          "score": 0.000016236623103596693
+        }
+      ],
+      "candidates": [
+        {
+          "id": "pallets",
+          "cosine": 0.8274877825460004
+        },
+        {
+          "id": "frozen",
+          "cosine": 0.8088351799339998
+        },
+        {
+          "id": "minimum",
+          "cosine": 0.7926091894090008
+        },
+        {
+          "id": "allergens",
+          "cosine": 0.7909936413649996
+        },
+        {
+          "id": "damage",
+          "cosine": 0.7859591345340008
+        }
+      ]
+    },
+    {
+      "class": "paraphrase_en",
+      "split": "test",
+      "workspace": "hotel",
+      "query": "How do I prove my vegetables are organic?",
+      "expected": "organic",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "organic",
+          "score": 0.04144840279067278
+        },
+        {
+          "id": "allergens",
+          "score": 0.013722016265231684
+        },
+        {
+          "id": "frozen",
+          "score": 0.009219561218916818
+        },
+        {
+          "id": "damage",
+          "score": 0.00750999825925576
+        },
+        {
+          "id": "audit",
+          "score": 0.003018441579910472
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "organic",
+          "score": 0.015914186123461526
+        },
+        {
+          "id": "allergens",
+          "score": 0.000017109531632171772
+        },
+        {
+          "id": "audit",
+          "score": 0.000016289230546990894
+        },
+        {
+          "id": "damage",
+          "score": 0.000016268039930148412
+        },
+        {
+          "id": "frozen",
+          "score": 0.000016153300377462113
+        }
+      ],
+      "candidates": [
+        {
+          "id": "organic",
+          "cosine": 0.8562123753040003
+        },
+        {
+          "id": "allergens",
+          "cosine": 0.8090440094749994
+        },
+        {
+          "id": "audit",
+          "cosine": 0.8078909579610004
+        },
+        {
+          "id": "frozen",
+          "cosine": 0.8057961003450007
+        },
+        {
+          "id": "damage",
+          "cosine": 0.7899306461389989
+        }
+      ]
+    },
+    {
+      "class": "paraphrase_en",
+      "split": "calibration",
+      "workspace": "hotel",
+      "query": "How early must a vendor warn us before raising prices?",
+      "expected": "price_change",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "price_change",
+          "score": 0.9106394032705645
+        },
+        {
+          "id": "audit",
+          "score": 0.03459597785010626
+        },
+        {
+          "id": "contact",
+          "score": 0.0010027975635610012
+        },
+        {
+          "id": "frozen",
+          "score": 0.0008254124425933268
+        },
+        {
+          "id": "minimum",
+          "score": 0.000597161466895383
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "price_change",
+          "score": 0.7155329560448326
+        },
+        {
+          "id": "audit",
+          "score": 0.0014587707627835597
+        },
+        {
+          "id": "contact",
+          "score": 0.000016746238006442044
+        },
+        {
+          "id": "frozen",
+          "score": 0.000016694861027223153
+        },
+        {
+          "id": "minimum",
+          "score": 0.000016570330494954218
+        }
+      ],
+      "candidates": [
+        {
+          "id": "price_change",
+          "cosine": 0.8425342625970003
+        },
+        {
+          "id": "frozen",
+          "cosine": 0.8088665742490002
+        },
+        {
+          "id": "minimum",
+          "cosine": 0.8035446546600001
+        },
+        {
+          "id": "contact",
+          "cosine": 0.7995860413019998
+        },
+        {
+          "id": "audit",
+          "cosine": 0.7915809017480004
+        }
+      ]
+    },
+    {
+      "class": "paraphrase_en",
+      "split": "test",
+      "workspace": "hotel",
+      "query": "Can I send back an unopened bag of flour?",
+      "expected": "returns",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "returns",
+          "score": 0.31542957376039726
+        },
+        {
+          "id": "frozen",
+          "score": 0.07239652614977884
+        },
+        {
+          "id": "minimum",
+          "score": 0.01450483380438358
+        },
+        {
+          "id": "pallets",
+          "score": 0.005814962371180163
+        },
+        {
+          "id": "organic",
+          "score": 0.0011347623044735446
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "returns",
+          "score": 0.22176550724665944
+        },
+        {
+          "id": "frozen",
+          "score": 0.0001467077300188265
+        },
+        {
+          "id": "pallets",
+          "score": 0.00013572809195904178
+        },
+        {
+          "id": "minimum",
+          "score": 0.00004302582267326827
+        },
+        {
+          "id": "organic",
+          "score": 0.00001687015979463738
+        }
+      ],
+      "candidates": [
+        {
+          "id": "frozen",
+          "cosine": 0.831989281196
+        },
+        {
+          "id": "returns",
+          "cosine": 0.8305371161210002
+        },
+        {
+          "id": "minimum",
+          "cosine": 0.8048861436950003
+        },
+        {
+          "id": "pallets",
+          "cosine": 0.7974396297830003
+        },
+        {
+          "id": "organic",
+          "cosine": 0.7906129594530004
+        }
+      ]
+    },
+    {
+      "class": "paraphrase_en",
+      "split": "calibration",
+      "workspace": "hotel",
+      "query": "Will you inspect our factory?",
+      "expected": "audit",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "audit",
+          "score": 0.17572872616501692
+        },
+        {
+          "id": "delivery",
+          "score": 0.03283028587151695
+        },
+        {
+          "id": "damage",
+          "score": 0.029306858515066765
+        },
+        {
+          "id": "pallets",
+          "score": 0.020384025428916215
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.010670949737022728
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "audit",
+          "score": 0.08938314369643954
+        },
+        {
+          "id": "delivery",
+          "score": 0.000016691326896188995
+        },
+        {
+          "id": "damage",
+          "score": 0.0000165302881714789
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.000016510689071447847
+        },
+        {
+          "id": "pallets",
+          "score": 0.000016245854309343233
+        }
+      ],
+      "candidates": [
+        {
+          "id": "audit",
+          "cosine": 0.8443001000280006
+        },
+        {
+          "id": "damage",
+          "cosine": 0.7965589645160002
+        },
+        {
+          "id": "invoice_format",
+          "cosine": 0.7922497680509993
+        },
+        {
+          "id": "pallets",
+          "cosine": 0.7852514019529994
+        },
+        {
+          "id": "delivery",
+          "cosine": 0.7841909262259993
+        }
+      ]
+    },
+    {
+      "class": "paraphrase_en",
+      "split": "test",
+      "workspace": "hotel",
+      "query": "Can I deliver on Christmas Day?",
+      "expected": "holiday",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "delivery",
+          "score": 0.15873824198953965
+        },
+        {
+          "id": "minimum",
+          "score": 0.010270036722651045
+        },
+        {
+          "id": "pay",
+          "score": 0.009891126647428078
+        },
+        {
+          "id": "returns",
+          "score": 0.009177809967976633
+        },
+        {
+          "id": "frozen",
+          "score": 0.007066996524930223
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "delivery",
+          "score": 0.0032989679546420888
+        },
+        {
+          "id": "frozen",
+          "score": 0.0009102477300529241
+        },
+        {
+          "id": "minimum",
+          "score": 0.00015807179842126885
+        },
+        {
+          "id": "returns",
+          "score": 0.00004945045999192878
+        },
+        {
+          "id": "pay",
+          "score": 0.000022667423212977302
+        }
+      ],
+      "candidates": [
+        {
+          "id": "minimum",
+          "cosine": 0.8207984299110003
+        },
+        {
+          "id": "frozen",
+          "cosine": 0.8195061890559998
+        },
+        {
+          "id": "delivery",
+          "cosine": 0.8136719089539997
+        },
+        {
+          "id": "pay",
+          "cosine": 0.8046406781099998
+        },
+        {
+          "id": "returns",
+          "cosine": 0.7921244584340001
+        }
+      ]
+    },
+    {
+      "class": "ukrainian",
+      "split": "calibration",
+      "workspace": "hotel",
+      "query": "Скільки днів у мене є, щоб оплатити рахунок?",
+      "expected": "pay",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "pay",
+          "score": 0.42792575883874956
+        },
+        {
+          "id": "price_change",
+          "score": 0.10560782304348978
+        },
+        {
+          "id": "returns",
+          "score": 0.054251942962325855
+        },
+        {
+          "id": "audit",
+          "score": 0.02313542350636951
+        },
+        {
+          "id": "minimum",
+          "score": 0.005318270790042696
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "pay",
+          "score": 0.3504260478452772
+        },
+        {
+          "id": "returns",
+          "score": 0.0019604846328029136
+        },
+        {
+          "id": "price_change",
+          "score": 0.00037067323961557924
+        },
+        {
+          "id": "audit",
+          "score": 0.000020321494392826165
+        },
+        {
+          "id": "minimum",
+          "score": 0.00001651851646962924
+        }
+      ],
+      "candidates": [
+        {
+          "id": "pay",
+          "cosine": 0.805802182803
+        },
+        {
+          "id": "minimum",
+          "cosine": 0.7786282705890004
+        },
+        {
+          "id": "audit",
+          "cosine": 0.7528533662469999
+        },
+        {
+          "id": "returns",
+          "cosine": 0.7519155184030002
+        },
+        {
+          "id": "price_change",
+          "cosine": 0.7385720017430002
+        }
+      ]
+    },
+    {
+      "class": "ukrainian",
+      "split": "test",
+      "workspace": "hotel",
+      "query": "Коли можна привезти товар?",
+      "expected": "delivery",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "delivery",
+          "score": 0.6327883633250505
+        },
+        {
+          "id": "pallets",
+          "score": 0.49517520545509125
+        },
+        {
+          "id": "frozen",
+          "score": 0.45218879804550133
+        },
+        {
+          "id": "pay",
+          "score": 0.09946771519291182
+        },
+        {
+          "id": "minimum",
+          "score": 0.014689071654400903
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "delivery",
+          "score": 0.14016462053379858
+        },
+        {
+          "id": "frozen",
+          "score": 0.014625864873405768
+        },
+        {
+          "id": "pallets",
+          "score": 0.0032436548611227745
+        },
+        {
+          "id": "pay",
+          "score": 0.002064724288752809
+        },
+        {
+          "id": "minimum",
+          "score": 0.00034035990111304864
+        }
+      ],
+      "candidates": [
+        {
+          "id": "delivery",
+          "cosine": 0.7737040420839999
+        },
+        {
+          "id": "frozen",
+          "cosine": 0.7734612973479996
+        },
+        {
+          "id": "minimum",
+          "cosine": 0.7729548562509999
+        },
+        {
+          "id": "pay",
+          "cosine": 0.765523244637001
+        },
+        {
+          "id": "pallets",
+          "cosine": 0.7483712824939999
+        }
+      ]
+    },
+    {
+      "class": "ukrainian",
+      "split": "calibration",
+      "workspace": "hotel",
+      "query": "Що робити, якщо коробка прийшла пошкодженою?",
+      "expected": "damage",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "damage",
+          "score": 0.11832775176176502
+        },
+        {
+          "id": "frozen",
+          "score": 0.06103359311629182
+        },
+        {
+          "id": "audit",
+          "score": 0.012858971221152444
+        },
+        {
+          "id": "minimum",
+          "score": 0.0013890873767554008
+        },
+        {
+          "id": "organic",
+          "score": 0.0011198000736001462
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "damage",
+          "score": 0.0140432707824648
+        },
+        {
+          "id": "frozen",
+          "score": 0.00001927478982109174
+        },
+        {
+          "id": "organic",
+          "score": 0.000016449756246854894
+        },
+        {
+          "id": "audit",
+          "score": 0.00001637712727624214
+        },
+        {
+          "id": "minimum",
+          "score": 0.000016194097342967547
+        }
+      ],
+      "candidates": [
+        {
+          "id": "damage",
+          "cosine": 0.7516343156359997
+        },
+        {
+          "id": "frozen",
+          "cosine": 0.7463949196279994
+        },
+        {
+          "id": "minimum",
+          "cosine": 0.7327533277790005
+        },
+        {
+          "id": "organic",
+          "cosine": 0.7317345308449997
+        },
+        {
+          "id": "audit",
+          "cosine": 0.7314198110919996
+        }
+      ]
+    },
+    {
+      "class": "ukrainian",
+      "split": "test",
+      "workspace": "hotel",
+      "query": "Якою має бути температура заморожених продуктів?",
+      "expected": "frozen",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "frozen",
+          "score": 0.9936551917448408
+        },
+        {
+          "id": "damage",
+          "score": 0.01140642816590057
+        },
+        {
+          "id": "allergens",
+          "score": 0.007335708379419723
+        },
+        {
+          "id": "organic",
+          "score": 0.0024354614826432837
+        },
+        {
+          "id": "minimum",
+          "score": 0.0010188862435901455
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "frozen",
+          "score": 0.9227781877778312
+        },
+        {
+          "id": "damage",
+          "score": 0.00002056146419621443
+        },
+        {
+          "id": "allergens",
+          "score": 0.00001669670798792604
+        },
+        {
+          "id": "organic",
+          "score": 0.00001661067574435209
+        },
+        {
+          "id": "minimum",
+          "score": 0.000016172444398210973
+        }
+      ],
+      "candidates": [
+        {
+          "id": "frozen",
+          "cosine": 0.8029033000300001
+        },
+        {
+          "id": "allergens",
+          "cosine": 0.7454683993650006
+        },
+        {
+          "id": "organic",
+          "cosine": 0.7356852930419999
+        },
+        {
+          "id": "damage",
+          "cosine": 0.7174353045249999
+        },
+        {
+          "id": "minimum",
+          "cosine": 0.71259099958
+        }
+      ]
+    },
+    {
+      "class": "ukrainian",
+      "split": "calibration",
+      "workspace": "hotel",
+      "query": "Кому писати з питаннями щодо замовлення?",
+      "expected": "contact",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "contact",
+          "score": 0.9674558962671831
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.007188170926375249
+        },
+        {
+          "id": "audit",
+          "score": 0.0042738597688516955
+        },
+        {
+          "id": "organic",
+          "score": 0.001217649223659544
+        },
+        {
+          "id": "minimum",
+          "score": 0.000530383380929434
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "contact",
+          "score": 0.3077284110643644
+        },
+        {
+          "id": "minimum",
+          "score": 0.000016821065319537214
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.000016622988694008585
+        },
+        {
+          "id": "organic",
+          "score": 0.000016564342453621253
+        },
+        {
+          "id": "audit",
+          "score": 0.00001654852169383664
+        }
+      ],
+      "candidates": [
+        {
+          "id": "contact",
+          "cosine": 0.7712906829540002
+        },
+        {
+          "id": "minimum",
+          "cosine": 0.73564132543
+        },
+        {
+          "id": "audit",
+          "cosine": 0.7289736369659996
+        },
+        {
+          "id": "organic",
+          "cosine": 0.7267788264959995
+        },
+        {
+          "id": "invoice_format",
+          "cosine": 0.719697598257
+        }
+      ]
+    },
+    {
+      "class": "ukrainian",
+      "split": "test",
+      "workspace": "hotel",
+      "query": "Чи є знижка на великі замовлення?",
+      "expected": "discount",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "minimum",
+          "score": 0.5468813008507856
+        },
+        {
+          "id": "discount",
+          "score": 0.4256111455944636
+        },
+        {
+          "id": "pay",
+          "score": 0.04609665897388666
+        },
+        {
+          "id": "contact",
+          "score": 0.011193014442854678
+        },
+        {
+          "id": "frozen",
+          "score": 0.009797652230521179
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "discount",
+          "score": 0.18274915824390298
+        },
+        {
+          "id": "minimum",
+          "score": 0.00040008708536766436
+        },
+        {
+          "id": "pay",
+          "score": 0.00003549005694681775
+        },
+        {
+          "id": "contact",
+          "score": 0.000018796149019052405
+        },
+        {
+          "id": "frozen",
+          "score": 0.000016865929084767276
+        }
+      ],
+      "candidates": [
+        {
+          "id": "minimum",
+          "cosine": 0.7770352620520001
+        },
+        {
+          "id": "discount",
+          "cosine": 0.7622930023560001
+        },
+        {
+          "id": "pay",
+          "cosine": 0.7366236180780001
+        },
+        {
+          "id": "contact",
+          "cosine": 0.7356389392569992
+        },
+        {
+          "id": "frozen",
+          "cosine": 0.7284876232609989
+        }
+      ]
+    },
+    {
+      "class": "ukrainian",
+      "split": "calibration",
+      "workspace": "hotel",
+      "query": "Чи потрібна інформація про алергени?",
+      "expected": "allergens",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "allergens",
+          "score": 0.5327881653130973
+        },
+        {
+          "id": "damage",
+          "score": 0.36314271039384743
+        },
+        {
+          "id": "organic",
+          "score": 0.04033121623928327
+        },
+        {
+          "id": "audit",
+          "score": 0.012144824359726625
+        },
+        {
+          "id": "minimum",
+          "score": 0.0018499768258724571
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "allergens",
+          "score": 0.005325934472410431
+        },
+        {
+          "id": "audit",
+          "score": 0.000029263778151287002
+        },
+        {
+          "id": "organic",
+          "score": 0.000016476257990663547
+        },
+        {
+          "id": "damage",
+          "score": 0.00001628533188730211
+        },
+        {
+          "id": "minimum",
+          "score": 0.000016120890553841647
+        }
+      ],
+      "candidates": [
+        {
+          "id": "allergens",
+          "cosine": 0.784474482459
+        },
+        {
+          "id": "organic",
+          "cosine": 0.7517511286699999
+        },
+        {
+          "id": "damage",
+          "cosine": 0.7398867910460002
+        },
+        {
+          "id": "audit",
+          "cosine": 0.7332118520059996
+        },
+        {
+          "id": "minimum",
+          "cosine": 0.7280574863210004
+        }
+      ]
+    },
+    {
+      "class": "ukrainian",
+      "split": "test",
+      "workspace": "hotel",
+      "query": "Яка мінімальна сума замовлення?",
+      "expected": "minimum",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "minimum",
+          "score": 0.9823471290330602
+        },
+        {
+          "id": "discount",
+          "score": 0.2916513155875678
+        },
+        {
+          "id": "pay",
+          "score": 0.0401182141889619
+        },
+        {
+          "id": "price_change",
+          "score": 0.013906327841524813
+        },
+        {
+          "id": "contact",
+          "score": 0.001810002527758185
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "minimum",
+          "score": 0.9730302879670317
+        },
+        {
+          "id": "discount",
+          "score": 0.008680859363104376
+        },
+        {
+          "id": "pay",
+          "score": 0.00004864926370853035
+        },
+        {
+          "id": "price_change",
+          "score": 0.000037735998231257376
+        },
+        {
+          "id": "contact",
+          "score": 0.00001745956422023687
+        }
+      ],
+      "candidates": [
+        {
+          "id": "minimum",
+          "cosine": 0.8217776441960004
+        },
+        {
+          "id": "pay",
+          "cosine": 0.7608257181050007
+        },
+        {
+          "id": "discount",
+          "cosine": 0.7542585020069994
+        },
+        {
+          "id": "contact",
+          "cosine": 0.7448810182989993
+        },
+        {
+          "id": "price_change",
+          "cosine": 0.7369006330059997
+        }
+      ]
+    },
+    {
+      "class": "ukrainian",
+      "split": "calibration",
+      "workspace": "hotel",
+      "query": "Що має бути вказано в рахунку-фактурі?",
+      "expected": "invoice_format",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "organic",
+          "score": 0.14190225965707978
+        },
+        {
+          "id": "minimum",
+          "score": 0.056801471568865926
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.030054876937369933
+        },
+        {
+          "id": "pay",
+          "score": 0.024861806799033975
+        },
+        {
+          "id": "damage",
+          "score": 0.01501474095373082
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "invoice_format",
+          "score": 0.18698446863598364
+        },
+        {
+          "id": "organic",
+          "score": 0.0001592380192202703
+        },
+        {
+          "id": "pay",
+          "score": 0.00009854578853580425
+        },
+        {
+          "id": "minimum",
+          "score": 0.00007462700402646983
+        },
+        {
+          "id": "damage",
+          "score": 0.00002457526115931839
+        }
+      ],
+      "candidates": [
+        {
+          "id": "pay",
+          "cosine": 0.7521205408519999
+        },
+        {
+          "id": "invoice_format",
+          "cosine": 0.7516578759310008
+        },
+        {
+          "id": "organic",
+          "cosine": 0.7506204383179998
+        },
+        {
+          "id": "minimum",
+          "cosine": 0.7480299099219998
+        },
+        {
+          "id": "damage",
+          "cosine": 0.7364081659309994
+        }
+      ]
+    },
+    {
+      "class": "ukrainian",
+      "split": "test",
+      "workspace": "hotel",
+      "query": "Якої висоти можуть бути палети з товаром?",
+      "expected": "pallets",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "pallets",
+          "score": 0.9386407361482711
+        },
+        {
+          "id": "frozen",
+          "score": 0.5404312105390563
+        },
+        {
+          "id": "minimum",
+          "score": 0.03893774156429264
+        },
+        {
+          "id": "discount",
+          "score": 0.025448509571250614
+        },
+        {
+          "id": "organic",
+          "score": 0.0019474020272239332
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "pallets",
+          "score": 0.7901865545231009
+        },
+        {
+          "id": "frozen",
+          "score": 0.000021551146986049614
+        },
+        {
+          "id": "minimum",
+          "score": 0.00001681418490291797
+        },
+        {
+          "id": "organic",
+          "score": 0.00001635900459218234
+        },
+        {
+          "id": "discount",
+          "score": 0.000016292291104920564
+        }
+      ],
+      "candidates": [
+        {
+          "id": "pallets",
+          "cosine": 0.7763772499600007
+        },
+        {
+          "id": "frozen",
+          "cosine": 0.7313321136150013
+        },
+        {
+          "id": "discount",
+          "cosine": 0.7154397924050002
+        },
+        {
+          "id": "minimum",
+          "cosine": 0.7151195914140003
+        },
+        {
+          "id": "organic",
+          "cosine": 0.7111552683919999
+        }
+      ]
+    },
+    {
+      "class": "ukrainian",
+      "split": "calibration",
+      "workspace": "hotel",
+      "query": "За скільки днів треба попередити про зміну цін?",
+      "expected": "price_change",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "price_change",
+          "score": 0.9991908295269706
+        },
+        {
+          "id": "pay",
+          "score": 0.20166687908647377
+        },
+        {
+          "id": "audit",
+          "score": 0.11207413728438087
+        },
+        {
+          "id": "damage",
+          "score": 0.10903722056745026
+        },
+        {
+          "id": "minimum",
+          "score": 0.0011841581278569844
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "price_change",
+          "score": 0.9909864653878643
+        },
+        {
+          "id": "audit",
+          "score": 0.005149372954983636
+        },
+        {
+          "id": "pay",
+          "score": 0.001970901099506526
+        },
+        {
+          "id": "damage",
+          "score": 0.001082683313547541
+        },
+        {
+          "id": "minimum",
+          "score": 0.000016247930504305456
+        }
+      ],
+      "candidates": [
+        {
+          "id": "price_change",
+          "cosine": 0.8257600367870013
+        },
+        {
+          "id": "audit",
+          "cosine": 0.7803981924999999
+        },
+        {
+          "id": "minimum",
+          "cosine": 0.7753394010379998
+        },
+        {
+          "id": "pay",
+          "cosine": 0.773598415267001
+        },
+        {
+          "id": "damage",
+          "cosine": 0.7596927579310002
+        }
+      ]
+    },
+    {
+      "class": "ukrainian",
+      "split": "test",
+      "workspace": "hotel",
+      "query": "Чи можна повернути нерозпаковані сухі продукти?",
+      "expected": "returns",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "returns",
+          "score": 0.9929605744472783
+        },
+        {
+          "id": "frozen",
+          "score": 0.3318962839777016
+        },
+        {
+          "id": "damage",
+          "score": 0.21040143302634773
+        },
+        {
+          "id": "minimum",
+          "score": 0.017506219034406946
+        },
+        {
+          "id": "organic",
+          "score": 0.014825323712588968
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "returns",
+          "score": 0.9393641205578291
+        },
+        {
+          "id": "damage",
+          "score": 0.001043252795128137
+        },
+        {
+          "id": "frozen",
+          "score": 0.000039609719868971595
+        },
+        {
+          "id": "organic",
+          "score": 0.000017693187355966314
+        },
+        {
+          "id": "minimum",
+          "score": 0.000016726765704743543
+        }
+      ],
+      "candidates": [
+        {
+          "id": "returns",
+          "cosine": 0.773105626374
+        },
+        {
+          "id": "frozen",
+          "cosine": 0.7591899868390005
+        },
+        {
+          "id": "damage",
+          "cosine": 0.7553105087939993
+        },
+        {
+          "id": "minimum",
+          "cosine": 0.7449770876900005
+        },
+        {
+          "id": "organic",
+          "cosine": 0.7379376727800003
+        }
+      ]
+    },
+    {
+      "class": "hebrew",
+      "split": "calibration",
+      "workspace": "hotel",
+      "query": "תוך כמה ימים צריך לשלם חשבונית?",
+      "expected": "pay",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "pay",
+          "score": 0.22284720280737966
+        },
+        {
+          "id": "price_change",
+          "score": 0.09017525216073782
+        },
+        {
+          "id": "returns",
+          "score": 0.05281521403175808
+        },
+        {
+          "id": "audit",
+          "score": 0.03680422123495196
+        },
+        {
+          "id": "minimum",
+          "score": 0.010296582838891564
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "pay",
+          "score": 0.43025827369065306
+        },
+        {
+          "id": "price_change",
+          "score": 0.0012802302057962334
+        },
+        {
+          "id": "returns",
+          "score": 0.0012793355082242209
+        },
+        {
+          "id": "audit",
+          "score": 0.00006444767850296349
+        },
+        {
+          "id": "minimum",
+          "score": 0.00001626780721942078
+        }
+      ],
+      "candidates": [
+        {
+          "id": "pay",
+          "cosine": 0.8144055608859999
+        },
+        {
+          "id": "returns",
+          "cosine": 0.7463134851720001
+        },
+        {
+          "id": "minimum",
+          "cosine": 0.7430980758499999
+        },
+        {
+          "id": "audit",
+          "cosine": 0.7430019659220003
+        },
+        {
+          "id": "price_change",
+          "cosine": 0.7373478779959995
+        }
+      ]
+    },
+    {
+      "class": "hebrew",
+      "split": "test",
+      "workspace": "hotel",
+      "query": "מתי אפשר לפרוק סחורה?",
+      "expected": "delivery",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "delivery",
+          "score": 0.38007056533098116
+        },
+        {
+          "id": "returns",
+          "score": 0.2650346723367171
+        },
+        {
+          "id": "damage",
+          "score": 0.2556171408240842
+        },
+        {
+          "id": "pay",
+          "score": 0.12045177376460582
+        },
+        {
+          "id": "audit",
+          "score": 0.03408002967998923
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "returns",
+          "score": 0.012225015326271522
+        },
+        {
+          "id": "damage",
+          "score": 0.00814915392378295
+        },
+        {
+          "id": "delivery",
+          "score": 0.002321551703271451
+        },
+        {
+          "id": "audit",
+          "score": 0.0005117996088729248
+        },
+        {
+          "id": "pay",
+          "score": 0.0004203002604575232
+        }
+      ],
+      "candidates": [
+        {
+          "id": "pay",
+          "cosine": 0.734615742634
+        },
+        {
+          "id": "returns",
+          "cosine": 0.7344285614770006
+        },
+        {
+          "id": "damage",
+          "cosine": 0.7328422559539993
+        },
+        {
+          "id": "delivery",
+          "cosine": 0.7245410470750002
+        },
+        {
+          "id": "audit",
+          "cosine": 0.7244298284890001
+        }
+      ]
+    },
+    {
+      "class": "hebrew",
+      "split": "calibration",
+      "workspace": "hotel",
+      "query": "מה עושים אם הסחורה הגיעה פגומה?",
+      "expected": "damage",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "damage",
+          "score": 0.11315527306619122
+        },
+        {
+          "id": "frozen",
+          "score": 0.07170885527819897
+        },
+        {
+          "id": "returns",
+          "score": 0.049417361940083455
+        },
+        {
+          "id": "audit",
+          "score": 0.004471894054684251
+        },
+        {
+          "id": "pay",
+          "score": 0.0036942743645082318
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "damage",
+          "score": 0.030783380180976268
+        },
+        {
+          "id": "frozen",
+          "score": 0.00008984333775850923
+        },
+        {
+          "id": "audit",
+          "score": 0.000024315053411547033
+        },
+        {
+          "id": "returns",
+          "score": 0.000022732301578480513
+        },
+        {
+          "id": "pay",
+          "score": 0.000018533339975405477
+        }
+      ],
+      "candidates": [
+        {
+          "id": "damage",
+          "cosine": 0.7515432250380001
+        },
+        {
+          "id": "frozen",
+          "cosine": 0.7488550268359994
+        },
+        {
+          "id": "audit",
+          "cosine": 0.7438368912249993
+        },
+        {
+          "id": "returns",
+          "cosine": 0.7437665634489997
+        },
+        {
+          "id": "pay",
+          "cosine": 0.7432156355869999
+        }
+      ]
+    },
+    {
+      "class": "hebrew",
+      "split": "test",
+      "workspace": "hotel",
+      "query": "באיזו טמפרטורה צריכים להגיע מוצרים קפואים?",
+      "expected": "frozen",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "frozen",
+          "score": 0.9992089091990476
+        },
+        {
+          "id": "pallets",
+          "score": 0.08428521178083416
+        },
+        {
+          "id": "damage",
+          "score": 0.014642724958232638
+        },
+        {
+          "id": "allergens",
+          "score": 0.0032332713010807066
+        },
+        {
+          "id": "minimum",
+          "score": 0.002403177712461572
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "frozen",
+          "score": 0.9883652026394337
+        },
+        {
+          "id": "pallets",
+          "score": 0.00025589076051080753
+        },
+        {
+          "id": "damage",
+          "score": 0.00002115740876526599
+        },
+        {
+          "id": "allergens",
+          "score": 0.000017540204834394283
+        },
+        {
+          "id": "minimum",
+          "score": 0.00001618162368448777
+        }
+      ],
+      "candidates": [
+        {
+          "id": "frozen",
+          "cosine": 0.7993579077459992
+        },
+        {
+          "id": "allergens",
+          "cosine": 0.7352485529010001
+        },
+        {
+          "id": "pallets",
+          "cosine": 0.7333662375380005
+        },
+        {
+          "id": "damage",
+          "cosine": 0.7254702140809991
+        },
+        {
+          "id": "minimum",
+          "cosine": 0.7150455829720003
+        }
+      ]
+    },
+    {
+      "class": "hebrew",
+      "split": "calibration",
+      "workspace": "hotel",
+      "query": "למי כותבים בשאלות על הזמנה?",
+      "expected": "contact",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "contact",
+          "score": 0.19119463737275966
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.007167673407174871
+        },
+        {
+          "id": "delivery",
+          "score": 0.0009225303847913814
+        },
+        {
+          "id": "pay",
+          "score": 0.0005310010101926947
+        },
+        {
+          "id": "minimum",
+          "score": 0.00017815659961568093
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "contact",
+          "score": 0.3527358006643372
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.000019816521667887322
+        },
+        {
+          "id": "pay",
+          "score": 0.000016924254984957972
+        },
+        {
+          "id": "delivery",
+          "score": 0.000016218392958862034
+        },
+        {
+          "id": "minimum",
+          "score": 0.000016205035135425197
+        }
+      ],
+      "candidates": [
+        {
+          "id": "contact",
+          "cosine": 0.7566987184649997
+        },
+        {
+          "id": "minimum",
+          "cosine": 0.7192948601259994
+        },
+        {
+          "id": "pay",
+          "cosine": 0.7075720314950004
+        },
+        {
+          "id": "invoice_format",
+          "cosine": 0.6973597440809997
+        },
+        {
+          "id": "delivery",
+          "cosine": 0.6966565167840008
+        }
+      ]
+    },
+    {
+      "class": "hebrew",
+      "split": "test",
+      "workspace": "hotel",
+      "query": "יש הנחה על הזמנות גדולות?",
+      "expected": "discount",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "discount",
+          "score": 0.7374267445654119
+        },
+        {
+          "id": "minimum",
+          "score": 0.6525636557043254
+        },
+        {
+          "id": "pay",
+          "score": 0.089826019213237
+        },
+        {
+          "id": "price_change",
+          "score": 0.027098019167528645
+        },
+        {
+          "id": "pallets",
+          "score": 0.020310206107524178
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "discount",
+          "score": 0.27792867241393987
+        },
+        {
+          "id": "minimum",
+          "score": 0.0005657891117045714
+        },
+        {
+          "id": "pay",
+          "score": 0.00005841151440924067
+        },
+        {
+          "id": "price_change",
+          "score": 0.00001739474808273819
+        },
+        {
+          "id": "pallets",
+          "score": 0.000016431412163753566
+        }
+      ],
+      "candidates": [
+        {
+          "id": "minimum",
+          "cosine": 0.7808970243370001
+        },
+        {
+          "id": "discount",
+          "cosine": 0.7673614839709992
+        },
+        {
+          "id": "pay",
+          "cosine": 0.7594300333350004
+        },
+        {
+          "id": "pallets",
+          "cosine": 0.7410534023299997
+        },
+        {
+          "id": "price_change",
+          "cosine": 0.7378181283560001
+        }
+      ]
+    },
+    {
+      "class": "hebrew",
+      "split": "calibration",
+      "workspace": "hotel",
+      "query": "האם צריך הצהרת אלרגנים?",
+      "expected": "allergens",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "allergens",
+          "score": 0.9683183253410594
+        },
+        {
+          "id": "organic",
+          "score": 0.3270393859561271
+        },
+        {
+          "id": "frozen",
+          "score": 0.01854996290875814
+        },
+        {
+          "id": "contact",
+          "score": 0.013824607676664805
+        },
+        {
+          "id": "minimum",
+          "score": 0.003828513340560514
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "allergens",
+          "score": 0.8056603930528528
+        },
+        {
+          "id": "organic",
+          "score": 0.00017266471877166325
+        },
+        {
+          "id": "frozen",
+          "score": 0.000017669209870288184
+        },
+        {
+          "id": "contact",
+          "score": 0.000016360876808182096
+        },
+        {
+          "id": "minimum",
+          "score": 0.00001619145669505372
+        }
+      ],
+      "candidates": [
+        {
+          "id": "allergens",
+          "cosine": 0.7475173587280005
+        },
+        {
+          "id": "organic",
+          "cosine": 0.7326393321859996
+        },
+        {
+          "id": "minimum",
+          "cosine": 0.7259425408319992
+        },
+        {
+          "id": "frozen",
+          "cosine": 0.7134928533549997
+        },
+        {
+          "id": "contact",
+          "cosine": 0.7088356911970004
+        }
+      ]
+    },
+    {
+      "class": "hebrew",
+      "split": "test",
+      "workspace": "hotel",
+      "query": "מה סכום ההזמנה המינימלי?",
+      "expected": "minimum",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "minimum",
+          "score": 0.9901003473213899
+        },
+        {
+          "id": "discount",
+          "score": 0.2617661057789667
+        },
+        {
+          "id": "pay",
+          "score": 0.12087224502036255
+        },
+        {
+          "id": "pallets",
+          "score": 0.00823250362765663
+        },
+        {
+          "id": "delivery",
+          "score": 0.0037097581471812325
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "minimum",
+          "score": 0.9356457590774332
+        },
+        {
+          "id": "discount",
+          "score": 0.006447821552435263
+        },
+        {
+          "id": "pallets",
+          "score": 0.0003646422008719546
+        },
+        {
+          "id": "pay",
+          "score": 0.0002349867840177668
+        },
+        {
+          "id": "delivery",
+          "score": 0.000016432227021788085
+        }
+      ],
+      "candidates": [
+        {
+          "id": "minimum",
+          "cosine": 0.7767210872839997
+        },
+        {
+          "id": "pay",
+          "cosine": 0.7487958021249995
+        },
+        {
+          "id": "discount",
+          "cosine": 0.7282719763759994
+        },
+        {
+          "id": "pallets",
+          "cosine": 0.7110154582670006
+        },
+        {
+          "id": "delivery",
+          "cosine": 0.7065607693710004
+        }
+      ]
+    },
+    {
+      "class": "hebrew",
+      "split": "calibration",
+      "workspace": "hotel",
+      "query": "האם אפשר לספק סחורה בחג?",
+      "expected": "holiday",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "frozen",
+          "score": 0.06694149976835383
+        },
+        {
+          "id": "delivery",
+          "score": 0.05051944231619
+        },
+        {
+          "id": "returns",
+          "score": 0.029030776674563618
+        },
+        {
+          "id": "minimum",
+          "score": 0.01586628461710884
+        },
+        {
+          "id": "pay",
+          "score": 0.01415075050188763
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "delivery",
+          "score": 0.0009672112554950522
+        },
+        {
+          "id": "frozen",
+          "score": 0.00009033274823796916
+        },
+        {
+          "id": "minimum",
+          "score": 0.0000394213782170652
+        },
+        {
+          "id": "pay",
+          "score": 0.000027486944425002305
+        },
+        {
+          "id": "returns",
+          "score": 0.000020042327179049338
+        }
+      ],
+      "candidates": [
+        {
+          "id": "minimum",
+          "cosine": 0.7510807425000003
+        },
+        {
+          "id": "delivery",
+          "cosine": 0.7445573984190004
+        },
+        {
+          "id": "frozen",
+          "cosine": 0.7419034542819998
+        },
+        {
+          "id": "returns",
+          "cosine": 0.7403713940820004
+        },
+        {
+          "id": "pay",
+          "cosine": 0.7368031138300007
+        }
+      ]
+    },
+    {
+      "class": "hebrew",
+      "split": "test",
+      "workspace": "hotel",
+      "query": "כמה זמן מראש צריך להודיע על שינוי מחיר?",
+      "expected": "price_change",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "price_change",
+          "score": 0.9996588741099339
+        },
+        {
+          "id": "delivery",
+          "score": 0.2177472475346969
+        },
+        {
+          "id": "pay",
+          "score": 0.10379987134167981
+        },
+        {
+          "id": "audit",
+          "score": 0.0633022297330214
+        },
+        {
+          "id": "minimum",
+          "score": 0.0005340001844851914
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "price_change",
+          "score": 0.9941068394446434
+        },
+        {
+          "id": "pay",
+          "score": 0.0029270310430170926
+        },
+        {
+          "id": "audit",
+          "score": 0.002497941793974125
+        },
+        {
+          "id": "delivery",
+          "score": 0.000016305347654373833
+        },
+        {
+          "id": "minimum",
+          "score": 0.000016210259454835365
+        }
+      ],
+      "candidates": [
+        {
+          "id": "price_change",
+          "cosine": 0.8242734381460002
+        },
+        {
+          "id": "pay",
+          "cosine": 0.7796885083539997
+        },
+        {
+          "id": "minimum",
+          "cosine": 0.7725613751740007
+        },
+        {
+          "id": "audit",
+          "cosine": 0.7507482053219999
+        },
+        {
+          "id": "delivery",
+          "cosine": 0.747570111875999
+        }
+      ]
+    },
+    {
+      "class": "literal",
+      "split": "calibration",
+      "workspace": "hotel",
+      "query": "allergen declaration",
+      "expected": "allergens",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "allergens",
+          "score": 0.8759567090570923
+        },
+        {
+          "id": "damage",
+          "score": 0.0475367107014823
+        },
+        {
+          "id": "frozen",
+          "score": 0.01570186619474231
+        },
+        {
+          "id": "minimum",
+          "score": 0.013831207697477208
+        },
+        {
+          "id": "organic",
+          "score": 0.009486102959197875
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "allergens",
+          "score": 0.9339166813665002
+        },
+        {
+          "id": "damage",
+          "score": 0.0010509082914946148
+        },
+        {
+          "id": "organic",
+          "score": 0.00008301722085631312
+        },
+        {
+          "id": "frozen",
+          "score": 0.00003788054420979365
+        },
+        {
+          "id": "minimum",
+          "score": 0.000016346809230576214
+        }
+      ],
+      "candidates": [
+        {
+          "id": "allergens",
+          "cosine": 0.8745311329820006
+        },
+        {
+          "id": "organic",
+          "cosine": 0.8028069612950004
+        },
+        {
+          "id": "damage",
+          "cosine": 0.7849889002859997
+        },
+        {
+          "id": "frozen",
+          "cosine": 0.7806602818639997
+        },
+        {
+          "id": "minimum",
+          "cosine": 0.7758470866649999
+        }
+      ]
+    },
+    {
+      "class": "literal",
+      "split": "test",
+      "workspace": "hotel",
+      "query": "west entrance",
+      "expected": "delivery",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "delivery",
+          "score": 0.6145716477920277
+        },
+        {
+          "id": "pay",
+          "score": 0.00433169944661843
+        },
+        {
+          "id": "pallets",
+          "score": 0.0025034715352095583
+        },
+        {
+          "id": "frozen",
+          "score": 0.0012120289397739357
+        },
+        {
+          "id": "returns",
+          "score": 0.0009464676966338908
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "delivery",
+          "score": 0.9745653940839519
+        },
+        {
+          "id": "pay",
+          "score": 0.000016504077260392047
+        },
+        {
+          "id": "pallets",
+          "score": 0.000016347931697075452
+        },
+        {
+          "id": "returns",
+          "score": 0.000016314695725368382
+        },
+        {
+          "id": "frozen",
+          "score": 0.00001628394971812343
+        }
+      ],
+      "candidates": [
+        {
+          "id": "delivery",
+          "cosine": 0.8408836196150002
+        },
+        {
+          "id": "pallets",
+          "cosine": 0.7585076390379998
+        },
+        {
+          "id": "frozen",
+          "cosine": 0.7549809039549998
+        },
+        {
+          "id": "returns",
+          "cosine": 0.748816440027
+        },
+        {
+          "id": "pay",
+          "cosine": 0.7485471617739998
+        }
+      ]
+    },
+    {
+      "class": "literal",
+      "split": "calibration",
+      "workspace": "restaurant",
+      "query": "age verification",
+      "expected": "wine",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "wine",
+          "score": 0.5010220119466107
+        },
+        {
+          "id": "delivery",
+          "score": 0.007400663342949084
+        },
+        {
+          "id": "pay",
+          "score": 0.006665826776025477
+        },
+        {
+          "id": "damage",
+          "score": 0.0018669305496719249
+        },
+        {
+          "id": "fish",
+          "score": 0.00029939361980281114
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "wine",
+          "score": 0.8372884067144268
+        },
+        {
+          "id": "fish",
+          "score": 0.00005456918542828299
+        },
+        {
+          "id": "pay",
+          "score": 0.000029171884466149154
+        },
+        {
+          "id": "damage",
+          "score": 0.000017608031217466944
+        },
+        {
+          "id": "delivery",
+          "score": 0.000016567265105791926
+        }
+      ],
+      "candidates": [
+        {
+          "id": "wine",
+          "cosine": 0.8809757950920001
+        },
+        {
+          "id": "delivery",
+          "cosine": 0.7872415907959999
+        },
+        {
+          "id": "pay",
+          "cosine": 0.7715402856109994
+        },
+        {
+          "id": "fish",
+          "cosine": 0.7675862496749998
+        },
+        {
+          "id": "damage",
+          "cosine": 0.7544381639570006
+        }
+      ]
+    },
+    {
+      "class": "literal",
+      "split": "test",
+      "workspace": "hotel",
+      "query": "Euro pallets",
+      "expected": "pallets",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "pallets",
+          "score": 0.6912273159436431
+        },
+        {
+          "id": "discount",
+          "score": 0.06611091332787683
+        },
+        {
+          "id": "minimum",
+          "score": 0.04737561967674366
+        },
+        {
+          "id": "price_change",
+          "score": 0.03163260396829526
+        },
+        {
+          "id": "organic",
+          "score": 0.005456295552844743
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "pallets",
+          "score": 0.823423142303952
+        },
+        {
+          "id": "minimum",
+          "score": 0.003976035354747133
+        },
+        {
+          "id": "discount",
+          "score": 0.001947676374959113
+        },
+        {
+          "id": "organic",
+          "score": 0.0006113848806282246
+        },
+        {
+          "id": "price_change",
+          "score": 0.000016188384202455147
+        }
+      ],
+      "candidates": [
+        {
+          "id": "pallets",
+          "cosine": 0.867741287213
+        },
+        {
+          "id": "discount",
+          "cosine": 0.8188259558420001
+        },
+        {
+          "id": "minimum",
+          "cosine": 0.8139570725180004
+        },
+        {
+          "id": "organic",
+          "cosine": 0.8129404348379999
+        },
+        {
+          "id": "price_change",
+          "cosine": 0.784904299222
+        }
+      ]
+    },
+    {
+      "class": "workspace",
+      "split": "calibration",
+      "workspace": "restaurant",
+      "query": "How long do I have to pay a bill?",
+      "expected": "pay",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "pay",
+          "score": 0.20827786707028564
+        },
+        {
+          "id": "bread",
+          "score": 0.02772277020247182
+        },
+        {
+          "id": "delivery",
+          "score": 0.017687932391224803
+        },
+        {
+          "id": "fish",
+          "score": 0.005287163818264879
+        },
+        {
+          "id": "wine",
+          "score": 0.000053813303614854315
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "pay",
+          "score": 0.03626419232489505
+        },
+        {
+          "id": "fish",
+          "score": 0.000018954300286488212
+        },
+        {
+          "id": "delivery",
+          "score": 0.00001854080009125745
+        },
+        {
+          "id": "wine",
+          "score": 0.000016490342608972164
+        },
+        {
+          "id": "bread",
+          "score": 0.000016395770379845513
+        }
+      ],
+      "candidates": [
+        {
+          "id": "pay",
+          "cosine": 0.8249568384919995
+        },
+        {
+          "id": "delivery",
+          "cosine": 0.817661274011
+        },
+        {
+          "id": "wine",
+          "cosine": 0.7991602516189996
+        },
+        {
+          "id": "fish",
+          "cosine": 0.7970912812880006
+        },
+        {
+          "id": "bread",
+          "cosine": 0.7853659467759994
+        }
+      ]
+    },
+    {
+      "class": "workspace",
+      "split": "test",
+      "workspace": "restaurant",
+      "query": "Коли можна привезти товар?",
+      "expected": "delivery",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "delivery",
+          "score": 0.6252855023858017
+        },
+        {
+          "id": "bread",
+          "score": 0.5328639264084702
+        },
+        {
+          "id": "pay",
+          "score": 0.2733408872278225
+        },
+        {
+          "id": "wine",
+          "score": 0.02419870786191003
+        },
+        {
+          "id": "contact",
+          "score": 0.014964043351050312
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "delivery",
+          "score": 0.24531305457405006
+        },
+        {
+          "id": "bread",
+          "score": 0.0099781846674197
+        },
+        {
+          "id": "pay",
+          "score": 0.0052741568227862995
+        },
+        {
+          "id": "wine",
+          "score": 0.00009809912437212234
+        },
+        {
+          "id": "contact",
+          "score": 0.000016621387653074767
+        }
+      ],
+      "candidates": [
+        {
+          "id": "delivery",
+          "cosine": 0.7808047674729998
+        },
+        {
+          "id": "pay",
+          "cosine": 0.761775454773999
+        },
+        {
+          "id": "contact",
+          "cosine": 0.7522799189119997
+        },
+        {
+          "id": "wine",
+          "cosine": 0.7470085377460003
+        },
+        {
+          "id": "bread",
+          "cosine": 0.743629271996
+        }
+      ]
+    },
+    {
+      "class": "workspace",
+      "split": "calibration",
+      "workspace": "restaurant",
+      "query": "מה עושים אם הסחורה הגיעה פגומה?",
+      "expected": "damage",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "damage",
+          "score": 0.049757371123192284
+        },
+        {
+          "id": "delivery",
+          "score": 0.00847916359128129
+        },
+        {
+          "id": "wine",
+          "score": 0.007728060662566374
+        },
+        {
+          "id": "pay",
+          "score": 0.005269565782329257
+        },
+        {
+          "id": "contact",
+          "score": 0.0036639418078673693
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "damage",
+          "score": 0.1400858077707086
+        },
+        {
+          "id": "delivery",
+          "score": 0.00002166258109954609
+        },
+        {
+          "id": "contact",
+          "score": 0.00002053056477354672
+        },
+        {
+          "id": "wine",
+          "score": 0.00001794622215493782
+        },
+        {
+          "id": "pay",
+          "score": 0.00001677195376579057
+        }
+      ],
+      "candidates": [
+        {
+          "id": "damage",
+          "cosine": 0.7434870172820002
+        },
+        {
+          "id": "contact",
+          "cosine": 0.7430418951709997
+        },
+        {
+          "id": "delivery",
+          "cosine": 0.7389563810529993
+        },
+        {
+          "id": "pay",
+          "cosine": 0.7292953379340004
+        },
+        {
+          "id": "wine",
+          "cosine": 0.7190438954840002
+        }
+      ]
+    },
+    {
+      "class": "workspace",
+      "split": "test",
+      "workspace": "restaurant",
+      "query": "How fresh must the fish be?",
+      "expected": "fish",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "fish",
+          "score": 0.8791352792339437
+        },
+        {
+          "id": "delivery",
+          "score": 0.001323151611588935
+        },
+        {
+          "id": "bread",
+          "score": 0.0008857289121736019
+        },
+        {
+          "id": "contact",
+          "score": 0.0008090224429112544
+        },
+        {
+          "id": "wine",
+          "score": 0.0003960736553387197
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "fish",
+          "score": 0.8901681131058138
+        },
+        {
+          "id": "wine",
+          "score": 0.00001635583791452777
+        },
+        {
+          "id": "contact",
+          "score": 0.00001633873597915094
+        },
+        {
+          "id": "bread",
+          "score": 0.0000162996108105921
+        },
+        {
+          "id": "delivery",
+          "score": 0.000016231963028551965
+        }
+      ],
+      "candidates": [
+        {
+          "id": "fish",
+          "cosine": 0.8699406941529988
+        },
+        {
+          "id": "wine",
+          "cosine": 0.777840390673
+        },
+        {
+          "id": "delivery",
+          "cosine": 0.77409639486
+        },
+        {
+          "id": "contact",
+          "cosine": 0.7568697663989999
+        },
+        {
+          "id": "bread",
+          "cosine": 0.7522913405389995
+        }
+      ]
+    },
+    {
+      "class": "workspace",
+      "split": "calibration",
+      "workspace": "restaurant",
+      "query": "До котрої години треба замовити хліб?",
+      "expected": "bread",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "bread",
+          "score": 0.32967027220409917
+        },
+        {
+          "id": "delivery",
+          "score": 0.03030902762441086
+        },
+        {
+          "id": "pay",
+          "score": 0.026972546446113892
+        },
+        {
+          "id": "contact",
+          "score": 0.01106810407623281
+        },
+        {
+          "id": "fish",
+          "score": 0.0008870447598998621
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "bread",
+          "score": 0.48541569841957627
+        },
+        {
+          "id": "delivery",
+          "score": 0.005337093665151758
+        },
+        {
+          "id": "pay",
+          "score": 0.00004215191737497923
+        },
+        {
+          "id": "fish",
+          "score": 0.000017694790386361127
+        },
+        {
+          "id": "contact",
+          "score": 0.000016632376114706633
+        }
+      ],
+      "candidates": [
+        {
+          "id": "bread",
+          "cosine": 0.7980457664730005
+        },
+        {
+          "id": "contact",
+          "cosine": 0.7899169250260001
+        },
+        {
+          "id": "delivery",
+          "cosine": 0.7881447478430003
+        },
+        {
+          "id": "fish",
+          "cosine": 0.769425625398
+        },
+        {
+          "id": "pay",
+          "cosine": 0.7609848406649997
+        }
+      ]
+    },
+    {
+      "class": "workspace",
+      "split": "test",
+      "workspace": "restaurant",
+      "query": "Who do I call for an urgent change?",
+      "expected": "contact",
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "contact",
+          "score": 0.998663157413251
+        },
+        {
+          "id": "delivery",
+          "score": 0.004492711908377331
+        },
+        {
+          "id": "pay",
+          "score": 0.0015695661939581
+        },
+        {
+          "id": "damage",
+          "score": 0.0006936553396380055
+        },
+        {
+          "id": "wine",
+          "score": 0.00011778793909387778
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "contact",
+          "score": 0.9174644377760812
+        },
+        {
+          "id": "wine",
+          "score": 0.000016582012611668947
+        },
+        {
+          "id": "damage",
+          "score": 0.000016480548123071025
+        },
+        {
+          "id": "pay",
+          "score": 0.000016369195157301213
+        },
+        {
+          "id": "delivery",
+          "score": 0.000016350067714243295
+        }
+      ],
+      "candidates": [
+        {
+          "id": "contact",
+          "cosine": 0.8721736154009991
+        },
+        {
+          "id": "wine",
+          "cosine": 0.7869871443920002
+        },
+        {
+          "id": "delivery",
+          "cosine": 0.7823188130890001
+        },
+        {
+          "id": "damage",
+          "cosine": 0.7705842906450003
+        },
+        {
+          "id": "pay",
+          "cosine": 0.7582313045810001
+        }
+      ]
+    },
+    {
+      "class": "deleted",
+      "split": "calibration",
+      "workspace": "hotel",
+      "query": "Can I cancel an order for free?",
+      "expected": null,
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "contact",
+          "score": 0.027315356870642477
+        },
+        {
+          "id": "pay",
+          "score": 0.021614077314811686
+        },
+        {
+          "id": "returns",
+          "score": 0.014932461407675268
+        },
+        {
+          "id": "minimum",
+          "score": 0.013953892915303058
+        },
+        {
+          "id": "frozen",
+          "score": 0.008623371172928253
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "minimum",
+          "score": 0.00014941466399617
+        },
+        {
+          "id": "contact",
+          "score": 0.000043391309903462665
+        },
+        {
+          "id": "pay",
+          "score": 0.0000227676436565309
+        },
+        {
+          "id": "frozen",
+          "score": 0.000020857706000626792
+        },
+        {
+          "id": "returns",
+          "score": 0.000017061318745532892
+        }
+      ],
+      "candidates": [
+        {
+          "id": "minimum",
+          "cosine": 0.8310595006950003
+        },
+        {
+          "id": "frozen",
+          "cosine": 0.8233569662509996
+        },
+        {
+          "id": "contact",
+          "cosine": 0.7954467184980002
+        },
+        {
+          "id": "returns",
+          "cosine": 0.7858890769729997
+        },
+        {
+          "id": "pay",
+          "cosine": 0.7836797833539993
+        }
+      ]
+    },
+    {
+      "class": "deleted",
+      "split": "test",
+      "workspace": "hotel",
+      "query": "Чи можна безкоштовно скасувати замовлення?",
+      "expected": null,
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "discount",
+          "score": 0.029572366762107144
+        },
+        {
+          "id": "minimum",
+          "score": 0.020980121149112067
+        },
+        {
+          "id": "contact",
+          "score": 0.01451223797405519
+        },
+        {
+          "id": "returns",
+          "score": 0.00736114482534851
+        },
+        {
+          "id": "frozen",
+          "score": 0.004767863060599836
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "minimum",
+          "score": 0.00002057902132840984
+        },
+        {
+          "id": "contact",
+          "score": 0.000018723638939425006
+        },
+        {
+          "id": "discount",
+          "score": 0.000016528254708221987
+        },
+        {
+          "id": "returns",
+          "score": 0.00001644363927816513
+        },
+        {
+          "id": "frozen",
+          "score": 0.00001616837323992163
+        }
+      ],
+      "candidates": [
+        {
+          "id": "minimum",
+          "cosine": 0.7595593613530002
+        },
+        {
+          "id": "contact",
+          "cosine": 0.7565858084249995
+        },
+        {
+          "id": "discount",
+          "cosine": 0.7461127820010002
+        },
+        {
+          "id": "frozen",
+          "cosine": 0.7429702862550001
+        },
+        {
+          "id": "returns",
+          "cosine": 0.7410776934890002
+        }
+      ]
+    },
+    {
+      "class": "deleted",
+      "split": "calibration",
+      "workspace": "hotel",
+      "query": "אפשר לבטל הזמנה בחינם?",
+      "expected": null,
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "pay",
+          "score": 0.03707500022468084
+        },
+        {
+          "id": "frozen",
+          "score": 0.023429297966996703
+        },
+        {
+          "id": "contact",
+          "score": 0.022711802914272418
+        },
+        {
+          "id": "delivery",
+          "score": 0.02119827295871619
+        },
+        {
+          "id": "minimum",
+          "score": 0.010577328153049093
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "minimum",
+          "score": 0.00002979609319116157
+        },
+        {
+          "id": "contact",
+          "score": 0.000017715896424251485
+        },
+        {
+          "id": "pay",
+          "score": 0.000016518595234940432
+        },
+        {
+          "id": "delivery",
+          "score": 0.000016279508934869353
+        },
+        {
+          "id": "frozen",
+          "score": 0.000016198035951218114
+        }
+      ],
+      "candidates": [
+        {
+          "id": "minimum",
+          "cosine": 0.7612039605249998
+        },
+        {
+          "id": "contact",
+          "cosine": 0.7401091580389997
+        },
+        {
+          "id": "frozen",
+          "cosine": 0.7356692038449995
+        },
+        {
+          "id": "pay",
+          "cosine": 0.7316823987050003
+        },
+        {
+          "id": "delivery",
+          "cosine": 0.7204821273009994
+        }
+      ]
+    },
+    {
+      "class": "deleted",
+      "split": "test",
+      "workspace": "hotel",
+      "query": "Can you send a different brand if something is out of stock?",
+      "expected": null,
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "contact",
+          "score": 0.007966704284344896
+        },
+        {
+          "id": "minimum",
+          "score": 0.004017304436777606
+        },
+        {
+          "id": "audit",
+          "score": 0.00315047916642901
+        },
+        {
+          "id": "frozen",
+          "score": 0.001798274916367134
+        },
+        {
+          "id": "returns",
+          "score": 0.0007800136091448073
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "frozen",
+          "score": 0.0000518861673560375
+        },
+        {
+          "id": "returns",
+          "score": 0.0000508402576580551
+        },
+        {
+          "id": "minimum",
+          "score": 0.000050224793613433825
+        },
+        {
+          "id": "audit",
+          "score": 0.000019095253353414446
+        },
+        {
+          "id": "contact",
+          "score": 0.000018513219714342335
+        }
+      ],
+      "candidates": [
+        {
+          "id": "frozen",
+          "cosine": 0.8010895013710007
+        },
+        {
+          "id": "minimum",
+          "cosine": 0.7958243426879997
+        },
+        {
+          "id": "audit",
+          "cosine": 0.789904469695
+        },
+        {
+          "id": "returns",
+          "cosine": 0.7826022673970009
+        },
+        {
+          "id": "contact",
+          "cosine": 0.7824648107380009
+        }
+      ]
+    },
+    {
+      "class": "deleted",
+      "split": "calibration",
+      "workspace": "hotel",
+      "query": "Чи можна замінити товар іншим брендом, якщо його немає?",
+      "expected": null,
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "contact",
+          "score": 0.007953645558583407
+        },
+        {
+          "id": "organic",
+          "score": 0.0047386646024460246
+        },
+        {
+          "id": "minimum",
+          "score": 0.004364615314187694
+        },
+        {
+          "id": "audit",
+          "score": 0.003941849879834809
+        },
+        {
+          "id": "frozen",
+          "score": 0.002515583305127364
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "organic",
+          "score": 0.00001658421084460761
+        },
+        {
+          "id": "audit",
+          "score": 0.000016400117755402423
+        },
+        {
+          "id": "minimum",
+          "score": 0.00001635990946983061
+        },
+        {
+          "id": "contact",
+          "score": 0.000016344408658154806
+        },
+        {
+          "id": "frozen",
+          "score": 0.000016279648661340266
+        }
+      ],
+      "candidates": [
+        {
+          "id": "minimum",
+          "cosine": 0.7451346308640001
+        },
+        {
+          "id": "frozen",
+          "cosine": 0.7294895846549995
+        },
+        {
+          "id": "contact",
+          "cosine": 0.7238219083850007
+        },
+        {
+          "id": "organic",
+          "cosine": 0.7188982115289994
+        },
+        {
+          "id": "audit",
+          "cosine": 0.7171887973710007
+        }
+      ]
+    },
+    {
+      "class": "other_workspace",
+      "split": "calibration",
+      "workspace": "hotel",
+      "query": "Who signs for wine deliveries?",
+      "expected": null,
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "delivery",
+          "score": 0.02708204575133311
+        },
+        {
+          "id": "organic",
+          "score": 0.012971015220384602
+        },
+        {
+          "id": "allergens",
+          "score": 0.0034147904692405705
+        },
+        {
+          "id": "minimum",
+          "score": 0.0008784771453520527
+        },
+        {
+          "id": "frozen",
+          "score": 0.00046828075849686033
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "delivery",
+          "score": 0.0002033841166105608
+        },
+        {
+          "id": "minimum",
+          "score": 0.00012975202500259314
+        },
+        {
+          "id": "allergens",
+          "score": 0.00001678800413809857
+        },
+        {
+          "id": "organic",
+          "score": 0.000016468340679995064
+        },
+        {
+          "id": "frozen",
+          "score": 0.00001642794946787711
+        }
+      ],
+      "candidates": [
+        {
+          "id": "minimum",
+          "cosine": 0.7820391456319993
+        },
+        {
+          "id": "delivery",
+          "cosine": 0.7806432488150004
+        },
+        {
+          "id": "allergens",
+          "cosine": 0.764824205893
+        },
+        {
+          "id": "organic",
+          "cosine": 0.7613965607009987
+        },
+        {
+          "id": "frozen",
+          "cosine": 0.754748726571
+        }
+      ]
+    },
+    {
+      "class": "other_workspace",
+      "split": "test",
+      "workspace": "hotel",
+      "query": "Хто розписується за доставку вина?",
+      "expected": null,
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "organic",
+          "score": 0.029777467698339135
+        },
+        {
+          "id": "audit",
+          "score": 0.012273408431092012
+        },
+        {
+          "id": "allergens",
+          "score": 0.009199042401066953
+        },
+        {
+          "id": "minimum",
+          "score": 0.008096720459607758
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.005489998222067212
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "minimum",
+          "score": 0.000112997079246737
+        },
+        {
+          "id": "allergens",
+          "score": 0.000017217873057790116
+        },
+        {
+          "id": "organic",
+          "score": 0.00001653216422375829
+        },
+        {
+          "id": "audit",
+          "score": 0.00001648985510531491
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.000016342444815657158
+        }
+      ],
+      "candidates": [
+        {
+          "id": "minimum",
+          "cosine": 0.731385557849
+        },
+        {
+          "id": "organic",
+          "cosine": 0.726953604579
+        },
+        {
+          "id": "invoice_format",
+          "cosine": 0.7209231412759999
+        },
+        {
+          "id": "audit",
+          "cosine": 0.7207789095050005
+        },
+        {
+          "id": "allergens",
+          "cosine": 0.7198770088690006
+        }
+      ]
+    },
+    {
+      "class": "other_workspace",
+      "split": "calibration",
+      "workspace": "hotel",
+      "query": "How fresh must the fish be?",
+      "expected": null,
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "frozen",
+          "score": 0.03651493988630116
+        },
+        {
+          "id": "pallets",
+          "score": 0.002329579277917891
+        },
+        {
+          "id": "minimum",
+          "score": 0.0007104905650599628
+        },
+        {
+          "id": "organic",
+          "score": 0.00030340034030566787
+        },
+        {
+          "id": "allergens",
+          "score": 0.00010046269489491176
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "frozen",
+          "score": 0.0003797064133130208
+        },
+        {
+          "id": "pallets",
+          "score": 0.00002312048426578466
+        },
+        {
+          "id": "minimum",
+          "score": 0.000020741350888614307
+        },
+        {
+          "id": "organic",
+          "score": 0.000017261589135734635
+        },
+        {
+          "id": "allergens",
+          "score": 0.000016461337661374695
+        }
+      ],
+      "candidates": [
+        {
+          "id": "frozen",
+          "cosine": 0.8209175852710006
+        },
+        {
+          "id": "organic",
+          "cosine": 0.7846609317530006
+        },
+        {
+          "id": "pallets",
+          "cosine": 0.7829016681299998
+        },
+        {
+          "id": "minimum",
+          "cosine": 0.7809011329320004
+        },
+        {
+          "id": "allergens",
+          "cosine": 0.7737383338349997
+        }
+      ]
+    },
+    {
+      "class": "other_workspace",
+      "split": "test",
+      "workspace": "hotel",
+      "query": "When should bread be ordered?",
+      "expected": null,
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "delivery",
+          "score": 0.15582291697361023
+        },
+        {
+          "id": "price_change",
+          "score": 0.12327776600660183
+        },
+        {
+          "id": "frozen",
+          "score": 0.06208021200100892
+        },
+        {
+          "id": "allergens",
+          "score": 0.007942895987077871
+        },
+        {
+          "id": "minimum",
+          "score": 0.0039564368842194796
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "delivery",
+          "score": 0.0006112534946300554
+        },
+        {
+          "id": "minimum",
+          "score": 0.00015173136051648825
+        },
+        {
+          "id": "frozen",
+          "score": 0.00003311858089998601
+        },
+        {
+          "id": "allergens",
+          "score": 0.00003118275471360382
+        },
+        {
+          "id": "price_change",
+          "score": 0.00002215833521878738
+        }
+      ],
+      "candidates": [
+        {
+          "id": "frozen",
+          "cosine": 0.8184233214950001
+        },
+        {
+          "id": "minimum",
+          "cosine": 0.8025292170939997
+        },
+        {
+          "id": "allergens",
+          "cosine": 0.7874661914270003
+        },
+        {
+          "id": "delivery",
+          "cosine": 0.7867426466099998
+        },
+        {
+          "id": "price_change",
+          "cosine": 0.783648297021
+        }
+      ]
+    },
+    {
+      "class": "unanswerable",
+      "split": "calibration",
+      "workspace": "hotel",
+      "query": "What is the Wi-Fi password in the lobby?",
+      "expected": null,
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "delivery",
+          "score": 0.00400430398461361
+        },
+        {
+          "id": "frozen",
+          "score": 0.001764459624338114
+        },
+        {
+          "id": "organic",
+          "score": 0.0007345798612430453
+        },
+        {
+          "id": "contact",
+          "score": 0.0003071117489870597
+        },
+        {
+          "id": "minimum",
+          "score": 0.0002670977554426516
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "delivery",
+          "score": 0.000027009092023991443
+        },
+        {
+          "id": "organic",
+          "score": 0.000016407955324958657
+        },
+        {
+          "id": "contact",
+          "score": 0.000016407016496488387
+        },
+        {
+          "id": "minimum",
+          "score": 0.000016182163804723334
+        },
+        {
+          "id": "frozen",
+          "score": 0.000016079572612310937
+        }
+      ],
+      "candidates": [
+        {
+          "id": "minimum",
+          "cosine": 0.7548323585400006
+        },
+        {
+          "id": "contact",
+          "cosine": 0.7490663319610004
+        },
+        {
+          "id": "frozen",
+          "cosine": 0.7469403811169997
+        },
+        {
+          "id": "delivery",
+          "cosine": 0.7458303307549998
+        },
+        {
+          "id": "organic",
+          "cosine": 0.739267028042001
+        }
+      ]
+    },
+    {
+      "class": "unanswerable",
+      "split": "test",
+      "workspace": "hotel",
+      "query": "Яка погода буде завтра?",
+      "expected": null,
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "delivery",
+          "score": 0.08344110069132613
+        },
+        {
+          "id": "frozen",
+          "score": 0.025408450228772063
+        },
+        {
+          "id": "price_change",
+          "score": 0.0069229405099850636
+        },
+        {
+          "id": "minimum",
+          "score": 0.004681982512129602
+        },
+        {
+          "id": "pay",
+          "score": 0.003917170901194893
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "frozen",
+          "score": 0.00005535526492703113
+        },
+        {
+          "id": "minimum",
+          "score": 0.000016341151302289814
+        },
+        {
+          "id": "price_change",
+          "score": 0.000016338330863138094
+        },
+        {
+          "id": "delivery",
+          "score": 0.000016275069362638116
+        },
+        {
+          "id": "pay",
+          "score": 0.000016255369798320078
+        }
+      ],
+      "candidates": [
+        {
+          "id": "frozen",
+          "cosine": 0.7213163625150004
+        },
+        {
+          "id": "delivery",
+          "cosine": 0.7072294403399996
+        },
+        {
+          "id": "price_change",
+          "cosine": 0.692271956472
+        },
+        {
+          "id": "minimum",
+          "cosine": 0.6904002346919994
+        },
+        {
+          "id": "pay",
+          "cosine": 0.6885028150379998
+        }
+      ]
+    },
+    {
+      "class": "unanswerable",
+      "split": "calibration",
+      "workspace": "hotel",
+      "query": "מה שעות הפתיחה של חדר הכושר?",
+      "expected": null,
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "delivery",
+          "score": 0.3995632543259339
+        },
+        {
+          "id": "pay",
+          "score": 0.04031692465168502
+        },
+        {
+          "id": "damage",
+          "score": 0.027084257102327487
+        },
+        {
+          "id": "frozen",
+          "score": 0.02346098028107026
+        },
+        {
+          "id": "returns",
+          "score": 0.009648011847161398
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "delivery",
+          "score": 0.0035806292013488145
+        },
+        {
+          "id": "damage",
+          "score": 0.000016305254356214372
+        },
+        {
+          "id": "pay",
+          "score": 0.000016273858780345507
+        },
+        {
+          "id": "frozen",
+          "score": 0.00001626917250321189
+        },
+        {
+          "id": "returns",
+          "score": 0.000016246799409972687
+        }
+      ],
+      "candidates": [
+        {
+          "id": "delivery",
+          "cosine": 0.7366495374829999
+        },
+        {
+          "id": "pay",
+          "cosine": 0.7178871586229995
+        },
+        {
+          "id": "returns",
+          "cosine": 0.7075904735559997
+        },
+        {
+          "id": "frozen",
+          "cosine": 0.7000896800140001
+        },
+        {
+          "id": "damage",
+          "cosine": 0.6990701018900002
+        }
+      ]
+    },
+    {
+      "class": "unanswerable",
+      "split": "test",
+      "workspace": "restaurant",
+      "query": "How many parking spaces does the hotel have?",
+      "expected": null,
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "delivery",
+          "score": 0.0195990166297324
+        },
+        {
+          "id": "pay",
+          "score": 0.0021495270718358945
+        },
+        {
+          "id": "bread",
+          "score": 0.0005192885300642994
+        },
+        {
+          "id": "contact",
+          "score": 0.0004789391790475269
+        },
+        {
+          "id": "wine",
+          "score": 0.00014528124760846065
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "delivery",
+          "score": 0.000022599109031098913
+        },
+        {
+          "id": "contact",
+          "score": 0.00001631755876860225
+        },
+        {
+          "id": "wine",
+          "score": 0.0000162721982562489
+        },
+        {
+          "id": "bread",
+          "score": 0.000016221610375256542
+        },
+        {
+          "id": "pay",
+          "score": 0.000016101669358517314
+        }
+      ],
+      "candidates": [
+        {
+          "id": "delivery",
+          "cosine": 0.7414597643390001
+        },
+        {
+          "id": "contact",
+          "cosine": 0.7120958225820005
+        },
+        {
+          "id": "wine",
+          "cosine": 0.7050058309649997
+        },
+        {
+          "id": "bread",
+          "cosine": 0.6995629949320006
+        },
+        {
+          "id": "pay",
+          "cosine": 0.6973231701409995
+        }
+      ]
+    },
+    {
+      "class": "unanswerable",
+      "split": "calibration",
+      "workspace": "hotel",
+      "query": "Who is the chief executive of the supplier?",
+      "expected": null,
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "contact",
+          "score": 0.02078729347681096
+        },
+        {
+          "id": "audit",
+          "score": 0.011093801895885616
+        },
+        {
+          "id": "allergens",
+          "score": 0.0020617680817520347
+        },
+        {
+          "id": "organic",
+          "score": 0.0004043550448752301
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.0003912836568438409
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "contact",
+          "score": 0.00011992621949698537
+        },
+        {
+          "id": "audit",
+          "score": 0.0001116452066915982
+        },
+        {
+          "id": "allergens",
+          "score": 0.000016320500135012807
+        },
+        {
+          "id": "organic",
+          "score": 0.000016201558341488342
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.000016173693709091323
+        }
+      ],
+      "candidates": [
+        {
+          "id": "audit",
+          "cosine": 0.7707043075500001
+        },
+        {
+          "id": "allergens",
+          "cosine": 0.7668066634690003
+        },
+        {
+          "id": "contact",
+          "cosine": 0.758874597573
+        },
+        {
+          "id": "invoice_format",
+          "cosine": 0.7578447475940004
+        },
+        {
+          "id": "organic",
+          "cosine": 0.7524253747330002
+        }
+      ]
+    },
+    {
+      "class": "unanswerable",
+      "split": "test",
+      "workspace": "hotel",
+      "query": "Скільки працівників на кухні?",
+      "expected": null,
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "discount",
+          "score": 0.025219140367998282
+        },
+        {
+          "id": "minimum",
+          "score": 0.005593045528887849
+        },
+        {
+          "id": "audit",
+          "score": 0.0007838058092752959
+        },
+        {
+          "id": "allergens",
+          "score": 0.0001658093798573482
+        },
+        {
+          "id": "frozen",
+          "score": 0.00012508034055994934
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "frozen",
+          "score": 0.000016469581435549302
+        },
+        {
+          "id": "audit",
+          "score": 0.00001633756740257075
+        },
+        {
+          "id": "allergens",
+          "score": 0.00001625017743207896
+        },
+        {
+          "id": "minimum",
+          "score": 0.000016244026237929915
+        },
+        {
+          "id": "discount",
+          "score": 0.0000161231045375821
+        }
+      ],
+      "candidates": [
+        {
+          "id": "minimum",
+          "cosine": 0.7327433394789998
+        },
+        {
+          "id": "frozen",
+          "cosine": 0.7124372730389997
+        },
+        {
+          "id": "audit",
+          "cosine": 0.7086735042280002
+        },
+        {
+          "id": "discount",
+          "cosine": 0.702939094868
+        },
+        {
+          "id": "allergens",
+          "cosine": 0.696308211173
+        }
+      ]
+    },
+    {
+      "class": "hard_negative",
+      "split": "calibration",
+      "workspace": "hotel",
+      "query": "Do you accept payment in bitcoin?",
+      "expected": null,
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "delivery",
+          "score": 0.04144103383323652
+        },
+        {
+          "id": "pay",
+          "score": 0.03691004087492131
+        },
+        {
+          "id": "minimum",
+          "score": 0.019228098217307827
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.016717851249078357
+        },
+        {
+          "id": "frozen",
+          "score": 0.0013963989940768105
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "pay",
+          "score": 0.00001673555735699287
+        },
+        {
+          "id": "delivery",
+          "score": 0.00001659563369301541
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.000016490547050278882
+        },
+        {
+          "id": "frozen",
+          "score": 0.000016484980861322326
+        },
+        {
+          "id": "minimum",
+          "score": 0.000016246040226434644
+        }
+      ],
+      "candidates": [
+        {
+          "id": "pay",
+          "cosine": 0.8126271762030006
+        },
+        {
+          "id": "minimum",
+          "cosine": 0.7904638232779997
+        },
+        {
+          "id": "invoice_format",
+          "cosine": 0.7758305692680002
+        },
+        {
+          "id": "frozen",
+          "cosine": 0.7709335452989996
+        },
+        {
+          "id": "delivery",
+          "cosine": 0.7683553378899993
+        }
+      ]
+    },
+    {
+      "class": "hard_negative",
+      "split": "test",
+      "workspace": "hotel",
+      "query": "Can I pay by credit card?",
+      "expected": null,
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "minimum",
+          "score": 0.04197371212345565
+        },
+        {
+          "id": "pay",
+          "score": 0.040143488476222525
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.02454555194973516
+        },
+        {
+          "id": "returns",
+          "score": 0.013578758083011875
+        },
+        {
+          "id": "frozen",
+          "score": 0.005512755007305294
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "pay",
+          "score": 0.00020372628989075018
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.000027793443907130665
+        },
+        {
+          "id": "minimum",
+          "score": 0.000026774464583751696
+        },
+        {
+          "id": "returns",
+          "score": 0.00002018478681834006
+        },
+        {
+          "id": "frozen",
+          "score": 0.00001617938623555398
+        }
+      ],
+      "candidates": [
+        {
+          "id": "pay",
+          "cosine": 0.8463708378740001
+        },
+        {
+          "id": "minimum",
+          "cosine": 0.829462570976
+        },
+        {
+          "id": "returns",
+          "cosine": 0.8011545503810004
+        },
+        {
+          "id": "invoice_format",
+          "cosine": 0.7929885763749999
+        },
+        {
+          "id": "frozen",
+          "cosine": 0.7918814320280004
+        }
+      ]
+    },
+    {
+      "class": "hard_negative",
+      "split": "calibration",
+      "workspace": "hotel",
+      "query": "Яка ставка ПДВ на продукти?",
+      "expected": null,
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "discount",
+          "score": 0.3564327398251066
+        },
+        {
+          "id": "pay",
+          "score": 0.15659993457058355
+        },
+        {
+          "id": "minimum",
+          "score": 0.15575498308643632
+        },
+        {
+          "id": "organic",
+          "score": 0.011106196340354733
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.0019392633376401557
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "discount",
+          "score": 0.0007957837782375943
+        },
+        {
+          "id": "pay",
+          "score": 0.0006665895365241581
+        },
+        {
+          "id": "minimum",
+          "score": 0.0003412023234503801
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.00009077140217271775
+        },
+        {
+          "id": "organic",
+          "score": 0.000016378001918229604
+        }
+      ],
+      "candidates": [
+        {
+          "id": "minimum",
+          "cosine": 0.7850285560430004
+        },
+        {
+          "id": "discount",
+          "cosine": 0.7651722944739999
+        },
+        {
+          "id": "pay",
+          "cosine": 0.7608152583120004
+        },
+        {
+          "id": "organic",
+          "cosine": 0.7565254262570001
+        },
+        {
+          "id": "invoice_format",
+          "cosine": 0.7564565082610002
+        }
+      ]
+    },
+    {
+      "class": "hard_negative",
+      "split": "test",
+      "workspace": "hotel",
+      "query": "Чи потрібен сертифікат халяль?",
+      "expected": null,
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "allergens",
+          "score": 0.1555636345134794
+        },
+        {
+          "id": "organic",
+          "score": 0.02801229151269901
+        },
+        {
+          "id": "minimum",
+          "score": 0.011878822292128914
+        },
+        {
+          "id": "frozen",
+          "score": 0.01040554933855439
+        },
+        {
+          "id": "pallets",
+          "score": 0.010387167193272678
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "organic",
+          "score": 0.0002065419740504132
+        },
+        {
+          "id": "allergens",
+          "score": 0.00016206774949351565
+        },
+        {
+          "id": "minimum",
+          "score": 0.00001613319431175263
+        },
+        {
+          "id": "pallets",
+          "score": 0.000016121367149660887
+        },
+        {
+          "id": "frozen",
+          "score": 0.00001606726377945411
+        }
+      ],
+      "candidates": [
+        {
+          "id": "organic",
+          "cosine": 0.7420378699440001
+        },
+        {
+          "id": "allergens",
+          "cosine": 0.7367809096859997
+        },
+        {
+          "id": "minimum",
+          "cosine": 0.7335248720240002
+        },
+        {
+          "id": "frozen",
+          "cosine": 0.7214162048890003
+        },
+        {
+          "id": "pallets",
+          "cosine": 0.7097927179590002
+        }
+      ]
+    },
+    {
+      "class": "hard_negative",
+      "split": "calibration",
+      "workspace": "hotel",
+      "query": "What is the warranty on kitchen equipment?",
+      "expected": null,
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "minimum",
+          "score": 0.03565245014241871
+        },
+        {
+          "id": "frozen",
+          "score": 0.015825148140807817
+        },
+        {
+          "id": "allergens",
+          "score": 0.012930438095876913
+        },
+        {
+          "id": "audit",
+          "score": 0.008556372597487217
+        },
+        {
+          "id": "damage",
+          "score": 0.005923564682161378
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "damage",
+          "score": 0.00035551570954699255
+        },
+        {
+          "id": "audit",
+          "score": 0.00014316509552844955
+        },
+        {
+          "id": "allergens",
+          "score": 0.000037534653047702744
+        },
+        {
+          "id": "frozen",
+          "score": 0.000017345632248580897
+        },
+        {
+          "id": "minimum",
+          "score": 0.000016920607748367833
+        }
+      ],
+      "candidates": [
+        {
+          "id": "frozen",
+          "cosine": 0.797821389263
+        },
+        {
+          "id": "minimum",
+          "cosine": 0.7902824333259997
+        },
+        {
+          "id": "damage",
+          "cosine": 0.7888004701359997
+        },
+        {
+          "id": "audit",
+          "cosine": 0.7813526696089997
+        },
+        {
+          "id": "allergens",
+          "cosine": 0.776541150072
+        }
+      ]
+    },
+    {
+      "class": "hard_negative",
+      "split": "test",
+      "workspace": "hotel",
+      "query": "מה מספר הטלפון של הנהג?",
+      "expected": null,
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "minimum",
+          "score": 0.007280294752070662
+        },
+        {
+          "id": "frozen",
+          "score": 0.0021226903924483256
+        },
+        {
+          "id": "pay",
+          "score": 0.0017839803457750164
+        },
+        {
+          "id": "contact",
+          "score": 0.00034955903965506275
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.00013075383901066463
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "contact",
+          "score": 0.000017009688851894853
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.000016408330871388182
+        },
+        {
+          "id": "frozen",
+          "score": 0.00001636607332992875
+        },
+        {
+          "id": "pay",
+          "score": 0.00001617825991283071
+        },
+        {
+          "id": "minimum",
+          "score": 0.00001610033348532469
+        }
+      ],
+      "candidates": [
+        {
+          "id": "minimum",
+          "cosine": 0.7329090690039997
+        },
+        {
+          "id": "contact",
+          "cosine": 0.7082865460219993
+        },
+        {
+          "id": "invoice_format",
+          "cosine": 0.7031077728170003
+        },
+        {
+          "id": "frozen",
+          "cosine": 0.6954919957570002
+        },
+        {
+          "id": "pay",
+          "cosine": 0.6918991587940001
+        }
+      ]
+    },
+    {
+      "class": "hard_negative",
+      "split": "calibration",
+      "workspace": "hotel",
+      "query": "How long can frozen fish be stored?",
+      "expected": null,
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "audit",
+          "score": 0.06698638243435387
+        },
+        {
+          "id": "damage",
+          "score": 0.06294305642061705
+        },
+        {
+          "id": "pay",
+          "score": 0.060151409004414375
+        },
+        {
+          "id": "returns",
+          "score": 0.0407150545274394
+        },
+        {
+          "id": "frozen",
+          "score": 0.020138190378783824
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "frozen",
+          "score": 0.001363403311428166
+        },
+        {
+          "id": "returns",
+          "score": 0.001032327905809764
+        },
+        {
+          "id": "damage",
+          "score": 0.0006031471978815967
+        },
+        {
+          "id": "pay",
+          "score": 0.000042451523961466585
+        },
+        {
+          "id": "audit",
+          "score": 0.00002400461595250776
+        }
+      ],
+      "candidates": [
+        {
+          "id": "frozen",
+          "cosine": 0.8446587023859997
+        },
+        {
+          "id": "returns",
+          "cosine": 0.7933177963469996
+        },
+        {
+          "id": "damage",
+          "cosine": 0.77342180711
+        },
+        {
+          "id": "pay",
+          "cosine": 0.7692371573320004
+        },
+        {
+          "id": "audit",
+          "cosine": 0.7675853914509995
+        }
+      ]
+    },
+    {
+      "class": "hard_negative",
+      "split": "test",
+      "workspace": "hotel",
+      "query": "Do drivers need a safety vest on site?",
+      "expected": null,
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "delivery",
+          "score": 0.005633119606938352
+        },
+        {
+          "id": "pallets",
+          "score": 0.0010668935776715538
+        },
+        {
+          "id": "frozen",
+          "score": 0.0007492118565447372
+        },
+        {
+          "id": "damage",
+          "score": 0.00048749987815882643
+        },
+        {
+          "id": "audit",
+          "score": 0.0002322271551881053
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "audit",
+          "score": 0.000016451513335311076
+        },
+        {
+          "id": "delivery",
+          "score": 0.000016272617251018912
+        },
+        {
+          "id": "pallets",
+          "score": 0.00001617812105655443
+        },
+        {
+          "id": "frozen",
+          "score": 0.000016063356968396884
+        },
+        {
+          "id": "damage",
+          "score": 0.000016043515853452045
+        }
+      ],
+      "candidates": [
+        {
+          "id": "frozen",
+          "cosine": 0.8043864865080002
+        },
+        {
+          "id": "delivery",
+          "cosine": 0.7843014175340006
+        },
+        {
+          "id": "damage",
+          "cosine": 0.7773277164820007
+        },
+        {
+          "id": "pallets",
+          "cosine": 0.7760613834169996
+        },
+        {
+          "id": "audit",
+          "cosine": 0.7707995252779996
+        }
+      ]
+    },
+    {
+      "class": "hard_negative",
+      "split": "calibration",
+      "workspace": "hotel",
+      "query": "Is gluten-free bread available?",
+      "expected": null,
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "minimum",
+          "score": 0.017764524617525347
+        },
+        {
+          "id": "allergens",
+          "score": 0.012486077378605022
+        },
+        {
+          "id": "organic",
+          "score": 0.0122931127179659
+        },
+        {
+          "id": "frozen",
+          "score": 0.010469214429246662
+        },
+        {
+          "id": "returns",
+          "score": 0.007230141563621224
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "allergens",
+          "score": 0.00011377815379570978
+        },
+        {
+          "id": "organic",
+          "score": 0.00008833593347601704
+        },
+        {
+          "id": "frozen",
+          "score": 0.00002378635433241453
+        },
+        {
+          "id": "returns",
+          "score": 0.000018708324826749626
+        },
+        {
+          "id": "minimum",
+          "score": 0.000017351174635856337
+        }
+      ],
+      "candidates": [
+        {
+          "id": "frozen",
+          "cosine": 0.8026731362080002
+        },
+        {
+          "id": "allergens",
+          "cosine": 0.7728419938800007
+        },
+        {
+          "id": "minimum",
+          "cosine": 0.7649955904160005
+        },
+        {
+          "id": "organic",
+          "cosine": 0.7636667309230001
+        },
+        {
+          "id": "returns",
+          "cosine": 0.7632765954769999
+        }
+      ]
+    },
+    {
+      "class": "hard_negative",
+      "split": "test",
+      "workspace": "restaurant",
+      "query": "Чи можна оплатити рахунок готівкою?",
+      "expected": null,
+      "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1": [
+        {
+          "id": "delivery",
+          "score": 0.02205597432937189
+        },
+        {
+          "id": "pay",
+          "score": 0.013108464973450187
+        },
+        {
+          "id": "contact",
+          "score": 0.0063643064021316545
+        },
+        {
+          "id": "damage",
+          "score": 0.0056789370590042566
+        },
+        {
+          "id": "wine",
+          "score": 0.0017124057914640039
+        }
+      ],
+      "onnx-community/bge-reranker-v2-m3-ONNX": [
+        {
+          "id": "pay",
+          "score": 0.000023439239658582144
+        },
+        {
+          "id": "delivery",
+          "score": 0.00001968751012854229
+        },
+        {
+          "id": "contact",
+          "score": 0.00001624308129861741
+        },
+        {
+          "id": "wine",
+          "score": 0.00001623183919098456
+        },
+        {
+          "id": "damage",
+          "score": 0.00001621993971401023
+        }
+      ],
+      "candidates": [
+        {
+          "id": "pay",
+          "cosine": 0.7546087495559994
+        },
+        {
+          "id": "damage",
+          "cosine": 0.7280938558800003
+        },
+        {
+          "id": "contact",
+          "cosine": 0.7183045887339999
+        },
+        {
+          "id": "delivery",
+          "cosine": 0.7180257253999995
+        },
+        {
+          "id": "wine",
+          "cosine": 0.7101744470110002
+        }
+      ]
+    }
+  ]
+}

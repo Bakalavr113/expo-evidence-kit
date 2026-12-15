@@ -1,8 +1,8 @@
 # Progress · 15 December 2026
 
-## Semantic acceptance, first pass · 15 December 2026
+## Semantic acceptance and answerability · 15 December 2026
 
-[R15 and R16 first pass](VALIDATION.md#semantic-acceptance--first-pass--15-december-2026). With multilingual-e5-small, vector retrieval found the right source at rank 1 for 22 of 28 answerable questions and within the top three for all 28, including every Ukrainian query. Keyword search found 3. No mode leaked a workspace or cited a stale revision. Vector search never abstained, and no raw cosine threshold separated answerable from unanswerable questions. The next research step is an answerability check, such as a reranker or a calibrated margin, before R17 ships semantic answers.
+The [semantic fixture](VALIDATION.md#semantic-acceptance--15-december-2026) now has 73 queries, including hard negatives and a calibration/test split. Vector retrieval with multilingual-e5-small found the right source first for 37 of 48 answerable questions; keyword search found 4. No mode leaked a workspace or cited a stale revision. Raw cosine could not detect unanswerable questions. The [answerability study](VALIDATION.md#answerability-gate--15-december-2026) found that a bge-reranker-v2-m3 margin gate answered 21 of 24 held-out questions correctly with zero false support or wrong citations. See decision 021. Next: measure reranker cost on phones, then design R12 and R17 with this gate.
 
 ## sqlite-vec comparison · 15 December 2026
 

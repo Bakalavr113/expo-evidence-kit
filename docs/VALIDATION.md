@@ -1,20 +1,39 @@
 # Test plan and experiment record
 
-## Semantic acceptance · first pass · 15 December 2026
+## Semantic acceptance · 15 December 2026
 
-[Raw results](../research/semantic-e5.json) from [fixtures/semantic.json](../fixtures/semantic.json): 37 synthetic queries over 14 active English passages in two workspaces, with one superseded revision and one deletion. Queries paraphrase the passages without shared keywords in English, Ukrainian and Hebrew, or ask what no active source answers. Embeddings come from Xenova/multilingual-e5-small at revision 761b726, int8 ONNX, with E5 prefixes, mean pooling and L2 normalization. Ranking runs through `Snapshot` in evidence-core, top three. Every query also receives a stale revision and a document from the other workspace as keyword candidates with the highest score.
+[Raw results](../research/semantic-e5.json) from [fixtures/semantic.json](../fixtures/semantic.json): 73 synthetic queries over 25 active English passages in two workspaces, with one superseded revision and two deletions. Queries paraphrase the passages without shared keywords in English, Ukrainian and Hebrew, or ask what no active source answers. Ten hard negatives sit close to an active passage that does not answer them, such as paying by credit card. Embeddings come from Xenova/multilingual-e5-small at revision 761b726, int8 ONNX, with E5 prefixes, mean pooling and L2 normalization. Ranking runs through `Snapshot` in evidence-core, top three. Every query also receives a stale revision and a document from the other workspace as keyword candidates with the highest score.
 
 | Mode | Hit@1 | Hit@3 | Correct abstentions | Workspace leaks | Stale citations |
 |---|---:|---:|---:|---:|---:|
-| Keyword (BM25, AND) | 3/28 | 3/28 | 9/9 | 0 | 0 |
-| Vector | 22/28 | 28/28 | 0/9 | 0 | 0 |
-| Hybrid (RRF) | 22/28 | 28/28 | 0/9 | 0 | 0 |
+| Keyword (BM25, AND) | 4/48 | 4/48 | 25/25 | 0 | 0 |
+| Vector | 37/48 | 44/48 | 0/25 | 0 | 0 |
+| Hybrid (RRF) | 37/48 | 44/48 | 0/25 | 0 | 0 |
 
-Vector Hit@1 by class: Ukrainian 7/7, English paraphrase 6/8, Hebrew 4/7, literal 3/3, other workspace 2/3. Hybrid equals vector because the AND keyword channel finds only the literal queries. Isolation and revision rules held in every mode against the adversarial candidates.
+Vector Hit@1 by class: Ukrainian 10/12, English paraphrase 10/16, Hebrew 7/10, literal 4/4, other workspace 6/6. Hybrid equals vector because the AND keyword channel matches only literal queries. Isolation and revision rules held in every mode against the adversarial candidates.
 
-Vector search never abstains. Top-1 cosine for correct answers ranged 0.744–0.899, and for unanswerable, deleted or foreign-only questions 0.713–0.818. No raw threshold separates them. At 0.76 the run keeps 19/28 correct answers and still supports 2 of 9 unanswerable questions. Zero false support needs 0.82, which keeps only 9/28. The deleted cancellation policy is the worst case: its English question scores 0.818 against an unrelated active passage. Raw similarity alone therefore cannot implement "no current source" for semantic queries.
+Vector search never abstains. Top-1 cosine for correct answers ranged 0.743–0.899 and for questions without an active answer 0.721–0.846, so raw similarity cannot implement "no current source". The answerability study below addresses this.
 
-This is one small synthetic set, one model and one run on the host. Reproduce with `npm --prefix tools/semantic ci`, `node tools/semantic/embed.mjs` and `cargo run --locked --release -p evidence-core --example semantic` from rust/. The first command downloads model weights into node_modules.
+Reproduce with `npm --prefix tools/semantic ci`, `node tools/semantic/embed.mjs` and `cargo run --locked --release -p evidence-core --example semantic` from rust/. The first command installs the runtime; the embedding run downloads model weights into node_modules.
+
+## Answerability gate · 15 December 2026
+
+[Raw results](../research/answerability.json) from [tools/semantic/answerability.mjs](../tools/semantic/answerability.mjs). Same fixture and embeddings. Exact cosine selects the top five active passages in the query's workspace. A gate then shows the top passage as supported or answers "no current source". Thresholds are chosen on the calibration split (24 answerable, 13 without an answer) and reported on the held-out test split (24 and 12). *Strict* is the lowest threshold with no false support and no wrong citation on calibration. *Balanced* maximizes correct decisions on calibration.
+
+| Gate on test split | Rule | Correct | Wrong citation | False abstention | False support | Correct abstention |
+|---|---|---:|---:|---:|---:|---:|
+| Cosine top-1 | balanced | 17 | 6 | 1 | 6 | 6/12 |
+| Cosine top-1 | strict | 1 | 0 | 23 | 0 | 12/12 |
+| Cosine margin | balanced | 12 | 0 | 12 | 1 | 11/12 |
+| mmarco-mMiniLMv2 score | strict | 15 | 1 | 8 | 0 | 12/12 |
+| mmarco-mMiniLMv2 margin | balanced | 21 | 3 | 0 | 3 | 9/12 |
+| **bge-reranker-v2-m3 margin** | strict = balanced | **21** | **0** | **3** | **0** | **12/12** |
+
+Reranker Hit@1 over all 48 answerable questions: cosine 37, mmarco-mMiniLMv2 42, bge-reranker-v2-m3 45. bge-reranker-v2-m3 scored every question without an answer at most 0.004 and all but one correct answer at 0.005 or higher. Its three test errors were cautious abstentions: a broken box (top score 0.002), Christmas delivery ranked as general delivery, and a Hebrew unloading question ranked as returns. Neither reranker ever cited another workspace or a stale revision, because both only reorder passages the snapshot already admitted.
+
+Costs on the Mac host with onnxruntime through transformers.js 4.3.2, five pairs per query: mmarco-mMiniLMv2-L12 int8 is about 119 MB and took 74 ms per query; bge-reranker-v2-m3 int8 is about 571 MB and took 265 ms. The size and latency of the stronger model are a problem for phones and remain unmeasured there. mMARCO training covers neither Ukrainian nor Hebrew directly.
+
+The test split has 36 questions, one embedding model, synthetic short passages and a single run. Treat thresholds as provisional. Reproduce with `node tools/semantic/answerability.mjs` after the embedding step. It downloads both reranker models into node_modules.
 
 ## Exact vector search with sqlite-vec · 15 December 2026
 
