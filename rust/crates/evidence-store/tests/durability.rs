@@ -42,13 +42,14 @@ fn killed_writer_never_leaves_a_partial_revision() {
         std::mem::forget(root);
         return;
     }
+    let mut recovered = false;
     for round in 0..20u64 {
         let root = Root::new("durability");
         let mut child = Command::new(std::env::current_exe().unwrap())
             .args([
                 "--exact",
                 "killed_writer_never_leaves_a_partial_revision",
-                "--ignored",
+                "--include-ignored",
                 "--nocapture",
             ])
             .env(CHILD, &root.0)
@@ -67,10 +68,12 @@ fn killed_writer_never_leaves_a_partial_revision() {
             .unwrap()
         {
             Answer::Supported { citations, .. } => {
+                recovered = true;
                 assert_eq!(citations[0].quote, text(citations[0].revision));
             }
             Answer::InsufficientEvidence { .. } => {} // killed before the first commit
             other => panic!("{other:?}"),
         }
     }
+    assert!(recovered, "no round recovered a committed revision");
 }
