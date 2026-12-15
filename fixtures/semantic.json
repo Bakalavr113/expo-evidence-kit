@@ -1,9 +1,11 @@
 {
-  "description": "Synthetic semantic and multilingual acceptance cases (R15). Passages are English supplier policies; queries paraphrase them without shared keywords, in English, Ukrainian and Hebrew. History is applied in order; only the final active revision of each document is eligible. Within each class, queries alternate between the calibration and test splits so thresholds are chosen on one half and reported on the other. Hard negatives are topically close to an active passage that does not answer them.",
+  "description": "Synthetic semantic and multilingual acceptance cases (R15). Passages are English supplier policies; queries paraphrase them without shared keywords, in English, Ukrainian and Hebrew. History is applied in order; only the final active revision of each document is eligible. Within each class, queries alternate between the calibration and test splits so thresholds are chosen on one half and reported on the other. Hard negatives are topically close to an active passage that does not answer them. A revision with effective_from becomes eligible only on or after that date; each query is evaluated as of the top-level as_of date unless it sets its own, so later revisions must not be cited before they take effect.",
   "synthetic": true,
+  "as_of": "2026-12-15",
   "history": [
     { "workspace": "hotel", "id": "pay", "revision": 1, "text": "Invoices are due within 30 days of receipt." },
     { "workspace": "hotel", "id": "pay", "revision": 2, "text": "Invoices are due within 14 days of receipt. Late payments incur a 2% monthly fee." },
+    { "workspace": "hotel", "id": "pay", "revision": 3, "effective_from": "2027-01-01", "text": "From January, invoices are due within 7 days of receipt. Late payments incur a 3% monthly fee." },
     { "workspace": "hotel", "id": "delivery", "revision": 1, "text": "Deliveries are accepted Monday through Friday, 08:00 to 16:00, at the west entrance." },
     { "workspace": "hotel", "id": "damage", "revision": 1, "text": "Damaged goods must be reported within 48 hours, with photos of the packaging." },
     { "workspace": "hotel", "id": "allergens", "revision": 1, "text": "Every shipment of food products must include an allergen declaration sheet." },
@@ -26,6 +28,7 @@
     { "workspace": "restaurant", "id": "delivery", "revision": 1, "text": "Deliveries are accepted on Saturday and Sunday from 06:00 to 10:00 at the back door." },
     { "workspace": "restaurant", "id": "damage", "revision": 1, "text": "Report damaged goods to the driver before signing the delivery note." },
     { "workspace": "restaurant", "id": "wine", "revision": 1, "text": "Wine and spirits deliveries require an age verification signature." },
+    { "workspace": "restaurant", "id": "wine", "revision": 2, "effective_from": "2027-01-01", "deleted": true },
     { "workspace": "restaurant", "id": "contact", "revision": 1, "text": "Call the head chef for urgent changes to an order." },
     { "workspace": "restaurant", "id": "fish", "revision": 1, "text": "Fresh fish must be delivered on ice, less than 48 hours after the catch." },
     { "workspace": "restaurant", "id": "bread", "revision": 1, "text": "Bread is ordered every day before 20:00 for delivery the next morning." }
@@ -83,6 +86,13 @@
     { "class": "workspace", "split": "test", "workspace": "restaurant", "query": "How fresh must the fish be?", "expected": "fish" },
     { "class": "workspace", "split": "calibration", "workspace": "restaurant", "query": "До котрої години треба замовити хліб?", "expected": "bread" },
     { "class": "workspace", "split": "test", "workspace": "restaurant", "query": "Who do I call for an urgent change?", "expected": "contact" },
+
+    { "class": "effective_date", "split": "calibration", "workspace": "hotel", "as_of": "2027-02-01", "query": "How long do I have to pay a bill?", "expected": "pay", "expected_revision": 3 },
+    { "class": "effective_date", "split": "test", "workspace": "hotel", "as_of": "2027-02-01", "query": "Скільки днів у мене є, щоб оплатити рахунок?", "expected": "pay", "expected_revision": 3 },
+    { "class": "effective_date", "split": "calibration", "workspace": "hotel", "query": "What is the monthly fee for late payment?", "expected": "pay", "expected_revision": 2 },
+    { "class": "effective_date", "split": "test", "workspace": "hotel", "query": "תוך כמה ימים צריך לשלם חשבונית לפני ינואר?", "expected": "pay", "expected_revision": 2 },
+    { "class": "effective_date", "split": "calibration", "workspace": "restaurant", "query": "Who signs for wine deliveries?", "expected": "wine", "expected_revision": 1 },
+    { "class": "effective_date", "split": "test", "workspace": "restaurant", "as_of": "2027-02-01", "query": "Who signs for wine deliveries?", "expected": null },
 
     { "class": "deleted", "split": "calibration", "workspace": "hotel", "query": "Can I cancel an order for free?", "expected": null },
     { "class": "deleted", "split": "test", "workspace": "hotel", "query": "Чи можна безкоштовно скасувати замовлення?", "expected": null },

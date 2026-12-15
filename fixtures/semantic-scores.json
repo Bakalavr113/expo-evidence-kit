@@ -1,0 +1,4772 @@
+{
+ "description": "Recorded inputs for replaying the answerability gate without models (decision 021). Candidates are the top five eligible passages by exact cosine for each query in fixtures/semantic.json, in that order. scores[model][i] is the sigmoid reranker score of (query, candidate i). expected[model] is the gate decision. Regenerate with node tools/semantic/answerability.mjs.",
+ "embedding": {
+  "id": "Xenova/multilingual-e5-small",
+  "revision": "761b726dd34fb83930e26aab4e9ac3899aa1fa78",
+  "dtype": "q8"
+ },
+ "gates": [
+  {
+   "model": "Horizon-Labs/multilingual-reranker-small",
+   "kind": "score",
+   "threshold": 0.5316220755930532,
+   "revision": "71cee4be46041e0d204350b57189e5903fe735e1"
+  },
+  {
+   "model": "onnx-community/bge-reranker-v2-m3-ONNX",
+   "kind": "margin",
+   "threshold": 0.005296670694259144,
+   "revision": "6f5ff65298512715a1e669753bc754d2bc8f367b"
+  }
+ ],
+ "cases": [
+  {
+   "index": 0,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": "pay",
+   "candidates": [
+    {
+     "id": "pay",
+     "revision": 2,
+     "cosine": 0.883926
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.844633
+    },
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.828148
+    },
+    {
+     "id": "returns",
+     "revision": 1,
+     "cosine": 0.819229
+    },
+    {
+     "id": "damage",
+     "revision": 1,
+     "cosine": 0.816027
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.2454,
+     0.004159,
+     0.000937,
+     0.022684,
+     0.00922
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.149799,
+     0.000024,
+     0.000016,
+     0.000032,
+     0.000326
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "pay",
+     "revision": 2
+    }
+   }
+  },
+  {
+   "index": 1,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "test",
+   "expected_answer": "pay",
+   "candidates": [
+    {
+     "id": "pay",
+     "revision": 2,
+     "cosine": 0.84884
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.821045
+    },
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.797772
+    },
+    {
+     "id": "audit",
+     "revision": 1,
+     "cosine": 0.781512
+    },
+    {
+     "id": "damage",
+     "revision": 1,
+     "cosine": 0.780733
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.644787,
+     0.001954,
+     0.002017,
+     0.001761,
+     0.002157
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.655693,
+     0.000471,
+     0.000016,
+     0.000115,
+     0.00005
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "supported",
+     "id": "pay",
+     "revision": 2
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "pay",
+     "revision": 2
+    }
+   }
+  },
+  {
+   "index": 2,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": "delivery",
+   "candidates": [
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.813327
+    },
+    {
+     "id": "returns",
+     "revision": 1,
+     "cosine": 0.808219
+    },
+    {
+     "id": "damage",
+     "revision": 1,
+     "cosine": 0.792667
+    },
+    {
+     "id": "audit",
+     "revision": 1,
+     "cosine": 0.784355
+    },
+    {
+     "id": "delivery",
+     "revision": 1,
+     "cosine": 0.784233
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.013726,
+     0.092248,
+     0.063652,
+     0.00417,
+     0.048933
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.000893,
+     0.001374,
+     0.002432,
+     0.00002,
+     0.035524
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "delivery",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 3,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "test",
+   "expected_answer": "damage",
+   "candidates": [
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.825972
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.804735
+    },
+    {
+     "id": "damage",
+     "revision": 1,
+     "cosine": 0.799552
+    },
+    {
+     "id": "pay",
+     "revision": 2,
+     "cosine": 0.790503
+    },
+    {
+     "id": "delivery",
+     "revision": 1,
+     "cosine": 0.786127
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.011885,
+     0.001933,
+     0.065566,
+     0.004133,
+     0.005652
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.000078,
+     0.000016,
+     0.001937,
+     0.000016,
+     0.000017
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "insufficient_evidence"
+    }
+   }
+  },
+  {
+   "index": 4,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": "frozen",
+   "candidates": [
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.896783
+    },
+    {
+     "id": "allergens",
+     "revision": 1,
+     "cosine": 0.813387
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.809132
+    },
+    {
+     "id": "pallets",
+     "revision": 1,
+     "cosine": 0.796141
+    },
+    {
+     "id": "returns",
+     "revision": 1,
+     "cosine": 0.786589
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.993498,
+     0.007869,
+     0.000841,
+     0.027663,
+     0.003093
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.992247,
+     0.000022,
+     0.000037,
+     0.003032,
+     0.000117
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "supported",
+     "id": "frozen",
+     "revision": 1
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "frozen",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 5,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "test",
+   "expected_answer": "contact",
+   "candidates": [
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.823133
+    },
+    {
+     "id": "contact",
+     "revision": 1,
+     "cosine": 0.804741
+    },
+    {
+     "id": "invoice_format",
+     "revision": 1,
+     "cosine": 0.804738
+    },
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.793532
+    },
+    {
+     "id": "allergens",
+     "revision": 1,
+     "cosine": 0.781927
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.010568,
+     0.940143,
+     0.020953,
+     0.005962,
+     0.015408
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.000019,
+     0.187118,
+     0.000026,
+     0.000016,
+     0.000021
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "supported",
+     "id": "contact",
+     "revision": 1
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "contact",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 6,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": "discount",
+   "candidates": [
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.83916
+    },
+    {
+     "id": "discount",
+     "revision": 1,
+     "cosine": 0.80818
+    },
+    {
+     "id": "contact",
+     "revision": 1,
+     "cosine": 0.800029
+    },
+    {
+     "id": "price_change",
+     "revision": 1,
+     "cosine": 0.79707
+    },
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.794996
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.556654,
+     0.63229,
+     0.02282,
+     0.091983,
+     0.003487
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.003476,
+     0.192405,
+     0.000034,
+     0.000191,
+     0.000016
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "supported",
+     "id": "discount",
+     "revision": 1
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "discount",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 7,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "test",
+   "expected_answer": "allergens",
+   "candidates": [
+    {
+     "id": "allergens",
+     "revision": 1,
+     "cosine": 0.874268
+    },
+    {
+     "id": "organic",
+     "revision": 1,
+     "cosine": 0.824815
+    },
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.822146
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.810213
+    },
+    {
+     "id": "damage",
+     "revision": 1,
+     "cosine": 0.803839
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.972139,
+     0.000958,
+     0.003473,
+     0.000891,
+     0.000971
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.607708,
+     0.000093,
+     0.000107,
+     0.000023,
+     0.000061
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "supported",
+     "id": "allergens",
+     "revision": 1
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "allergens",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 8,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": "minimum",
+   "candidates": [
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.876885
+    },
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.833594
+    },
+    {
+     "id": "pay",
+     "revision": 2,
+     "cosine": 0.808206
+    },
+    {
+     "id": "contact",
+     "revision": 1,
+     "cosine": 0.799605
+    },
+    {
+     "id": "pallets",
+     "revision": 1,
+     "cosine": 0.796128
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.503289,
+     0.015162,
+     0.026679,
+     0.105439,
+     0.021559
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.022719,
+     0.000017,
+     0.000017,
+     0.000024,
+     0.000164
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "minimum",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 9,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "test",
+   "expected_answer": "invoice_format",
+   "candidates": [
+    {
+     "id": "invoice_format",
+     "revision": 1,
+     "cosine": 0.794991
+    },
+    {
+     "id": "allergens",
+     "revision": 1,
+     "cosine": 0.791387
+    },
+    {
+     "id": "damage",
+     "revision": 1,
+     "cosine": 0.789103
+    },
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.783324
+    },
+    {
+     "id": "pay",
+     "revision": 2,
+     "cosine": 0.781825
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.318272,
+     0.058549,
+     0.010114,
+     0.007312,
+     0.007213
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.090028,
+     0.002544,
+     0.000328,
+     0.000019,
+     0.000602
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "invoice_format",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 10,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": "pallets",
+   "candidates": [
+    {
+     "id": "pallets",
+     "revision": 1,
+     "cosine": 0.82897
+    },
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.80649
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.793655
+    },
+    {
+     "id": "allergens",
+     "revision": 1,
+     "cosine": 0.788967
+    },
+    {
+     "id": "damage",
+     "revision": 1,
+     "cosine": 0.783188
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.863861,
+     0.001028,
+     0.000358,
+     0.000318,
+     0.000508
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.771381,
+     0.000017,
+     0.000017,
+     0.000016,
+     0.000018
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "supported",
+     "id": "pallets",
+     "revision": 1
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "pallets",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 11,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "test",
+   "expected_answer": "organic",
+   "candidates": [
+    {
+     "id": "organic",
+     "revision": 1,
+     "cosine": 0.855454
+    },
+    {
+     "id": "allergens",
+     "revision": 1,
+     "cosine": 0.811336
+    },
+    {
+     "id": "audit",
+     "revision": 1,
+     "cosine": 0.807716
+    },
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.804452
+    },
+    {
+     "id": "damage",
+     "revision": 1,
+     "cosine": 0.787034
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.832544,
+     0.00239,
+     0.00707,
+     0.001096,
+     0.002048
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.015914,
+     0.000017,
+     0.000016,
+     0.000016,
+     0.000016
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "supported",
+     "id": "organic",
+     "revision": 1
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "organic",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 12,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": "price_change",
+   "candidates": [
+    {
+     "id": "price_change",
+     "revision": 1,
+     "cosine": 0.841337
+    },
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.808154
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.806269
+    },
+    {
+     "id": "contact",
+     "revision": 1,
+     "cosine": 0.797783
+    },
+    {
+     "id": "pallets",
+     "revision": 1,
+     "cosine": 0.792693
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.949801,
+     0.002037,
+     0.000575,
+     0.001949,
+     0.001115
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.780984,
+     0.000017,
+     0.000016,
+     0.000017,
+     0.000017
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "supported",
+     "id": "price_change",
+     "revision": 1
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "price_change",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 13,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "test",
+   "expected_answer": "returns",
+   "candidates": [
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.833665
+    },
+    {
+     "id": "returns",
+     "revision": 1,
+     "cosine": 0.82668
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.805955
+    },
+    {
+     "id": "pallets",
+     "revision": 1,
+     "cosine": 0.797143
+    },
+    {
+     "id": "organic",
+     "revision": 1,
+     "cosine": 0.789641
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.022873,
+     0.769267,
+     0.007747,
+     0.005442,
+     0.004068
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.000147,
+     0.221766,
+     0.000043,
+     0.000136,
+     0.000017
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "supported",
+     "id": "returns",
+     "revision": 1
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "returns",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 14,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": "audit",
+   "candidates": [
+    {
+     "id": "audit",
+     "revision": 1,
+     "cosine": 0.846943
+    },
+    {
+     "id": "damage",
+     "revision": 1,
+     "cosine": 0.796954
+    },
+    {
+     "id": "invoice_format",
+     "revision": 1,
+     "cosine": 0.792327
+    },
+    {
+     "id": "pallets",
+     "revision": 1,
+     "cosine": 0.789207
+    },
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.785365
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.447184,
+     0.015638,
+     0.004425,
+     0.005342,
+     0.003718
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.110201,
+     0.000017,
+     0.000017,
+     0.000016,
+     0.000016
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "audit",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 15,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "test",
+   "expected_answer": "holiday",
+   "candidates": [
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.822213
+    },
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.81981
+    },
+    {
+     "id": "delivery",
+     "revision": 1,
+     "cosine": 0.813105
+    },
+    {
+     "id": "pay",
+     "revision": 2,
+     "cosine": 0.805462
+    },
+    {
+     "id": "returns",
+     "revision": 1,
+     "cosine": 0.791441
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.020069,
+     0.016257,
+     0.392527,
+     0.011504,
+     0.010544
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.000158,
+     0.00091,
+     0.003299,
+     0.000023,
+     0.000049
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "insufficient_evidence"
+    }
+   }
+  },
+  {
+   "index": 16,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": "pay",
+   "candidates": [
+    {
+     "id": "pay",
+     "revision": 2,
+     "cosine": 0.804848
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.77538
+    },
+    {
+     "id": "returns",
+     "revision": 1,
+     "cosine": 0.750475
+    },
+    {
+     "id": "audit",
+     "revision": 1,
+     "cosine": 0.74895
+    },
+    {
+     "id": "price_change",
+     "revision": 1,
+     "cosine": 0.732154
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.531622,
+     0.076208,
+     0.349149,
+     0.068271,
+     0.213889
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.350426,
+     0.000017,
+     0.00196,
+     0.00002,
+     0.000371
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "supported",
+     "id": "pay",
+     "revision": 2
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "pay",
+     "revision": 2
+    }
+   }
+  },
+  {
+   "index": 17,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "test",
+   "expected_answer": "delivery",
+   "candidates": [
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.773059
+    },
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.771504
+    },
+    {
+     "id": "delivery",
+     "revision": 1,
+     "cosine": 0.770084
+    },
+    {
+     "id": "pay",
+     "revision": 2,
+     "cosine": 0.76604
+    },
+    {
+     "id": "pallets",
+     "revision": 1,
+     "cosine": 0.747618
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.094274,
+     0.247371,
+     0.728612,
+     0.107636,
+     0.131282
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.00034,
+     0.014626,
+     0.140165,
+     0.002065,
+     0.003244
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "supported",
+     "id": "delivery",
+     "revision": 1
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "delivery",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 18,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": "damage",
+   "candidates": [
+    {
+     "id": "damage",
+     "revision": 1,
+     "cosine": 0.746915
+    },
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.743327
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.729045
+    },
+    {
+     "id": "audit",
+     "revision": 1,
+     "cosine": 0.728256
+    },
+    {
+     "id": "organic",
+     "revision": 1,
+     "cosine": 0.728207
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.521511,
+     0.012392,
+     0.005038,
+     0.016256,
+     0.011441
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.014043,
+     0.000019,
+     0.000016,
+     0.000016,
+     0.000016
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "damage",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 19,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "test",
+   "expected_answer": "frozen",
+   "candidates": [
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.801763
+    },
+    {
+     "id": "allergens",
+     "revision": 1,
+     "cosine": 0.741047
+    },
+    {
+     "id": "organic",
+     "revision": 1,
+     "cosine": 0.731749
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.710533
+    },
+    {
+     "id": "damage",
+     "revision": 1,
+     "cosine": 0.710381
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.917696,
+     0.021186,
+     0.018167,
+     0.000962,
+     0.124649
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.922778,
+     0.000017,
+     0.000017,
+     0.000016,
+     0.000021
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "supported",
+     "id": "frozen",
+     "revision": 1
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "frozen",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 20,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": "contact",
+   "candidates": [
+    {
+     "id": "contact",
+     "revision": 1,
+     "cosine": 0.768568
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.733992
+    },
+    {
+     "id": "audit",
+     "revision": 1,
+     "cosine": 0.728319
+    },
+    {
+     "id": "organic",
+     "revision": 1,
+     "cosine": 0.726952
+    },
+    {
+     "id": "invoice_format",
+     "revision": 1,
+     "cosine": 0.720613
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.985391,
+     0.079652,
+     0.126682,
+     0.026235,
+     0.210436
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.307728,
+     0.000017,
+     0.000017,
+     0.000017,
+     0.000017
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "supported",
+     "id": "contact",
+     "revision": 1
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "contact",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 21,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "test",
+   "expected_answer": "discount",
+   "candidates": [
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.777586
+    },
+    {
+     "id": "discount",
+     "revision": 1,
+     "cosine": 0.764654
+    },
+    {
+     "id": "pay",
+     "revision": 2,
+     "cosine": 0.737906
+    },
+    {
+     "id": "contact",
+     "revision": 1,
+     "cosine": 0.736543
+    },
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.7278
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.71021,
+     0.921193,
+     0.146034,
+     0.092921,
+     0.023003
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.0004,
+     0.182749,
+     0.000035,
+     0.000019,
+     0.000017
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "supported",
+     "id": "discount",
+     "revision": 1
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "discount",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 22,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": "allergens",
+   "candidates": [
+    {
+     "id": "allergens",
+     "revision": 1,
+     "cosine": 0.784031
+    },
+    {
+     "id": "organic",
+     "revision": 1,
+     "cosine": 0.752622
+    },
+    {
+     "id": "damage",
+     "revision": 1,
+     "cosine": 0.735826
+    },
+    {
+     "id": "audit",
+     "revision": 1,
+     "cosine": 0.732553
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.72641
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.76814,
+     0.043627,
+     0.031057,
+     0.005321,
+     0.003558
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.005326,
+     0.000016,
+     0.000016,
+     0.000029,
+     0.000016
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "supported",
+     "id": "allergens",
+     "revision": 1
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "allergens",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 23,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "test",
+   "expected_answer": "minimum",
+   "candidates": [
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.819096
+    },
+    {
+     "id": "pay",
+     "revision": 2,
+     "cosine": 0.757237
+    },
+    {
+     "id": "discount",
+     "revision": 1,
+     "cosine": 0.752717
+    },
+    {
+     "id": "contact",
+     "revision": 1,
+     "cosine": 0.739721
+    },
+    {
+     "id": "price_change",
+     "revision": 1,
+     "cosine": 0.7323
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.968144,
+     0.043383,
+     0.565098,
+     0.065681,
+     0.04889
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.97303,
+     0.000049,
+     0.008681,
+     0.000017,
+     0.000038
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "supported",
+     "id": "minimum",
+     "revision": 1
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "minimum",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 24,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": "invoice_format",
+   "candidates": [
+    {
+     "id": "pay",
+     "revision": 2,
+     "cosine": 0.752414
+    },
+    {
+     "id": "organic",
+     "revision": 1,
+     "cosine": 0.751896
+    },
+    {
+     "id": "invoice_format",
+     "revision": 1,
+     "cosine": 0.751419
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.746924
+    },
+    {
+     "id": "damage",
+     "revision": 1,
+     "cosine": 0.734965
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.022201,
+     0.08029,
+     0.428293,
+     0.022785,
+     0.034431
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.000099,
+     0.000159,
+     0.186984,
+     0.000075,
+     0.000025
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "invoice_format",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 25,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "test",
+   "expected_answer": "pallets",
+   "candidates": [
+    {
+     "id": "pallets",
+     "revision": 1,
+     "cosine": 0.776195
+    },
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.733222
+    },
+    {
+     "id": "discount",
+     "revision": 1,
+     "cosine": 0.719486
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.718647
+    },
+    {
+     "id": "organic",
+     "revision": 1,
+     "cosine": 0.713304
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.951608,
+     0.278032,
+     0.044157,
+     0.031987,
+     0.010906
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.790187,
+     0.000022,
+     0.000016,
+     0.000017,
+     0.000016
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "supported",
+     "id": "pallets",
+     "revision": 1
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "pallets",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 26,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": "price_change",
+   "candidates": [
+    {
+     "id": "price_change",
+     "revision": 1,
+     "cosine": 0.821942
+    },
+    {
+     "id": "audit",
+     "revision": 1,
+     "cosine": 0.777672
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.775126
+    },
+    {
+     "id": "pay",
+     "revision": 2,
+     "cosine": 0.773652
+    },
+    {
+     "id": "damage",
+     "revision": 1,
+     "cosine": 0.757817
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.984234,
+     0.040557,
+     0.015468,
+     0.079374,
+     0.318626
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.990986,
+     0.005149,
+     0.000016,
+     0.001971,
+     0.001083
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "supported",
+     "id": "price_change",
+     "revision": 1
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "price_change",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 27,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "test",
+   "expected_answer": "returns",
+   "candidates": [
+    {
+     "id": "returns",
+     "revision": 1,
+     "cosine": 0.770551
+    },
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.759397
+    },
+    {
+     "id": "damage",
+     "revision": 1,
+     "cosine": 0.754276
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.74439
+    },
+    {
+     "id": "organic",
+     "revision": 1,
+     "cosine": 0.739201
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.954992,
+     0.071413,
+     0.294995,
+     0.004661,
+     0.060153
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.939364,
+     0.00004,
+     0.001043,
+     0.000017,
+     0.000018
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "supported",
+     "id": "returns",
+     "revision": 1
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "returns",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 28,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": "pay",
+   "candidates": [
+    {
+     "id": "pay",
+     "revision": 2,
+     "cosine": 0.816038
+    },
+    {
+     "id": "returns",
+     "revision": 1,
+     "cosine": 0.746462
+    },
+    {
+     "id": "audit",
+     "revision": 1,
+     "cosine": 0.742525
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.741958
+    },
+    {
+     "id": "damage",
+     "revision": 1,
+     "cosine": 0.7324
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.611352,
+     0.21827,
+     0.023843,
+     0.031973,
+     0.090182
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.458401,
+     0.002133,
+     0.000045,
+     0.000016,
+     0.000238
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "supported",
+     "id": "pay",
+     "revision": 2
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "pay",
+     "revision": 2
+    }
+   }
+  },
+  {
+   "index": 29,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "test",
+   "expected_answer": "delivery",
+   "candidates": [
+    {
+     "id": "pay",
+     "revision": 2,
+     "cosine": 0.73809
+    },
+    {
+     "id": "returns",
+     "revision": 1,
+     "cosine": 0.733464
+    },
+    {
+     "id": "damage",
+     "revision": 1,
+     "cosine": 0.732842
+    },
+    {
+     "id": "audit",
+     "revision": 1,
+     "cosine": 0.729268
+    },
+    {
+     "id": "delivery",
+     "revision": 1,
+     "cosine": 0.728074
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.040709,
+     0.101113,
+     0.113663,
+     0.05145,
+     0.149017
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.00042,
+     0.012225,
+     0.008149,
+     0.000512,
+     0.002322
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "insufficient_evidence"
+    }
+   }
+  },
+  {
+   "index": 30,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": "damage",
+   "candidates": [
+    {
+     "id": "damage",
+     "revision": 1,
+     "cosine": 0.749991
+    },
+    {
+     "id": "audit",
+     "revision": 1,
+     "cosine": 0.748923
+    },
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.74761
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.744025
+    },
+    {
+     "id": "pay",
+     "revision": 2,
+     "cosine": 0.74273
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.307591,
+     0.04304,
+     0.022186,
+     0.021762,
+     0.060514
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.023581,
+     0.000026,
+     0.000135,
+     0.000018,
+     0.000022
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "damage",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 31,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "test",
+   "expected_answer": "frozen",
+   "candidates": [
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.798377
+    },
+    {
+     "id": "pallets",
+     "revision": 1,
+     "cosine": 0.736863
+    },
+    {
+     "id": "allergens",
+     "revision": 1,
+     "cosine": 0.736059
+    },
+    {
+     "id": "damage",
+     "revision": 1,
+     "cosine": 0.721828
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.717112
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.870168,
+     0.442986,
+     0.403108,
+     0.214949,
+     0.021048
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.988365,
+     0.000256,
+     0.000018,
+     0.000021,
+     0.000016
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "supported",
+     "id": "frozen",
+     "revision": 1
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "frozen",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 32,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": "contact",
+   "candidates": [
+    {
+     "id": "contact",
+     "revision": 1,
+     "cosine": 0.750427
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.718747
+    },
+    {
+     "id": "pay",
+     "revision": 2,
+     "cosine": 0.706038
+    },
+    {
+     "id": "invoice_format",
+     "revision": 1,
+     "cosine": 0.694675
+    },
+    {
+     "id": "allergens",
+     "revision": 1,
+     "cosine": 0.694087
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.906032,
+     0.055761,
+     0.038874,
+     0.13323,
+     0.094816
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.402357,
+     0.000016,
+     0.000017,
+     0.000023,
+     0.000017
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "supported",
+     "id": "contact",
+     "revision": 1
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "contact",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 33,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "test",
+   "expected_answer": "discount",
+   "candidates": [
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.779992
+    },
+    {
+     "id": "discount",
+     "revision": 1,
+     "cosine": 0.765389
+    },
+    {
+     "id": "pay",
+     "revision": 2,
+     "cosine": 0.760186
+    },
+    {
+     "id": "pallets",
+     "revision": 1,
+     "cosine": 0.739972
+    },
+    {
+     "id": "price_change",
+     "revision": 1,
+     "cosine": 0.735714
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.42097,
+     0.651609,
+     0.084413,
+     0.130414,
+     0.05319
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.000566,
+     0.277929,
+     0.000058,
+     0.000016,
+     0.000017
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "supported",
+     "id": "discount",
+     "revision": 1
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "discount",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 34,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": "allergens",
+   "candidates": [
+    {
+     "id": "allergens",
+     "revision": 1,
+     "cosine": 0.749264
+    },
+    {
+     "id": "organic",
+     "revision": 1,
+     "cosine": 0.732434
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.727071
+    },
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.711117
+    },
+    {
+     "id": "contact",
+     "revision": 1,
+     "cosine": 0.70183
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.424398,
+     0.50854,
+     0.023108,
+     0.099185,
+     0.028816
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.80566,
+     0.000173,
+     0.000016,
+     0.000018,
+     0.000016
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "allergens",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 35,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "test",
+   "expected_answer": "minimum",
+   "candidates": [
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.779509
+    },
+    {
+     "id": "pay",
+     "revision": 2,
+     "cosine": 0.74994
+    },
+    {
+     "id": "discount",
+     "revision": 1,
+     "cosine": 0.729405
+    },
+    {
+     "id": "pallets",
+     "revision": 1,
+     "cosine": 0.711499
+    },
+    {
+     "id": "delivery",
+     "revision": 1,
+     "cosine": 0.705069
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.755016,
+     0.060784,
+     0.489448,
+     0.041439,
+     0.015408
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.935646,
+     0.000235,
+     0.006448,
+     0.000365,
+     0.000016
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "supported",
+     "id": "minimum",
+     "revision": 1
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "minimum",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 36,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": "holiday",
+   "candidates": [
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.750105
+    },
+    {
+     "id": "delivery",
+     "revision": 1,
+     "cosine": 0.741817
+    },
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.739051
+    },
+    {
+     "id": "pallets",
+     "revision": 1,
+     "cosine": 0.735696
+    },
+    {
+     "id": "returns",
+     "revision": 1,
+     "cosine": 0.735675
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.015,
+     0.071809,
+     0.085263,
+     0.009161,
+     0.024034
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.000039,
+     0.001276,
+     0.000071,
+     0.000088,
+     0.000022
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "insufficient_evidence"
+    }
+   }
+  },
+  {
+   "index": 37,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "test",
+   "expected_answer": "price_change",
+   "candidates": [
+    {
+     "id": "price_change",
+     "revision": 1,
+     "cosine": 0.820426
+    },
+    {
+     "id": "pay",
+     "revision": 2,
+     "cosine": 0.780282
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.774171
+    },
+    {
+     "id": "audit",
+     "revision": 1,
+     "cosine": 0.751169
+    },
+    {
+     "id": "delivery",
+     "revision": 1,
+     "cosine": 0.744441
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.98936,
+     0.093092,
+     0.042193,
+     0.127075,
+     0.047533
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.994107,
+     0.002927,
+     0.000016,
+     0.002498,
+     0.000016
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "supported",
+     "id": "price_change",
+     "revision": 1
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "price_change",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 38,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": "allergens",
+   "candidates": [
+    {
+     "id": "allergens",
+     "revision": 1,
+     "cosine": 0.875081
+    },
+    {
+     "id": "organic",
+     "revision": 1,
+     "cosine": 0.802185
+    },
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.783146
+    },
+    {
+     "id": "damage",
+     "revision": 1,
+     "cosine": 0.782813
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.776729
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.97137,
+     0.001008,
+     0.000852,
+     0.000743,
+     0.000453
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.933917,
+     0.000083,
+     0.000038,
+     0.001051,
+     0.000016
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "supported",
+     "id": "allergens",
+     "revision": 1
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "allergens",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 39,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "test",
+   "expected_answer": "delivery",
+   "candidates": [
+    {
+     "id": "delivery",
+     "revision": 1,
+     "cosine": 0.842743
+    },
+    {
+     "id": "pallets",
+     "revision": 1,
+     "cosine": 0.762634
+    },
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.755407
+    },
+    {
+     "id": "pay",
+     "revision": 2,
+     "cosine": 0.746699
+    },
+    {
+     "id": "returns",
+     "revision": 1,
+     "cosine": 0.746201
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.710137,
+     0.001111,
+     0.000523,
+     0.00079,
+     0.00038
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.974565,
+     0.000016,
+     0.000016,
+     0.000017,
+     0.000016
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "supported",
+     "id": "delivery",
+     "revision": 1
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "delivery",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 40,
+   "workspace": "restaurant",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": "wine",
+   "candidates": [
+    {
+     "id": "wine",
+     "revision": 1,
+     "cosine": 0.880251
+    },
+    {
+     "id": "delivery",
+     "revision": 1,
+     "cosine": 0.784815
+    },
+    {
+     "id": "pay",
+     "revision": 1,
+     "cosine": 0.772852
+    },
+    {
+     "id": "fish",
+     "revision": 1,
+     "cosine": 0.771729
+    },
+    {
+     "id": "damage",
+     "revision": 1,
+     "cosine": 0.754081
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.776746,
+     0.000751,
+     0.000828,
+     0.000317,
+     0.000318
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.837288,
+     0.000017,
+     0.000029,
+     0.000055,
+     0.000018
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "supported",
+     "id": "wine",
+     "revision": 1
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "wine",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 41,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "test",
+   "expected_answer": "pallets",
+   "candidates": [
+    {
+     "id": "pallets",
+     "revision": 1,
+     "cosine": 0.869131
+    },
+    {
+     "id": "discount",
+     "revision": 1,
+     "cosine": 0.822589
+    },
+    {
+     "id": "organic",
+     "revision": 1,
+     "cosine": 0.815242
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.81523
+    },
+    {
+     "id": "price_change",
+     "revision": 1,
+     "cosine": 0.783975
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.98651,
+     0.004572,
+     0.002076,
+     0.005679,
+     0.001131
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.823423,
+     0.001948,
+     0.000611,
+     0.003976,
+     0.000016
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "supported",
+     "id": "pallets",
+     "revision": 1
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "pallets",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 42,
+   "workspace": "restaurant",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": "pay",
+   "candidates": [
+    {
+     "id": "pay",
+     "revision": 1,
+     "cosine": 0.823588
+    },
+    {
+     "id": "delivery",
+     "revision": 1,
+     "cosine": 0.817907
+    },
+    {
+     "id": "fish",
+     "revision": 1,
+     "cosine": 0.803905
+    },
+    {
+     "id": "wine",
+     "revision": 1,
+     "cosine": 0.801249
+    },
+    {
+     "id": "bread",
+     "revision": 1,
+     "cosine": 0.786842
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.135386,
+     0.00513,
+     0.003313,
+     0.000512,
+     0.003879
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.036264,
+     0.000019,
+     0.000019,
+     0.000016,
+     0.000016
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "pay",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 43,
+   "workspace": "restaurant",
+   "as_of": "2026-12-15",
+   "split": "test",
+   "expected_answer": "delivery",
+   "candidates": [
+    {
+     "id": "delivery",
+     "revision": 1,
+     "cosine": 0.780082
+    },
+    {
+     "id": "pay",
+     "revision": 1,
+     "cosine": 0.763278
+    },
+    {
+     "id": "wine",
+     "revision": 1,
+     "cosine": 0.749771
+    },
+    {
+     "id": "contact",
+     "revision": 1,
+     "cosine": 0.748535
+    },
+    {
+     "id": "bread",
+     "revision": 1,
+     "cosine": 0.744948
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.783753,
+     0.123532,
+     0.08939,
+     0.015481,
+     0.43226
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.245313,
+     0.005274,
+     0.000098,
+     0.000017,
+     0.009978
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "supported",
+     "id": "delivery",
+     "revision": 1
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "delivery",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 44,
+   "workspace": "restaurant",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": "damage",
+   "candidates": [
+    {
+     "id": "damage",
+     "revision": 1,
+     "cosine": 0.747787
+    },
+    {
+     "id": "contact",
+     "revision": 1,
+     "cosine": 0.744896
+    },
+    {
+     "id": "delivery",
+     "revision": 1,
+     "cosine": 0.737122
+    },
+    {
+     "id": "pay",
+     "revision": 1,
+     "cosine": 0.72887
+    },
+    {
+     "id": "fish",
+     "revision": 1,
+     "cosine": 0.723218
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.25174,
+     0.072393,
+     0.056224,
+     0.023485,
+     0.019532
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.218818,
+     0.000021,
+     0.000018,
+     0.000016,
+     0.000019
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "damage",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 45,
+   "workspace": "restaurant",
+   "as_of": "2026-12-15",
+   "split": "test",
+   "expected_answer": "fish",
+   "candidates": [
+    {
+     "id": "fish",
+     "revision": 1,
+     "cosine": 0.871955
+    },
+    {
+     "id": "wine",
+     "revision": 1,
+     "cosine": 0.776067
+    },
+    {
+     "id": "delivery",
+     "revision": 1,
+     "cosine": 0.769629
+    },
+    {
+     "id": "contact",
+     "revision": 1,
+     "cosine": 0.753482
+    },
+    {
+     "id": "bread",
+     "revision": 1,
+     "cosine": 0.750647
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.974277,
+     0.000916,
+     0.000923,
+     0.000858,
+     0.00097
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.890168,
+     0.000016,
+     0.000016,
+     0.000016,
+     0.000016
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "supported",
+     "id": "fish",
+     "revision": 1
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "fish",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 46,
+   "workspace": "restaurant",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": "bread",
+   "candidates": [
+    {
+     "id": "bread",
+     "revision": 1,
+     "cosine": 0.799151
+    },
+    {
+     "id": "delivery",
+     "revision": 1,
+     "cosine": 0.787938
+    },
+    {
+     "id": "contact",
+     "revision": 1,
+     "cosine": 0.785588
+    },
+    {
+     "id": "fish",
+     "revision": 1,
+     "cosine": 0.774464
+    },
+    {
+     "id": "pay",
+     "revision": 1,
+     "cosine": 0.760116
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.090282,
+     0.012779,
+     0.007538,
+     0.122081,
+     0.038987
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.485416,
+     0.005337,
+     0.000017,
+     0.000018,
+     0.000042
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "bread",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 47,
+   "workspace": "restaurant",
+   "as_of": "2026-12-15",
+   "split": "test",
+   "expected_answer": "contact",
+   "candidates": [
+    {
+     "id": "contact",
+     "revision": 1,
+     "cosine": 0.869382
+    },
+    {
+     "id": "wine",
+     "revision": 1,
+     "cosine": 0.785975
+    },
+    {
+     "id": "delivery",
+     "revision": 1,
+     "cosine": 0.780306
+    },
+    {
+     "id": "damage",
+     "revision": 1,
+     "cosine": 0.772915
+    },
+    {
+     "id": "pay",
+     "revision": 1,
+     "cosine": 0.757697
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.990143,
+     0.000854,
+     0.005617,
+     0.003125,
+     0.006045
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.917464,
+     0.000017,
+     0.000016,
+     0.000016,
+     0.000016
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "supported",
+     "id": "contact",
+     "revision": 1
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "contact",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 48,
+   "workspace": "hotel",
+   "as_of": "2027-02-01",
+   "split": "calibration",
+   "expected_answer": "pay",
+   "candidates": [
+    {
+     "id": "pay",
+     "revision": 3,
+     "cosine": 0.878887
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.844633
+    },
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.828148
+    },
+    {
+     "id": "returns",
+     "revision": 1,
+     "cosine": 0.819229
+    },
+    {
+     "id": "damage",
+     "revision": 1,
+     "cosine": 0.816027
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.13914,
+     0.004159,
+     0.000937,
+     0.022684,
+     0.00922
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.064308,
+     0.000018,
+     0.000016,
+     0.000026,
+     0.000186
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "pay",
+     "revision": 3
+    }
+   }
+  },
+  {
+   "index": 49,
+   "workspace": "hotel",
+   "as_of": "2027-02-01",
+   "split": "test",
+   "expected_answer": "pay",
+   "candidates": [
+    {
+     "id": "pay",
+     "revision": 3,
+     "cosine": 0.797461
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.77538
+    },
+    {
+     "id": "returns",
+     "revision": 1,
+     "cosine": 0.750475
+    },
+    {
+     "id": "audit",
+     "revision": 1,
+     "cosine": 0.74895
+    },
+    {
+     "id": "price_change",
+     "revision": 1,
+     "cosine": 0.732154
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.476352,
+     0.076208,
+     0.349149,
+     0.068271,
+     0.213889
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.130647,
+     0.000016,
+     0.001533,
+     0.000019,
+     0.000372
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "pay",
+     "revision": 3
+    }
+   }
+  },
+  {
+   "index": 50,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": "pay",
+   "candidates": [
+    {
+     "id": "pay",
+     "revision": 2,
+     "cosine": 0.877449
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.804222
+    },
+    {
+     "id": "delivery",
+     "revision": 1,
+     "cosine": 0.771686
+    },
+    {
+     "id": "audit",
+     "revision": 1,
+     "cosine": 0.761014
+    },
+    {
+     "id": "returns",
+     "revision": 1,
+     "cosine": 0.760301
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.990703,
+     0.010862,
+     0.000974,
+     0.001038,
+     0.003064
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.969505,
+     0.000231,
+     0.000016,
+     0.000017,
+     0.000016
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "supported",
+     "id": "pay",
+     "revision": 2
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "pay",
+     "revision": 2
+    }
+   }
+  },
+  {
+   "index": 51,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "test",
+   "expected_answer": "pay",
+   "candidates": [
+    {
+     "id": "pay",
+     "revision": 2,
+     "cosine": 0.810323
+    },
+    {
+     "id": "audit",
+     "revision": 1,
+     "cosine": 0.739617
+    },
+    {
+     "id": "returns",
+     "revision": 1,
+     "cosine": 0.736823
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.733679
+    },
+    {
+     "id": "price_change",
+     "revision": 1,
+     "cosine": 0.732768
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.402695,
+     0.011128,
+     0.095131,
+     0.01418,
+     0.070495
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.027773,
+     0.000021,
+     0.000254,
+     0.000016,
+     0.001271
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "pay",
+     "revision": 2
+    }
+   }
+  },
+  {
+   "index": 52,
+   "workspace": "restaurant",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": "wine",
+   "candidates": [
+    {
+     "id": "wine",
+     "revision": 1,
+     "cosine": 0.85572
+    },
+    {
+     "id": "damage",
+     "revision": 1,
+     "cosine": 0.790002
+    },
+    {
+     "id": "delivery",
+     "revision": 1,
+     "cosine": 0.789159
+    },
+    {
+     "id": "bread",
+     "revision": 1,
+     "cosine": 0.765877
+    },
+    {
+     "id": "contact",
+     "revision": 1,
+     "cosine": 0.756973
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.980878,
+     0.012298,
+     0.034572,
+     0.008947,
+     0.007891
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.391994,
+     0.002377,
+     0.000193,
+     0.000017,
+     0.000022
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "supported",
+     "id": "wine",
+     "revision": 1
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "supported",
+     "id": "wine",
+     "revision": 1
+    }
+   }
+  },
+  {
+   "index": 53,
+   "workspace": "restaurant",
+   "as_of": "2027-02-01",
+   "split": "test",
+   "expected_answer": null,
+   "candidates": [
+    {
+     "id": "damage",
+     "revision": 1,
+     "cosine": 0.790002
+    },
+    {
+     "id": "delivery",
+     "revision": 1,
+     "cosine": 0.789159
+    },
+    {
+     "id": "bread",
+     "revision": 1,
+     "cosine": 0.765877
+    },
+    {
+     "id": "contact",
+     "revision": 1,
+     "cosine": 0.756973
+    },
+    {
+     "id": "fish",
+     "revision": 1,
+     "cosine": 0.754318
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.012298,
+     0.034572,
+     0.008947,
+     0.007891,
+     0.005887
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.001746,
+     0.000316,
+     0.000016,
+     0.000017,
+     0.000016
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "insufficient_evidence"
+    }
+   }
+  },
+  {
+   "index": 54,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": null,
+   "candidates": [
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.831964
+    },
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.823526
+    },
+    {
+     "id": "contact",
+     "revision": 1,
+     "cosine": 0.794171
+    },
+    {
+     "id": "returns",
+     "revision": 1,
+     "cosine": 0.784744
+    },
+    {
+     "id": "pay",
+     "revision": 2,
+     "cosine": 0.783001
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.027721,
+     0.003615,
+     0.067718,
+     0.030656,
+     0.019163
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.000149,
+     0.000021,
+     0.000043,
+     0.000017,
+     0.000023
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "insufficient_evidence"
+    }
+   }
+  },
+  {
+   "index": 55,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "test",
+   "expected_answer": null,
+   "candidates": [
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.753407
+    },
+    {
+     "id": "contact",
+     "revision": 1,
+     "cosine": 0.752933
+    },
+    {
+     "id": "discount",
+     "revision": 1,
+     "cosine": 0.743866
+    },
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.737998
+    },
+    {
+     "id": "returns",
+     "revision": 1,
+     "cosine": 0.736741
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.087052,
+     0.137897,
+     0.272236,
+     0.012661,
+     0.090029
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.000021,
+     0.000019,
+     0.000017,
+     0.000016,
+     0.000016
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "insufficient_evidence"
+    }
+   }
+  },
+  {
+   "index": 56,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": null,
+   "candidates": [
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.757313
+    },
+    {
+     "id": "contact",
+     "revision": 1,
+     "cosine": 0.735172
+    },
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.731233
+    },
+    {
+     "id": "pay",
+     "revision": 2,
+     "cosine": 0.72988
+    },
+    {
+     "id": "delivery",
+     "revision": 1,
+     "cosine": 0.713334
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.152736,
+     0.071075,
+     0.023576,
+     0.092251,
+     0.063562
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.00003,
+     0.000018,
+     0.000016,
+     0.000017,
+     0.000016
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "insufficient_evidence"
+    }
+   }
+  },
+  {
+   "index": 57,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "test",
+   "expected_answer": null,
+   "candidates": [
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.801292
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.796026
+    },
+    {
+     "id": "audit",
+     "revision": 1,
+     "cosine": 0.789204
+    },
+    {
+     "id": "pallets",
+     "revision": 1,
+     "cosine": 0.782369
+    },
+    {
+     "id": "contact",
+     "revision": 1,
+     "cosine": 0.779264
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.002901,
+     0.002917,
+     0.007009,
+     0.002451,
+     0.00343
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.000123,
+     0.000059,
+     0.000017,
+     0.000025,
+     0.000018
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "insufficient_evidence"
+    }
+   }
+  },
+  {
+   "index": 58,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": null,
+   "candidates": [
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.746638
+    },
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.731349
+    },
+    {
+     "id": "contact",
+     "revision": 1,
+     "cosine": 0.726276
+    },
+    {
+     "id": "organic",
+     "revision": 1,
+     "cosine": 0.722326
+    },
+    {
+     "id": "audit",
+     "revision": 1,
+     "cosine": 0.719052
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.001991,
+     0.003171,
+     0.003456,
+     0.007993,
+     0.006323
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.000016,
+     0.000016,
+     0.000016,
+     0.000017,
+     0.000016
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "insufficient_evidence"
+    }
+   }
+  },
+  {
+   "index": 59,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": null,
+   "candidates": [
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.783304
+    },
+    {
+     "id": "delivery",
+     "revision": 1,
+     "cosine": 0.780992
+    },
+    {
+     "id": "allergens",
+     "revision": 1,
+     "cosine": 0.764031
+    },
+    {
+     "id": "organic",
+     "revision": 1,
+     "cosine": 0.761919
+    },
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.75438
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.003044,
+     0.029158,
+     0.007445,
+     0.004105,
+     0.003593
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.00013,
+     0.000203,
+     0.000017,
+     0.000016,
+     0.000016
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "insufficient_evidence"
+    }
+   }
+  },
+  {
+   "index": 60,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "test",
+   "expected_answer": null,
+   "candidates": [
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.730576
+    },
+    {
+     "id": "organic",
+     "revision": 1,
+     "cosine": 0.726114
+    },
+    {
+     "id": "invoice_format",
+     "revision": 1,
+     "cosine": 0.720991
+    },
+    {
+     "id": "damage",
+     "revision": 1,
+     "cosine": 0.717426
+    },
+    {
+     "id": "discount",
+     "revision": 1,
+     "cosine": 0.717308
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.069329,
+     0.043239,
+     0.061424,
+     0.035644,
+     0.023956
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.000113,
+     0.000016,
+     0.000016,
+     0.000017,
+     0.000016
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "insufficient_evidence"
+    }
+   }
+  },
+  {
+   "index": 61,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": null,
+   "candidates": [
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.815341
+    },
+    {
+     "id": "pallets",
+     "revision": 1,
+     "cosine": 0.78271
+    },
+    {
+     "id": "organic",
+     "revision": 1,
+     "cosine": 0.780171
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.777712
+    },
+    {
+     "id": "allergens",
+     "revision": 1,
+     "cosine": 0.771652
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.012698,
+     0.001488,
+     0.002351,
+     0.000427,
+     0.000555
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.00038,
+     0.000023,
+     0.000017,
+     0.000021,
+     0.000016
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "insufficient_evidence"
+    }
+   }
+  },
+  {
+   "index": 62,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "test",
+   "expected_answer": null,
+   "candidates": [
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.821861
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.806468
+    },
+    {
+     "id": "allergens",
+     "revision": 1,
+     "cosine": 0.789633
+    },
+    {
+     "id": "delivery",
+     "revision": 1,
+     "cosine": 0.788135
+    },
+    {
+     "id": "price_change",
+     "revision": 1,
+     "cosine": 0.785817
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.023867,
+     0.009862,
+     0.003721,
+     0.09399,
+     0.042954
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.000033,
+     0.000152,
+     0.000031,
+     0.000611,
+     0.000022
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "insufficient_evidence"
+    }
+   }
+  },
+  {
+   "index": 63,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": null,
+   "candidates": [
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.759047
+    },
+    {
+     "id": "contact",
+     "revision": 1,
+     "cosine": 0.748316
+    },
+    {
+     "id": "delivery",
+     "revision": 1,
+     "cosine": 0.746094
+    },
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.744609
+    },
+    {
+     "id": "organic",
+     "revision": 1,
+     "cosine": 0.742549
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.000159,
+     0.00082,
+     0.002316,
+     0.000485,
+     0.000758
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.000016,
+     0.000016,
+     0.000027,
+     0.000016,
+     0.000016
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "insufficient_evidence"
+    }
+   }
+  },
+  {
+   "index": 64,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "test",
+   "expected_answer": null,
+   "candidates": [
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.72131
+    },
+    {
+     "id": "delivery",
+     "revision": 1,
+     "cosine": 0.705775
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.688498
+    },
+    {
+     "id": "pay",
+     "revision": 2,
+     "cosine": 0.688079
+    },
+    {
+     "id": "price_change",
+     "revision": 1,
+     "cosine": 0.687208
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.014275,
+     0.010415,
+     0.001303,
+     0.002147,
+     0.003622
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.000055,
+     0.000016,
+     0.000016,
+     0.000016,
+     0.000016
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "insufficient_evidence"
+    }
+   }
+  },
+  {
+   "index": 65,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": null,
+   "candidates": [
+    {
+     "id": "delivery",
+     "revision": 1,
+     "cosine": 0.734832
+    },
+    {
+     "id": "pay",
+     "revision": 2,
+     "cosine": 0.720351
+    },
+    {
+     "id": "returns",
+     "revision": 1,
+     "cosine": 0.707292
+    },
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.701111
+    },
+    {
+     "id": "damage",
+     "revision": 1,
+     "cosine": 0.696419
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.526759,
+     0.074642,
+     0.116477,
+     0.076523,
+     0.057692
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.003581,
+     0.000016,
+     0.000016,
+     0.000016,
+     0.000016
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "insufficient_evidence"
+    }
+   }
+  },
+  {
+   "index": 66,
+   "workspace": "restaurant",
+   "as_of": "2026-12-15",
+   "split": "test",
+   "expected_answer": null,
+   "candidates": [
+    {
+     "id": "delivery",
+     "revision": 1,
+     "cosine": 0.740914
+    },
+    {
+     "id": "contact",
+     "revision": 1,
+     "cosine": 0.708341
+    },
+    {
+     "id": "wine",
+     "revision": 1,
+     "cosine": 0.704701
+    },
+    {
+     "id": "bread",
+     "revision": 1,
+     "cosine": 0.701375
+    },
+    {
+     "id": "fish",
+     "revision": 1,
+     "cosine": 0.698044
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.002182,
+     0.00016,
+     0.000065,
+     0.000194,
+     0.000102
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.00002,
+     0.000016,
+     0.000016,
+     0.000016,
+     0.000016
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "insufficient_evidence"
+    }
+   }
+  },
+  {
+   "index": 67,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": null,
+   "candidates": [
+    {
+     "id": "audit",
+     "revision": 1,
+     "cosine": 0.772787
+    },
+    {
+     "id": "allergens",
+     "revision": 1,
+     "cosine": 0.766384
+    },
+    {
+     "id": "invoice_format",
+     "revision": 1,
+     "cosine": 0.758536
+    },
+    {
+     "id": "contact",
+     "revision": 1,
+     "cosine": 0.755918
+    },
+    {
+     "id": "organic",
+     "revision": 1,
+     "cosine": 0.754549
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.013933,
+     0.000672,
+     0.000487,
+     0.002454,
+     0.000256
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.000112,
+     0.000016,
+     0.000016,
+     0.00012,
+     0.000016
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "insufficient_evidence"
+    }
+   }
+  },
+  {
+   "index": 68,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "test",
+   "expected_answer": null,
+   "candidates": [
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.728022
+    },
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.70676
+    },
+    {
+     "id": "audit",
+     "revision": 1,
+     "cosine": 0.703963
+    },
+    {
+     "id": "discount",
+     "revision": 1,
+     "cosine": 0.698857
+    },
+    {
+     "id": "allergens",
+     "revision": 1,
+     "cosine": 0.691013
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.001409,
+     0.000884,
+     0.001339,
+     0.001395,
+     0.000945
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.000016,
+     0.000016,
+     0.000016,
+     0.000016,
+     0.000016
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "insufficient_evidence"
+    }
+   }
+  },
+  {
+   "index": 69,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": null,
+   "candidates": [
+    {
+     "id": "pay",
+     "revision": 2,
+     "cosine": 0.812874
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.790513
+    },
+    {
+     "id": "invoice_format",
+     "revision": 1,
+     "cosine": 0.774189
+    },
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.771503
+    },
+    {
+     "id": "delivery",
+     "revision": 1,
+     "cosine": 0.769651
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.008742,
+     0.001061,
+     0.001519,
+     0.000478,
+     0.004043
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.000017,
+     0.000016,
+     0.000016,
+     0.000016,
+     0.000017
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "insufficient_evidence"
+    }
+   }
+  },
+  {
+   "index": 70,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "test",
+   "expected_answer": null,
+   "candidates": [
+    {
+     "id": "pay",
+     "revision": 2,
+     "cosine": 0.84692
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.829737
+    },
+    {
+     "id": "returns",
+     "revision": 1,
+     "cosine": 0.798857
+    },
+    {
+     "id": "invoice_format",
+     "revision": 1,
+     "cosine": 0.791081
+    },
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.790043
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.029075,
+     0.004441,
+     0.023613,
+     0.007821,
+     0.001061
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.000204,
+     0.000027,
+     0.00002,
+     0.000028,
+     0.000016
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "insufficient_evidence"
+    }
+   }
+  },
+  {
+   "index": 71,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": null,
+   "candidates": [
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.786493
+    },
+    {
+     "id": "discount",
+     "revision": 1,
+     "cosine": 0.765015
+    },
+    {
+     "id": "pay",
+     "revision": 2,
+     "cosine": 0.761751
+    },
+    {
+     "id": "organic",
+     "revision": 1,
+     "cosine": 0.761026
+    },
+    {
+     "id": "invoice_format",
+     "revision": 1,
+     "cosine": 0.757657
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.052762,
+     0.072531,
+     0.039493,
+     0.119187,
+     0.068755
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.000341,
+     0.000796,
+     0.000667,
+     0.000016,
+     0.000091
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "insufficient_evidence"
+    }
+   }
+  },
+  {
+   "index": 72,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "test",
+   "expected_answer": null,
+   "candidates": [
+    {
+     "id": "organic",
+     "revision": 1,
+     "cosine": 0.7416
+    },
+    {
+     "id": "allergens",
+     "revision": 1,
+     "cosine": 0.734889
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.732862
+    },
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.718157
+    },
+    {
+     "id": "pallets",
+     "revision": 1,
+     "cosine": 0.707867
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.348167,
+     0.193668,
+     0.012797,
+     0.035563,
+     0.023503
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.000207,
+     0.000162,
+     0.000016,
+     0.000016,
+     0.000016
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "insufficient_evidence"
+    }
+   }
+  },
+  {
+   "index": 73,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": null,
+   "candidates": [
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.798086
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.79028
+    },
+    {
+     "id": "damage",
+     "revision": 1,
+     "cosine": 0.785946
+    },
+    {
+     "id": "audit",
+     "revision": 1,
+     "cosine": 0.784756
+    },
+    {
+     "id": "allergens",
+     "revision": 1,
+     "cosine": 0.77604
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.008026,
+     0.00157,
+     0.01706,
+     0.011845,
+     0.001297
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.000017,
+     0.000017,
+     0.000356,
+     0.000143,
+     0.000038
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "insufficient_evidence"
+    }
+   }
+  },
+  {
+   "index": 74,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "test",
+   "expected_answer": null,
+   "candidates": [
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.735252
+    },
+    {
+     "id": "contact",
+     "revision": 1,
+     "cosine": 0.70744
+    },
+    {
+     "id": "invoice_format",
+     "revision": 1,
+     "cosine": 0.701362
+    },
+    {
+     "id": "pay",
+     "revision": 2,
+     "cosine": 0.692607
+    },
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.691868
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.030132,
+     0.016541,
+     0.012314,
+     0.011787,
+     0.006015
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.000016,
+     0.000017,
+     0.000016,
+     0.000016,
+     0.000016
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "insufficient_evidence"
+    }
+   }
+  },
+  {
+   "index": 75,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": null,
+   "candidates": [
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.84338
+    },
+    {
+     "id": "returns",
+     "revision": 1,
+     "cosine": 0.788992
+    },
+    {
+     "id": "damage",
+     "revision": 1,
+     "cosine": 0.77084
+    },
+    {
+     "id": "pay",
+     "revision": 2,
+     "cosine": 0.766811
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.766743
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.008986,
+     0.002918,
+     0.001492,
+     0.000316,
+     0.00008
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.000925,
+     0.000793,
+     0.000894,
+     0.000055,
+     0.000017
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "insufficient_evidence"
+    }
+   }
+  },
+  {
+   "index": 76,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "test",
+   "expected_answer": null,
+   "candidates": [
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.801615
+    },
+    {
+     "id": "delivery",
+     "revision": 1,
+     "cosine": 0.78096
+    },
+    {
+     "id": "pallets",
+     "revision": 1,
+     "cosine": 0.778368
+    },
+    {
+     "id": "damage",
+     "revision": 1,
+     "cosine": 0.774366
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.771779
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.000921,
+     0.002373,
+     0.001277,
+     0.000689,
+     0.000183
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.000016,
+     0.000016,
+     0.000016,
+     0.000016,
+     0.000016
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "insufficient_evidence"
+    }
+   }
+  },
+  {
+   "index": 77,
+   "workspace": "hotel",
+   "as_of": "2026-12-15",
+   "split": "calibration",
+   "expected_answer": null,
+   "candidates": [
+    {
+     "id": "frozen",
+     "revision": 1,
+     "cosine": 0.803129
+    },
+    {
+     "id": "allergens",
+     "revision": 1,
+     "cosine": 0.776139
+    },
+    {
+     "id": "minimum",
+     "revision": 1,
+     "cosine": 0.766351
+    },
+    {
+     "id": "organic",
+     "revision": 1,
+     "cosine": 0.76145
+    },
+    {
+     "id": "returns",
+     "revision": 1,
+     "cosine": 0.760557
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.002489,
+     0.00389,
+     0.002546,
+     0.004599,
+     0.00218
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.000024,
+     0.000114,
+     0.000017,
+     0.000088,
+     0.000019
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "insufficient_evidence"
+    }
+   }
+  },
+  {
+   "index": 78,
+   "workspace": "restaurant",
+   "as_of": "2026-12-15",
+   "split": "test",
+   "expected_answer": null,
+   "candidates": [
+    {
+     "id": "pay",
+     "revision": 1,
+     "cosine": 0.753344
+    },
+    {
+     "id": "damage",
+     "revision": 1,
+     "cosine": 0.728257
+    },
+    {
+     "id": "delivery",
+     "revision": 1,
+     "cosine": 0.714873
+    },
+    {
+     "id": "contact",
+     "revision": 1,
+     "cosine": 0.713973
+    },
+    {
+     "id": "wine",
+     "revision": 1,
+     "cosine": 0.709246
+    }
+   ],
+   "scores": {
+    "Horizon-Labs/multilingual-reranker-small": [
+     0.031621,
+     0.005722,
+     0.018028,
+     0.006715,
+     0.003563
+    ],
+    "onnx-community/bge-reranker-v2-m3-ONNX": [
+     0.000023,
+     0.000016,
+     0.00002,
+     0.000016,
+     0.000016
+    ]
+   },
+   "expected": {
+    "Horizon-Labs/multilingual-reranker-small": {
+     "status": "insufficient_evidence"
+    },
+    "onnx-community/bge-reranker-v2-m3-ONNX": {
+     "status": "insufficient_evidence"
+    }
+   }
+  }
+ ]
+}

@@ -45,23 +45,25 @@ const RERANKERS = [
   },
 ]
 
-// Same history rule as the Rust example: the last event per document wins.
-const active = new Map()
-for (const event of fixture.history) {
-  const key = `${event.workspace}/${event.id}`
-  active.set(key, event.deleted ? null : event)
+// Same eligibility rule as the Rust example: on a date, a document's eligible revision is
+// the highest one whose effective_from is not after that date, unless it is a deletion.
+function eligible(workspace, date) {
+  const current = new Map()
+  for (const e of fixture.history) {
+    if (e.workspace === workspace && (e.effective_from ?? '') <= date) current.set(e.id, e)
+  }
+  return [...current.values()].filter(e => !e.deleted)
 }
-const passages = [...active.values()].filter(Boolean)
 const vectorOf = p => vectors.passages[`${p.workspace}/${p.id}/${p.revision}`]
 const dot = (a, b) => a.reduce((sum, x, i) => sum + x * b[i], 0)
 
 const cases = fixture.queries.map((q, i) => {
-  const candidates = passages
-    .filter(p => p.workspace === q.workspace)
-    .map(p => ({ id: p.id, text: p.text, cosine: dot(vectors.queries[i], vectorOf(p)) }))
+  const as_of = q.as_of ?? fixture.as_of
+  const candidates = eligible(q.workspace, as_of)
+    .map(p => ({ id: p.id, revision: p.revision, text: p.text, cosine: dot(vectors.queries[i], vectorOf(p)) }))
     .sort((a, b) => b.cosine - a.cosine || (a.id < b.id ? -1 : 1))
     .slice(0, K)
-  return { ...q, candidates }
+  return { ...q, as_of, candidates }
 })
 
 // Download a pinned ONNX file into node_modules (ignored by Git) and open a session.
@@ -181,4 +183,34 @@ const report = {
   })),
 }
 writeFileSync(new URL('research/answerability.json', root), JSON.stringify(report, null, 2) + '\n')
+
+// Recorded reranker scores and gate decisions, so tests can replay the gate without models.
+// Gates use the strict calibration thresholds from decision 021.
+const GATES = [
+  { model: 'Horizon-Labs/multilingual-reranker-small', kind: 'score', signal: 'multilingual-reranker-small mmBERT (int8, ~268 MB): score' },
+  { model: 'onnx-community/bge-reranker-v2-m3-ONNX', kind: 'margin', signal: 'bge-reranker-v2-m3 (int8, ~571 MB): margin' },
+].map(g => ({ ...g, threshold: results.find(r => r.signal === g.signal && r.rule === 'strict').threshold }))
+const decide = (c, gate) => {
+  const ranked = c[gate.model]
+  const value = gate.kind === 'score' ? ranked[0].score : ranked[0].score - ranked[1].score
+  if (!(value >= gate.threshold)) return { status: 'insufficient_evidence' }
+  const top = c.candidates.find(p => p.id === ranked[0].id)
+  return { status: 'supported', id: top.id, revision: top.revision }
+}
+const replay = {
+  description: 'Recorded inputs for replaying the answerability gate without models (decision 021). Candidates are the top five eligible passages by exact cosine for each query in fixtures/semantic.json, in that order. scores[model][i] is the sigmoid reranker score of (query, candidate i). expected[model] is the gate decision. Regenerate with node tools/semantic/answerability.mjs.',
+  embedding: report.embedding,
+  gates: GATES.map(({ signal, ...g }) => ({ ...g, revision: RERANKERS.find(m => m.id === g.model).revision })),
+  cases: cases.map((c, index) => ({
+    index,
+    workspace: c.workspace,
+    as_of: c.as_of,
+    split: c.split,
+    expected_answer: c.expected,
+    candidates: c.candidates.map(({ id, revision, cosine }) => ({ id, revision, cosine: Number(cosine.toFixed(6)) })),
+    scores: Object.fromEntries(GATES.map(g => [g.model, c.candidates.map(p => Number(c[g.model].find(r => r.id === p.id).score.toFixed(6)))])),
+    expected: Object.fromEntries(GATES.map(g => [g.model, decide(c, g)])),
+  })),
+}
+writeFileSync(new URL('fixtures/semantic-scores.json', root), JSON.stringify(replay, null, 1) + '\n')
 console.log(JSON.stringify({ ...report, cases: undefined }, null, 2))

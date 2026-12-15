@@ -130,6 +130,11 @@ The first semantic run found no cosine threshold that separated answerable from 
 
 ## 021 · Gate semantic evidence with a cross-encoder
 
-On the held-out split, two multilingual cross-encoders gave no false support and no wrong citation over the top five cosine candidates: bge-reranker-v2-m3 with a top-1 minus top-2 margin (21 of 24 answered, int8 about 571 MB, 89 ms per query on the host) and the mmBERT-based multilingual-reranker-small with a score threshold (20 of 24, about 268 MB, 48 ms). Cosine gates could not reach zero false support without discarding almost every correct answer.
+On the held-out split, two multilingual cross-encoders gave no false support and no wrong citation over the top five cosine candidates: bge-reranker-v2-m3 with a top-1 minus top-2 margin (23 of 26 answered, int8 about 571 MB, 85 ms per query on the host) and the mmBERT-based multilingual-reranker-small with a score threshold (20 of 26, about 268 MB, 46 ms). Cosine gates could not reach zero false support without discarding almost every correct answer.
 
 Adopt a cross-encoder gate for semantic queries, applied after workspace and revision filtering, so isolation and revision rules stay structural. Start the mobile work with multilingual-reranker-small and keep bge-reranker-v2-m3 as the quality reference. Keep the reranker replaceable like the embedding provider, store both model IDs and the calibrated threshold with each workspace, and recalibrate whenever either model changes. Measure latency, memory and app size on the lowest supported phones before shipping. If on-device cost is too high, return candidates without the supported status rather than weakening the gate.
+
+## 022 · Eligibility depends on the date as well as the revision
+
+Policies often change on a known future date. The newest stored revision is then not yet the rule in force, and citing it is as wrong as citing a superseded one. A revision may carry `effective_from`. On a given date the eligible revision is the highest one already in effect, and a deletion can also take effect later. The host passes the date with each query. The store never reads the clock, so replays and tests stay deterministic, and a query without a date never treats a dated revision as eligible. The semantic fixture gained a future payment revision and a future deletion. Every mode passed with no early citation. The store design keeps future revisions next to current ones and compacts revisions that can no longer become eligible.
+

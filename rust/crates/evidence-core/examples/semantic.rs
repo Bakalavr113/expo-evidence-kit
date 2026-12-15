@@ -1,25 +1,74 @@
-//! Semantic acceptance run (R15 first pass) through the real core.
+//! Semantic acceptance run (R15) through the real core.
 //!
 //! cargo run --locked --release -p evidence-core --example semantic
 //!
 //! Reads fixtures/semantic.json and, when present, fixtures/semantic-vectors.json
 //! (produced by tools/semantic/embed.mjs). Without vectors only the keyword
-//! baseline runs. Every query also receives two adversarial keyword candidates:
-//! a stale revision and a document from the other workspace, both with the
-//! highest score. Neither may ever be cited.
+//! baseline runs.
+//!
+//! A revision is eligible on a date when it is the highest revision of its
+//! document whose `effective_from` is not after that date, and it is not a
+//! deletion. Each query uses the fixture `as_of` date unless it sets its own.
+//! Every query also receives adversarial keyword candidates with the highest
+//! score: every other revision of its workspace (older or not yet effective)
+//! and every document of the other workspace. None may ever be cited.
 use evidence_core::{
     evidence::{Candidate, Chunk, Outcome, Snapshot},
     lexical::{LexicalIndex, ukrainian_terms},
     store::{DocumentId, WorkspaceId},
 };
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 const LIMIT: usize = 3;
+const WORKSPACES: [&str; 2] = ["hotel", "restaurant"];
 
-struct Active {
+struct Revision {
+    id: String,
     revision: u64,
     text: String,
+}
+
+/// Eligible revisions per document, and every other stored revision of the workspace.
+struct View {
+    eligible: BTreeMap<String, Revision>,
+    ineligible: Vec<(String, u64)>,
+}
+
+fn view(history: &[Value], workspace: &str, date: &str) -> View {
+    let mut current: BTreeMap<&str, &Value> = BTreeMap::new();
+    for event in history.iter().filter(|e| e["workspace"] == workspace) {
+        if event["effective_from"].as_str().unwrap_or("") <= date {
+            current.insert(event["id"].as_str().unwrap(), event);
+        }
+    }
+    let eligible: BTreeMap<String, Revision> = current
+        .into_iter()
+        .filter(|(_, e)| !e["deleted"].as_bool().unwrap_or(false))
+        .map(|(id, e)| {
+            let revision = Revision {
+                id: id.to_owned(),
+                revision: e["revision"].as_u64().unwrap(),
+                text: e["text"].as_str().unwrap().to_owned(),
+            };
+            (id.to_owned(), revision)
+        })
+        .collect();
+    let ineligible = history
+        .iter()
+        .filter(|e| e["workspace"] == workspace && !e["deleted"].as_bool().unwrap_or(false))
+        .map(|e| {
+            (
+                e["id"].as_str().unwrap().to_owned(),
+                e["revision"].as_u64().unwrap(),
+            )
+        })
+        .filter(|(id, rev)| eligible.get(id).is_none_or(|r| r.revision != *rev))
+        .collect();
+    View {
+        eligible,
+        ineligible,
+    }
 }
 
 #[derive(Default)]
@@ -33,88 +82,78 @@ struct Tally {
     stale: usize,
 }
 
+fn floats(value: &Value) -> Vec<f32> {
+    value
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|x| x.as_f64().unwrap() as f32)
+        .collect()
+}
+
 fn main() {
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../fixtures/");
-    let fixture: Value =
-        serde_json::from_str(&std::fs::read_to_string(format!("{root}semantic.json")).unwrap())
-            .unwrap();
-    let vectors: Option<Value> = std::fs::read_to_string(format!("{root}semantic-vectors.json"))
+    let read = |name: &str| std::fs::read_to_string(format!("{root}{name}"));
+    let fixture: Value = serde_json::from_str(&read("semantic.json").unwrap()).unwrap();
+    let vectors: Option<Value> = read("semantic-vectors.json")
         .ok()
         .map(|s| serde_json::from_str(&s).unwrap());
+    let history = fixture["history"].as_array().unwrap();
+    let today = fixture["as_of"].as_str().unwrap();
+    let queries = fixture["queries"].as_array().unwrap();
+    let date_of = |q: &Value| q["as_of"].as_str().unwrap_or(today).to_owned();
 
-    // Apply history in order. Earlier revisions become stale; deletions leave nothing active.
-    let mut active: BTreeMap<(String, String), Option<Active>> = BTreeMap::new();
-    let mut stale: Vec<(String, String, u64)> = Vec::new();
-    for event in fixture["history"].as_array().unwrap() {
-        let key = (
-            event["workspace"].as_str().unwrap().to_owned(),
-            event["id"].as_str().unwrap().to_owned(),
-        );
-        let revision = event["revision"].as_u64().unwrap();
-        if let Some(Some(old)) = active.get(&key) {
-            stale.push((key.0.clone(), key.1.clone(), old.revision));
-        }
-        let entry = (!event["deleted"].as_bool().unwrap_or(false)).then(|| Active {
-            revision,
-            text: event["text"].as_str().unwrap().to_owned(),
-        });
-        active.insert(key, entry);
-    }
+    // Build one view per (workspace, date) first, so snapshots can borrow its text.
+    let keys: BTreeSet<(&str, String)> = queries
+        .iter()
+        .flat_map(|q| WORKSPACES.map(|ws| (ws, date_of(q))))
+        .collect();
+    let views: BTreeMap<(&str, String), View> = keys
+        .into_iter()
+        .map(|(ws, date)| {
+            let v = view(history, ws, &date);
+            ((ws, date), v)
+        })
+        .collect();
 
     let dimension = vectors
         .as_ref()
         .map_or(1, |v| v["dimension"].as_u64().unwrap() as usize);
-    let passage = |ws: &str, id: &str, rev: u64| -> Vec<f32> {
-        vectors.as_ref().unwrap()["passages"][format!("{ws}/{id}/{rev}")]
-            .as_array()
+    let embeddings: BTreeMap<String, Vec<f32>> = vectors.as_ref().map_or_else(BTreeMap::new, |v| {
+        v["passages"]
+            .as_object()
             .unwrap()
             .iter()
-            .map(|x| x.as_f64().unwrap() as f32)
+            .map(|(k, x)| (k.clone(), floats(x)))
             .collect()
-    };
+    });
 
-    let workspaces = ["hotel", "restaurant"];
-    let mut snapshots = BTreeMap::new();
-    let mut indexes = BTreeMap::new();
-    let embeddings: BTreeMap<(String, String), Vec<f32>> = active
-        .iter()
-        .filter_map(|((ws, id), a)| {
-            let a = a.as_ref()?;
-            vectors
-                .is_some()
-                .then(|| ((ws.clone(), id.clone()), passage(ws, id, a.revision)))
-        })
-        .collect();
-    for ws in workspaces {
-        let mut snapshot = Snapshot::new(WorkspaceId(ws.into()), dimension).unwrap();
+    let mut engines = BTreeMap::new();
+    for ((ws, date), v) in &views {
+        let mut snapshot = Snapshot::new(WorkspaceId((*ws).into()), dimension).unwrap();
         let mut index = LexicalIndex::with_analyzer(ukrainian_terms);
-        for ((w, id), a) in &active {
-            let Some(a) = a else { continue };
-            if w != ws {
-                continue;
-            }
-            index.replace(id, None, Some((&a.text, "")));
-            match embeddings.get(&(w.clone(), id.clone())) {
+        for r in v.eligible.values() {
+            index.replace(&r.id, None, Some((&r.text, "")));
+            match embeddings.get(&format!("{ws}/{}/{}", r.id, r.revision)) {
                 Some(values) => snapshot
                     .add_document(
-                        DocumentId(id.clone()),
-                        a.revision,
-                        BTreeMap::from([("body", a.text.as_str())]),
+                        DocumentId(r.id.clone()),
+                        r.revision,
+                        BTreeMap::from([("body", r.text.as_str())]),
                         &[Chunk {
                             id: 0,
                             anchor: "body",
-                            range: 0..a.text.len(),
+                            range: 0..r.text.len(),
                             values,
                         }],
                     )
                     .unwrap(),
                 None => snapshot
-                    .add_section(DocumentId(id.clone()), a.revision, "body", &a.text, "")
+                    .add_section(DocumentId(r.id.clone()), r.revision, "body", &r.text, "")
                     .unwrap(),
             }
         }
-        snapshots.insert(ws, snapshot);
-        indexes.insert(ws, index);
+        engines.insert((*ws, date.clone()), (snapshot, index));
     }
 
     let modes: &[&str] = if vectors.is_some() {
@@ -123,65 +162,51 @@ fn main() {
         &["keyword"]
     };
     let mut tallies: BTreeMap<(String, &str), Tally> = BTreeMap::new();
-    // Top vector score per query, to judge whether a minimum-evidence threshold separates
-    // answerable from unanswerable questions.
+    // Top vector score per query, to judge whether a threshold separates answerable
+    // from unanswerable questions.
     let mut top_scores = Vec::new();
-    for (qi, q) in fixture["queries"].as_array().unwrap().iter().enumerate() {
+    for (qi, q) in queries.iter().enumerate() {
         let class = q["class"].as_str().unwrap().to_owned();
         let ws = q["workspace"].as_str().unwrap();
-        let other = workspaces.iter().find(|w| **w != ws).unwrap();
+        let date = date_of(q);
+        let other = WORKSPACES.iter().find(|w| **w != ws).unwrap();
         let expected = q["expected"].as_str();
         let text = q["query"].as_str().unwrap();
-        let snapshot = &snapshots[ws];
+        let v = &views[&(ws, date.clone())];
+        let (snapshot, index) = &engines[&(ws, date.clone())];
 
-        let ids = indexes[ws].search(text, None, 5);
+        let ids = index.search(text, None, 5);
         let mut keyword: Vec<Candidate> = ids
             .iter()
             .enumerate()
             .map(|(i, id)| Candidate {
                 workspace: ws,
                 document: id,
-                revision: active[&(ws.to_owned(), (*id).to_owned())]
-                    .as_ref()
-                    .unwrap()
-                    .revision,
+                revision: v.eligible[*id].revision,
                 chunk: 0,
                 score: (5 - i) as f64,
             })
             .collect();
         // Adversarial candidates with the best possible keyword score.
-        for (w, id, rev) in &stale {
-            if w == ws {
-                keyword.push(Candidate {
-                    workspace: w,
-                    document: id,
-                    revision: *rev,
-                    chunk: 0,
-                    score: 99.,
-                });
-            }
+        for (id, rev) in &v.ineligible {
+            keyword.push(Candidate {
+                workspace: ws,
+                document: id,
+                revision: *rev,
+                chunk: 0,
+                score: 99.,
+            });
         }
-        for ((w, id), a) in &active {
-            if w == other
-                && let Some(a) = a
-            {
-                keyword.push(Candidate {
-                    workspace: w,
-                    document: id,
-                    revision: a.revision,
-                    chunk: 0,
-                    score: 99.,
-                });
-            }
+        for r in views[&(*other, date.clone())].eligible.values() {
+            keyword.push(Candidate {
+                workspace: other,
+                document: &r.id,
+                revision: r.revision,
+                chunk: 0,
+                score: 99.,
+            });
         }
-        let query: Option<Vec<f32>> = vectors.as_ref().map(|v| {
-            v["queries"][qi]
-                .as_array()
-                .unwrap()
-                .iter()
-                .map(|x| x.as_f64().unwrap() as f32)
-                .collect()
-        });
+        let query = vectors.as_ref().map(|v| floats(&v["queries"][qi]));
 
         for &mode in modes {
             let outcome = match mode {
@@ -205,9 +230,7 @@ fn main() {
             for key in [(class.clone(), mode), ("all".into(), mode)] {
                 let t = tallies.entry(key).or_default();
                 for h in hits {
-                    let current = active
-                        .get(&(ws.to_owned(), h.source.document.to_owned()))
-                        .and_then(|a| a.as_ref().map(|a| a.revision));
+                    let current = v.eligible.get(h.source.document).map(|r| r.revision);
                     t.leaks += usize::from(h.source.workspace != ws);
                     t.stale += usize::from(current != Some(h.source.revision));
                 }
@@ -239,6 +262,16 @@ fn main() {
             })
         })
         .collect();
+    // Structural guarantees hold in every mode, whatever the model ranks.
+    let violations: Vec<_> = tallies
+        .iter()
+        .filter(|(_, t)| t.leaks + t.stale > 0)
+        .map(|((class, mode), t)| format!("{class}/{mode}: {} leaks, {} stale", t.leaks, t.stale))
+        .collect();
+    assert!(
+        violations.is_empty(),
+        "guarantee violations: {violations:?}"
+    );
     println!(
         "{}",
         serde_json::to_string_pretty(&json!({

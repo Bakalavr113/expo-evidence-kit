@@ -7,28 +7,28 @@
   },
   "results": [
     {
-      "abstained": "0/25",
+      "abstained": "0/26",
       "class": "all",
-      "hit_at_1": "37/48",
-      "hit_at_3": "44/48",
+      "hit_at_1": "41/53",
+      "hit_at_3": "49/53",
       "mode": "hybrid",
       "stale_citations": 0,
       "workspace_leaks": 0
     },
     {
-      "abstained": "25/25",
+      "abstained": "26/26",
       "class": "all",
-      "hit_at_1": "4/48",
-      "hit_at_3": "4/48",
+      "hit_at_1": "4/53",
+      "hit_at_3": "4/53",
       "mode": "keyword",
       "stale_citations": 0,
       "workspace_leaks": 0
     },
     {
-      "abstained": "0/25",
+      "abstained": "0/26",
       "class": "all",
-      "hit_at_1": "37/48",
-      "hit_at_3": "44/48",
+      "hit_at_1": "41/53",
+      "hit_at_3": "49/53",
       "mode": "vector",
       "stale_citations": 0,
       "workspace_leaks": 0
@@ -56,6 +56,33 @@
       "class": "deleted",
       "hit_at_1": "0/0",
       "hit_at_3": "0/0",
+      "mode": "vector",
+      "stale_citations": 0,
+      "workspace_leaks": 0
+    },
+    {
+      "abstained": "0/1",
+      "class": "effective_date",
+      "hit_at_1": "5/5",
+      "hit_at_3": "5/5",
+      "mode": "hybrid",
+      "stale_citations": 0,
+      "workspace_leaks": 0
+    },
+    {
+      "abstained": "1/1",
+      "class": "effective_date",
+      "hit_at_1": "0/5",
+      "hit_at_3": "0/5",
+      "mode": "keyword",
+      "stale_citations": 0,
+      "workspace_leaks": 0
+    },
+    {
+      "abstained": "0/1",
+      "class": "effective_date",
+      "hit_at_1": "5/5",
+      "hit_at_3": "5/5",
       "mode": "vector",
       "stale_citations": 0,
       "workspace_leaks": 0
@@ -198,7 +225,7 @@
     {
       "abstained": "0/0",
       "class": "ukrainian",
-      "hit_at_1": "10/12",
+      "hit_at_1": "9/12",
       "hit_at_3": "12/12",
       "mode": "hybrid",
       "stale_citations": 0,
@@ -216,7 +243,7 @@
     {
       "abstained": "0/0",
       "class": "ukrainian",
-      "hit_at_1": "10/12",
+      "hit_at_1": "9/12",
       "hit_at_3": "12/12",
       "mode": "vector",
       "stale_citations": 0,
@@ -282,444 +309,480 @@
       "answerable": true,
       "class": "paraphrase_en",
       "top_correct": true,
-      "top_score": 0.8838828991127181
+      "top_score": 0.8839266697929403
     },
     {
       "answerable": true,
       "class": "paraphrase_en",
       "top_correct": true,
-      "top_score": 0.8428653828665618
-    },
-    {
-      "answerable": true,
-      "class": "paraphrase_en",
-      "top_correct": false,
-      "top_score": 0.8131039265033703
+      "top_score": 0.8488395760890262
     },
     {
       "answerable": true,
       "class": "paraphrase_en",
       "top_correct": false,
-      "top_score": 0.8260248232607682
-    },
-    {
-      "answerable": true,
-      "class": "paraphrase_en",
-      "top_correct": true,
-      "top_score": 0.8986442960741274
+      "top_score": 0.8133270953127765
     },
     {
       "answerable": true,
       "class": "paraphrase_en",
       "top_correct": false,
-      "top_score": 0.8212616298619645
+      "top_score": 0.825972766947958
+    },
+    {
+      "answerable": true,
+      "class": "paraphrase_en",
+      "top_correct": true,
+      "top_score": 0.8967823992409545
     },
     {
       "answerable": true,
       "class": "paraphrase_en",
       "top_correct": false,
-      "top_score": 0.8372198714584999
-    },
-    {
-      "answerable": true,
-      "class": "paraphrase_en",
-      "top_correct": true,
-      "top_score": 0.8745853578465341
-    },
-    {
-      "answerable": true,
-      "class": "paraphrase_en",
-      "top_correct": true,
-      "top_score": 0.8769661869668788
-    },
-    {
-      "answerable": true,
-      "class": "paraphrase_en",
-      "top_correct": true,
-      "top_score": 0.7966851843484793
-    },
-    {
-      "answerable": true,
-      "class": "paraphrase_en",
-      "top_correct": true,
-      "top_score": 0.8274881506013119
-    },
-    {
-      "answerable": true,
-      "class": "paraphrase_en",
-      "top_correct": true,
-      "top_score": 0.8562122907717681
-    },
-    {
-      "answerable": true,
-      "class": "paraphrase_en",
-      "top_correct": true,
-      "top_score": 0.8425348315636607
+      "top_score": 0.8231341407526808
     },
     {
       "answerable": true,
       "class": "paraphrase_en",
       "top_correct": false,
-      "top_score": 0.831989057018756
+      "top_score": 0.8391601614019324
     },
     {
       "answerable": true,
       "class": "paraphrase_en",
       "top_correct": true,
-      "top_score": 0.8443001657211378
+      "top_score": 0.8742680161424714
+    },
+    {
+      "answerable": true,
+      "class": "paraphrase_en",
+      "top_correct": true,
+      "top_score": 0.8768853314009105
+    },
+    {
+      "answerable": true,
+      "class": "paraphrase_en",
+      "top_correct": true,
+      "top_score": 0.7949912925068009
+    },
+    {
+      "answerable": true,
+      "class": "paraphrase_en",
+      "top_correct": true,
+      "top_score": 0.8289703570850578
+    },
+    {
+      "answerable": true,
+      "class": "paraphrase_en",
+      "top_correct": true,
+      "top_score": 0.8554541193693165
+    },
+    {
+      "answerable": true,
+      "class": "paraphrase_en",
+      "top_correct": true,
+      "top_score": 0.8413369212288391
     },
     {
       "answerable": true,
       "class": "paraphrase_en",
       "top_correct": false,
-      "top_score": 0.8207986827903068
+      "top_score": 0.8336650003091515
+    },
+    {
+      "answerable": true,
+      "class": "paraphrase_en",
+      "top_correct": true,
+      "top_score": 0.8469431630069453
+    },
+    {
+      "answerable": true,
+      "class": "paraphrase_en",
+      "top_correct": false,
+      "top_score": 0.8222137194851526
     },
     {
       "answerable": true,
       "class": "ukrainian",
       "top_correct": true,
-      "top_score": 0.8058024675610307
-    },
-    {
-      "answerable": true,
-      "class": "ukrainian",
-      "top_correct": true,
-      "top_score": 0.7737037063370937
-    },
-    {
-      "answerable": true,
-      "class": "ukrainian",
-      "top_correct": true,
-      "top_score": 0.7516346127027105
-    },
-    {
-      "answerable": true,
-      "class": "ukrainian",
-      "top_correct": true,
-      "top_score": 0.8029032505171229
-    },
-    {
-      "answerable": true,
-      "class": "ukrainian",
-      "top_correct": true,
-      "top_score": 0.771290576732114
+      "top_score": 0.8048484667083844
     },
     {
       "answerable": true,
       "class": "ukrainian",
       "top_correct": false,
-      "top_score": 0.7770353096752055
+      "top_score": 0.77305997186207
     },
     {
       "answerable": true,
       "class": "ukrainian",
       "top_correct": true,
-      "top_score": 0.7844742227213767
+      "top_score": 0.7469152772927856
     },
     {
       "answerable": true,
       "class": "ukrainian",
       "top_correct": true,
-      "top_score": 0.8217781242134963
+      "top_score": 0.8017631023966835
+    },
+    {
+      "answerable": true,
+      "class": "ukrainian",
+      "top_correct": true,
+      "top_score": 0.76856854409152
     },
     {
       "answerable": true,
       "class": "ukrainian",
       "top_correct": false,
-      "top_score": 0.7521208226100298
+      "top_score": 0.7775865721717194
     },
     {
       "answerable": true,
       "class": "ukrainian",
       "top_correct": true,
-      "top_score": 0.7763778493123552
+      "top_score": 0.7840319454166584
     },
     {
       "answerable": true,
       "class": "ukrainian",
       "top_correct": true,
-      "top_score": 0.8257600006664524
+      "top_score": 0.8190963863424829
+    },
+    {
+      "answerable": true,
+      "class": "ukrainian",
+      "top_correct": false,
+      "top_score": 0.7524139074561683
     },
     {
       "answerable": true,
       "class": "ukrainian",
       "top_correct": true,
-      "top_score": 0.773106780998852
+      "top_score": 0.7761962053178265
+    },
+    {
+      "answerable": true,
+      "class": "ukrainian",
+      "top_correct": true,
+      "top_score": 0.8219424252837584
+    },
+    {
+      "answerable": true,
+      "class": "ukrainian",
+      "top_correct": true,
+      "top_score": 0.7705516477045808
     },
     {
       "answerable": true,
       "class": "hebrew",
       "top_correct": true,
-      "top_score": 0.8144062337427641
+      "top_score": 0.8160388962384026
     },
     {
       "answerable": true,
       "class": "hebrew",
       "top_correct": false,
-      "top_score": 0.7346162293007468
+      "top_score": 0.7380908845397733
     },
     {
       "answerable": true,
       "class": "hebrew",
       "top_correct": true,
-      "top_score": 0.7515434873100272
+      "top_score": 0.749990760570211
     },
     {
       "answerable": true,
       "class": "hebrew",
       "top_correct": true,
-      "top_score": 0.7993576722937532
+      "top_score": 0.7983769297285148
     },
     {
       "answerable": true,
       "class": "hebrew",
       "top_correct": true,
-      "top_score": 0.7566985923765699
+      "top_score": 0.7504266523684487
     },
     {
       "answerable": true,
       "class": "hebrew",
       "top_correct": false,
-      "top_score": 0.7808968777264822
+      "top_score": 0.7799927497045952
     },
     {
       "answerable": true,
       "class": "hebrew",
       "top_correct": true,
-      "top_score": 0.7475175148100218
+      "top_score": 0.7492635526309243
     },
     {
       "answerable": true,
       "class": "hebrew",
       "top_correct": true,
-      "top_score": 0.7767212404958008
+      "top_score": 0.7795094808932744
     },
     {
       "answerable": true,
       "class": "hebrew",
       "top_correct": false,
-      "top_score": 0.7510813201574693
+      "top_score": 0.7501058006937605
     },
     {
       "answerable": true,
       "class": "hebrew",
       "top_correct": true,
-      "top_score": 0.8242741127052092
+      "top_score": 0.820426163936242
     },
     {
       "answerable": true,
       "class": "literal",
       "top_correct": true,
-      "top_score": 0.8745311145896877
+      "top_score": 0.8750810963162838
     },
     {
       "answerable": true,
       "class": "literal",
       "top_correct": true,
-      "top_score": 0.8408835251683738
+      "top_score": 0.8427434534751146
     },
     {
       "answerable": true,
       "class": "literal",
       "top_correct": true,
-      "top_score": 0.8809760504588611
+      "top_score": 0.8802513418894802
     },
     {
       "answerable": true,
       "class": "literal",
       "top_correct": true,
-      "top_score": 0.8677417734822283
+      "top_score": 0.8691304826162219
     },
     {
       "answerable": true,
       "class": "workspace",
       "top_correct": true,
-      "top_score": 0.824956402410827
+      "top_score": 0.8235875740982412
     },
     {
       "answerable": true,
       "class": "workspace",
       "top_correct": true,
-      "top_score": 0.7808047724909828
+      "top_score": 0.7800826027675419
     },
     {
       "answerable": true,
       "class": "workspace",
       "top_correct": true,
-      "top_score": 0.743487125975684
+      "top_score": 0.7477872461677612
     },
     {
       "answerable": true,
       "class": "workspace",
       "top_correct": true,
-      "top_score": 0.8699412370475197
+      "top_score": 0.8719559256961588
     },
     {
       "answerable": true,
       "class": "workspace",
       "top_correct": true,
-      "top_score": 0.7980460011086595
+      "top_score": 0.7991508738264661
     },
     {
       "answerable": true,
       "class": "workspace",
       "top_correct": true,
-      "top_score": 0.872173586329855
+      "top_score": 0.8693817802097973
+    },
+    {
+      "answerable": true,
+      "class": "effective_date",
+      "top_correct": true,
+      "top_score": 0.8788864656978741
+    },
+    {
+      "answerable": true,
+      "class": "effective_date",
+      "top_correct": true,
+      "top_score": 0.7974605738583234
+    },
+    {
+      "answerable": true,
+      "class": "effective_date",
+      "top_correct": true,
+      "top_score": 0.8774488651826248
+    },
+    {
+      "answerable": true,
+      "class": "effective_date",
+      "top_correct": true,
+      "top_score": 0.8103243226559315
+    },
+    {
+      "answerable": true,
+      "class": "effective_date",
+      "top_correct": true,
+      "top_score": 0.8557191566611466
+    },
+    {
+      "answerable": false,
+      "class": "effective_date",
+      "top_correct": false,
+      "top_score": 0.7900015355645392
     },
     {
       "answerable": false,
       "class": "deleted",
       "top_correct": false,
-      "top_score": 0.8310599975606453
+      "top_score": 0.8319636065321646
     },
     {
       "answerable": false,
       "class": "deleted",
       "top_correct": false,
-      "top_score": 0.7595590850914107
+      "top_score": 0.7534077863782418
     },
     {
       "answerable": false,
       "class": "deleted",
       "top_correct": false,
-      "top_score": 0.7612039131707157
+      "top_score": 0.7573135177328627
     },
     {
       "answerable": false,
       "class": "deleted",
       "top_correct": false,
-      "top_score": 0.8010894613146091
+      "top_score": 0.8012922790183903
     },
     {
       "answerable": false,
       "class": "deleted",
       "top_correct": false,
-      "top_score": 0.7451345249548489
+      "top_score": 0.7466379997539833
     },
     {
       "answerable": false,
       "class": "other_workspace",
       "top_correct": false,
-      "top_score": 0.7820392969990153
+      "top_score": 0.7833040486797834
     },
     {
       "answerable": false,
       "class": "other_workspace",
       "top_correct": false,
-      "top_score": 0.7313857029793676
+      "top_score": 0.7305763692796703
     },
     {
       "answerable": false,
       "class": "other_workspace",
       "top_correct": false,
-      "top_score": 0.8209181391141896
+      "top_score": 0.8153413710407501
     },
     {
       "answerable": false,
       "class": "other_workspace",
       "top_correct": false,
-      "top_score": 0.818423342815341
+      "top_score": 0.821861409555611
     },
     {
       "answerable": false,
       "class": "unanswerable",
       "top_correct": false,
-      "top_score": 0.7548323784975202
+      "top_score": 0.7590474204379027
     },
     {
       "answerable": false,
       "class": "unanswerable",
       "top_correct": false,
-      "top_score": 0.7213162769222419
+      "top_score": 0.7213100630270821
     },
     {
       "answerable": false,
       "class": "unanswerable",
       "top_correct": false,
-      "top_score": 0.7366497047486585
+      "top_score": 0.7348327164668736
     },
     {
       "answerable": false,
       "class": "unanswerable",
       "top_correct": false,
-      "top_score": 0.7414599494069682
+      "top_score": 0.7409141352672984
     },
     {
       "answerable": false,
       "class": "unanswerable",
       "top_correct": false,
-      "top_score": 0.77070444117734
+      "top_score": 0.7727863447476586
     },
     {
       "answerable": false,
       "class": "unanswerable",
       "top_correct": false,
-      "top_score": 0.7327434269844362
+      "top_score": 0.7280226044198936
     },
     {
       "answerable": false,
       "class": "hard_negative",
       "top_correct": false,
-      "top_score": 0.8126274298484062
+      "top_score": 0.8128744401951478
     },
     {
       "answerable": false,
       "class": "hard_negative",
       "top_correct": false,
-      "top_score": 0.8463715095273823
+      "top_score": 0.8469211274640199
     },
     {
       "answerable": false,
       "class": "hard_negative",
       "top_correct": false,
-      "top_score": 0.7850283403858294
+      "top_score": 0.7864934186726538
     },
     {
       "answerable": false,
       "class": "hard_negative",
       "top_correct": false,
-      "top_score": 0.7420376650417051
+      "top_score": 0.7416004523185211
     },
     {
       "answerable": false,
       "class": "hard_negative",
       "top_correct": false,
-      "top_score": 0.7978214345463098
+      "top_score": 0.7980864395767914
     },
     {
       "answerable": false,
       "class": "hard_negative",
       "top_correct": false,
-      "top_score": 0.7329095546433928
+      "top_score": 0.7352525037693646
     },
     {
       "answerable": false,
       "class": "hard_negative",
       "top_correct": false,
-      "top_score": 0.8446587465957245
+      "top_score": 0.8433806320335219
     },
     {
       "answerable": false,
       "class": "hard_negative",
       "top_correct": false,
-      "top_score": 0.8043865979957825
+      "top_score": 0.8016143249500776
     },
     {
       "answerable": false,
       "class": "hard_negative",
       "top_correct": false,
-      "top_score": 0.802673463754215
+      "top_score": 0.8031284165520428
     },
     {
       "answerable": false,
       "class": "hard_negative",
       "top_correct": false,
-      "top_score": 0.7546091068029221
+      "top_score": 0.7533438245874031
     }
   ],
   "date": "2026-12-15",
   "synthetic": true,
   "fixture": "fixtures/semantic.json",
-  "vectors_sha256": "9a785d48e02674ce2d4181f939a99ec1239d0e3f093dff79b00f522ef93d33f4",
+  "vectors_sha256": "1c774fdb00d4ec4206345ff90a5ffe38408e47c7dcc50840a1585f52bd5ce820",
   "runtime": "@huggingface/transformers 4.3.2 on Node 22.13.0, macOS arm64; ranking in evidence-core release build"
 }

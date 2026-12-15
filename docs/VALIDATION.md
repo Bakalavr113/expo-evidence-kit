@@ -17,52 +17,52 @@ To repeat, build the example with `EXPO_PUBLIC_BENCH_SIZE` set to one of 1000, 1
 
 ## Semantic acceptance · 15 December 2026
 
-[Raw results](../research/semantic-e5.json) from [fixtures/semantic.json](../fixtures/semantic.json): 73 synthetic queries over 25 active English passages in two workspaces, with one superseded revision and two deletions. Queries paraphrase the passages without shared keywords in English, Ukrainian and Hebrew, or ask what no active source answers. Ten hard negatives sit close to an active passage that does not answer them, such as paying by credit card. Embeddings come from Xenova/multilingual-e5-small at revision 761b726, int8 ONNX, with E5 prefixes, mean pooling and L2 normalization. Ranking runs through `Snapshot` in evidence-core, top three. Every query also receives a stale revision and a document from the other workspace as keyword candidates with the highest score.
+[Raw results](../research/semantic-e5.json) from [fixtures/semantic.json](../fixtures/semantic.json): 79 synthetic queries over 26 stored English passages in two workspaces. The history includes one superseded revision, two deletions, a payment revision that takes effect on 1 January 2027 and a wine policy deleted from that date. Queries are evaluated as of 15 December 2026 unless they set their own date. They paraphrase the passages without shared keywords in English, Ukrainian and Hebrew, or ask what no eligible source answers. Ten hard negatives sit close to an eligible passage that does not answer them, such as paying by credit card. Embeddings come from Xenova/multilingual-e5-small at revision 761b726, int8 ONNX, with E5 prefixes, mean pooling and L2 normalization. Ranking runs through `Snapshot` in evidence-core, top three. Every query also receives every ineligible revision of its workspace (older or not yet effective) and every document of the other workspace as keyword candidates with the highest score.
 
-| Mode | Hit@1 | Hit@3 | Correct abstentions | Workspace leaks | Stale citations |
+| Mode | Hit@1 | Hit@3 | Correct abstentions | Workspace leaks | Ineligible citations |
 |---|---:|---:|---:|---:|---:|
-| Keyword (BM25, AND) | 4/48 | 4/48 | 25/25 | 0 | 0 |
-| Vector | 37/48 | 44/48 | 0/25 | 0 | 0 |
-| Hybrid (RRF) | 37/48 | 44/48 | 0/25 | 0 | 0 |
+| Keyword (BM25, AND) | 4/53 | 4/53 | 26/26 | 0 | 0 |
+| Vector | 41/53 | 49/53 | 0/26 | 0 | 0 |
+| Hybrid (RRF) | 41/53 | 49/53 | 0/26 | 0 | 0 |
 
-Vector Hit@1 by class: Ukrainian 10/12, English paraphrase 10/16, Hebrew 7/10, literal 4/4, other workspace 6/6. Hybrid equals vector because the AND keyword channel matches only literal queries. Isolation and revision rules held in every mode against the adversarial candidates.
+Vector Hit@1 by class: effective date 5/5, Ukrainian 9/12, English paraphrase 10/16, Hebrew 7/10, literal 4/4, other workspace 6/6. No mode cited a revision before its effective date or after its deletion date. Hybrid equals vector because the AND keyword channel matches only literal queries. The example exits with an error on any leak or ineligible citation, and CI runs it on the recorded vectors.
 
-Vector search never abstains. Top-1 cosine for correct answers ranged 0.743–0.899 and for questions without an active answer 0.721–0.846, so raw similarity cannot implement "no current source". The answerability study below addresses this.
+Vector search never abstains. Top-1 cosine for correct answers ranged 0.747–0.897 and for questions without an eligible answer 0.721–0.847, so raw similarity cannot implement "no current source". The answerability study below addresses this.
 
-Reproduce with `npm --prefix tools/semantic ci`, `node tools/semantic/embed.mjs` and `cargo run --locked --release -p evidence-core --example semantic` from rust/. The first command installs the runtime; the embedding run downloads model weights into node_modules.
+Reproduce with `npm --prefix tools/semantic ci`, `node tools/semantic/embed.mjs` and `cargo run --locked --release -p evidence-core --example semantic` from rust/. The embedding run downloads model weights into node_modules.
 
 ## Answerability gate · 15 December 2026
 
-[Raw results](../research/answerability.json) from [tools/semantic/answerability.mjs](../tools/semantic/answerability.mjs). Same fixture and embeddings. Exact cosine selects the top five active passages in the query's workspace. A gate then shows the top passage as supported or answers "no current source". Thresholds are chosen on the calibration split (24 answerable, 13 without an answer) and reported on the held-out test split (24 and 12). *Strict* is the lowest threshold with no false support and no wrong citation on calibration. *Balanced* maximizes correct decisions on calibration.
+[Raw results](../research/answerability.json) from [tools/semantic/answerability.mjs](../tools/semantic/answerability.mjs). Same fixture, dates and embeddings. Exact cosine selects the top five eligible passages in the query's workspace on the query date. A gate then shows the top passage as supported or answers "no current source". Thresholds are chosen on the calibration split (27 answerable, 13 without an answer) and reported on the held-out test split (26 and 13). *Strict* is the lowest threshold with no false support and no wrong citation on calibration. *Balanced* maximizes correct decisions on calibration.
 
 | Gate on test split | Rule | Correct | Wrong citation | False abstention | False support | Correct abstention |
 |---|---|---:|---:|---:|---:|---:|
-| Cosine top-1 | balanced | 17 | 6 | 1 | 6 | 6/12 |
-| Cosine top-1 | strict | 1 | 0 | 23 | 0 | 12/12 |
-| Cosine margin | balanced | 12 | 0 | 12 | 1 | 11/12 |
-| mmarco-mMiniLMv2 score | strict | 15 | 1 | 8 | 0 | 12/12 |
-| mmarco-mMiniLMv2 margin | balanced | 21 | 3 | 0 | 3 | 9/12 |
-| **mmBERT-small score** | strict | **20** | **0** | 4 | **0** | 12/12 |
-| mmBERT-small score | balanced | 22 | 1 | 1 | 2 | 10/12 |
-| gte-multilingual-base score | strict | 9 | 0 | 15 | 0 | 12/12 |
-| gte-multilingual-base score | balanced | 21 | 3 | 0 | 7 | 5/12 |
-| **bge-reranker-v2-m3 margin** | strict | **21** | **0** | 3 | **0** | 12/12 |
+| Cosine top-1 | balanced | 18 | 7 | 1 | 7 | 6/13 |
+| Cosine top-1 | strict | 6 | 0 | 20 | 0 | 13/13 |
+| Cosine margin | balanced | 14 | 0 | 12 | 3 | 10/13 |
+| mmarco-mMiniLMv2 score | strict | 15 | 1 | 10 | 0 | 13/13 |
+| mmarco-mMiniLMv2 margin | balanced | 23 | 3 | 0 | 4 | 9/13 |
+| **mmBERT-small score** | strict | **20** | **0** | 6 | **0** | 13/13 |
+| mmBERT-small score | balanced | 24 | 1 | 1 | 2 | 11/13 |
+| gte-multilingual-base score | strict | 11 | 0 | 15 | 0 | 13/13 |
+| gte-multilingual-base score | balanced | 23 | 3 | 0 | 8 | 5/13 |
+| **bge-reranker-v2-m3 margin** | strict | **23** | **0** | 3 | **0** | 13/13 |
 
 | Reranker | Model, pinned revision in the script | int8 size | Hit@1 after reranking | Host ms per query |
 |---|---|---:|---:|---:|
-| Cosine only | — | — | 37/48 | — |
-| mmarco-mMiniLMv2-L12 | cross-encoder/mmarco-mMiniLMv2-L12-H384-v1 | 119 MB | 42/48 | 13 |
-| multilingual-reranker-small mmBERT | Horizon-Labs/multilingual-reranker-small | 268 MB | 43/48 | 48 |
-| gte-multilingual-reranker-base | onnx-community/gte-multilingual-reranker-base | 341 MB | 42/48 | 38 |
-| bge-reranker-v2-m3 | onnx-community/bge-reranker-v2-m3-ONNX | 571 MB | 45/48 | 89 |
+| Cosine only | — | — | 41/53 | — |
+| mmarco-mMiniLMv2-L12 | cross-encoder/mmarco-mMiniLMv2-L12-H384-v1 | 119 MB | 47/53 | 11 |
+| multilingual-reranker-small mmBERT | Horizon-Labs/multilingual-reranker-small | 268 MB | 48/53 | 46 |
+| gte-multilingual-reranker-base | onnx-community/gte-multilingual-reranker-base | 341 MB | 47/53 | 35 |
+| bge-reranker-v2-m3 | onnx-community/bge-reranker-v2-m3-ONNX | 571 MB | 50/53 | 85 |
 
 All four rerankers are Apache-2.0 multilingual cross-encoders. Host time covers tokenization and one batched forward pass over five pairs on a Mac with onnxruntime 1.30 through transformers.js 4.3.2, excluding model loading. gte-multilingual-reranker-base runs directly through onnxruntime because transformers.js lacks its architecture.
 
-bge-reranker-v2-m3 with a margin gate was the only configuration with no wrong citation and no false support at 21/24. mmBERT-small with a score threshold reached 20/24 with no wrong citation and no false support at under half the size. The smallest model, mmarco-mMiniLMv2, could not avoid false support without dropping to 15/24. gte-multilingual-base reranked well but its scores separated answerable from unanswerable questions poorly. Neither reranker can cite another workspace or a stale revision, because each only reorders passages the snapshot already admitted.
+Two gates had no wrong citation and no false support: bge-reranker-v2-m3 with a margin (23 of 26) and mmBERT-small with a score threshold (20 of 26, under half the size). The smallest model, mmarco-mMiniLMv2, could not avoid false support without dropping to 15 of 26. gte-multilingual-base reranked well but its scores separated answerable from unanswerable questions poorly. No reranker can cite another workspace or an ineligible revision, because each only reorders passages the snapshot already admitted.
 
-bge-reranker-v2-m3's three test errors were cautious abstentions: a broken box (top score 0.002), Christmas delivery ranked as general delivery, and a Hebrew unloading question ranked as returns. Phone latency, memory and app size are unmeasured. The test split has 36 questions, one embedding model, synthetic short passages and a single run. Treat thresholds as provisional.
+[fixtures/semantic-scores.json](../fixtures/semantic-scores.json) records the candidates, both gates' scores and their decisions for every query, so the store tests replay the gate without models. Phone latency, memory and app size are unmeasured. The test split has 39 questions, one embedding model, synthetic short passages and a single run. Treat thresholds as provisional.
 
-Reproduce with `node tools/semantic/answerability.mjs` after the embedding step. It downloads all four reranker models into node_modules.
+Reproduce with `node tools/semantic/answerability.mjs` after the embedding step. It downloads all four reranker models into node_modules and rewrites both result files.
 
 ## Exact vector search with sqlite-vec · 15 December 2026
 
