@@ -1,0 +1,389 @@
+{
+  "synthetic": true,
+  "date": "2026-12-15",
+  "build": "Release arm64",
+  "runs": {
+    "Pixel 8 Pro API 35 emulator": [
+      {
+        "stage": "fixture",
+        "rssMB": 160.8
+      },
+      {
+        "stage": "sqlite",
+        "count": 1000,
+        "writeMs": 145,
+        "reopenMs": 5.07,
+        "exactMs": 1.034,
+        "keywordMs": 1,
+        "bytes": 192512,
+        "rssMB": 166.22
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 5000,
+        "rssMB": 168.48
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 10000,
+        "rssMB": 169.95
+      },
+      {
+        "stage": "sqlite",
+        "count": 10000,
+        "writeMs": 1323,
+        "reopenMs": 1.85,
+        "exactMs": 0.779,
+        "keywordMs": 1.51,
+        "bytes": 1523712,
+        "rssMB": 169.18
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 15000,
+        "rssMB": 174.13
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 20000,
+        "rssMB": 178.59
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 25000,
+        "rssMB": 182.16
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 30000,
+        "rssMB": 185.78
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 35000,
+        "rssMB": 189.58
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 40000,
+        "rssMB": 192.27
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 45000,
+        "rssMB": 169.62
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 50000,
+        "rssMB": 174.07
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 55000,
+        "rssMB": 172.2
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 60000,
+        "rssMB": 174.29
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 65000,
+        "rssMB": 172.36
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 70000,
+        "rssMB": 171.34
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 75000,
+        "rssMB": 173.04
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 80000,
+        "rssMB": 170.9
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 85000,
+        "rssMB": 174.01
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 90000,
+        "rssMB": 172.4
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 95000,
+        "rssMB": 171.5
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 100000,
+        "rssMB": 175.83
+      },
+      {
+        "stage": "sqlite",
+        "count": 100000,
+        "writeMs": 8767,
+        "reopenMs": 1.1,
+        "exactMs": 0.321,
+        "keywordMs": 0.496,
+        "bytes": 15810560,
+        "rssMB": 174.36
+      },
+      {
+        "stage": "sqlite-closed",
+        "rssMB": 174.15
+      },
+      {
+        "stage": "rust",
+        "count": 1000,
+        "writeMs": 4615,
+        "reopenMs": 68.78,
+        "exactMs": 0.336,
+        "keywordMs": 0.266,
+        "rssMB": 164.15
+      },
+      {
+        "stage": "rust-load",
+        "count": 5000,
+        "rssMB": 151.47
+      },
+      {
+        "stage": "rust-load",
+        "count": 10000,
+        "rssMB": 146.42
+      },
+      {
+        "stage": "rust",
+        "count": 10000,
+        "writeMs": 32656,
+        "reopenMs": 1562.55,
+        "exactMs": 0.348,
+        "keywordMs": 0.304,
+        "rssMB": 147.48
+      },
+      {
+        "stage": "rust-load",
+        "count": 15000,
+        "rssMB": 159.17
+      },
+      {
+        "stage": "rust-load",
+        "count": 20000,
+        "rssMB": 172.46
+      },
+      {
+        "stage": "INDEX_LIMIT",
+        "completedBatches": 228,
+        "rssMB": 179.02
+      },
+      {
+        "stage": "rust-closed",
+        "rssMB": 179.3
+      },
+      {
+        "stage": "done",
+        "rssMB": 179.3
+      }
+    ],
+    "iPhone 17 Pro iOS 26.5 simulator": [
+      {
+        "stage": "fixture",
+        "rssMB": 237.47
+      },
+      {
+        "stage": "sqlite",
+        "count": 1000,
+        "writeMs": 13,
+        "reopenMs": 0.78,
+        "exactMs": 0.139,
+        "keywordMs": 0.177,
+        "bytes": 192512,
+        "rssMB": 241.86
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 5000,
+        "rssMB": 244.3
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 10000,
+        "rssMB": 246.5
+      },
+      {
+        "stage": "sqlite",
+        "count": 10000,
+        "writeMs": 166,
+        "reopenMs": 0.98,
+        "exactMs": 0.156,
+        "keywordMs": 0.158,
+        "bytes": 1523712,
+        "rssMB": 246.91
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 15000,
+        "rssMB": 248.17
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 20000,
+        "rssMB": 249.82
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 25000,
+        "rssMB": 251.31
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 30000,
+        "rssMB": 252.46
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 35000,
+        "rssMB": 254.03
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 40000,
+        "rssMB": 255.16
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 45000,
+        "rssMB": 256.31
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 50000,
+        "rssMB": 257.51
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 55000,
+        "rssMB": 258.64
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 60000,
+        "rssMB": 259.78
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 65000,
+        "rssMB": 261.36
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 70000,
+        "rssMB": 262.46
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 75000,
+        "rssMB": 263.63
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 80000,
+        "rssMB": 264.77
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 85000,
+        "rssMB": 265.98
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 90000,
+        "rssMB": 267.21
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 95000,
+        "rssMB": 267.57
+      },
+      {
+        "stage": "sqlite-load",
+        "count": 100000,
+        "rssMB": 267.58
+      },
+      {
+        "stage": "sqlite",
+        "count": 100000,
+        "writeMs": 1707,
+        "reopenMs": 1.05,
+        "exactMs": 0.119,
+        "keywordMs": 0.159,
+        "bytes": 15810560,
+        "rssMB": 267.6
+      },
+      {
+        "stage": "sqlite-closed",
+        "rssMB": 267.58
+      },
+      {
+        "stage": "rust",
+        "count": 1000,
+        "writeMs": 5674,
+        "reopenMs": 70.08,
+        "exactMs": 0.067,
+        "keywordMs": 0.066,
+        "rssMB": 269.7
+      },
+      {
+        "stage": "rust-load",
+        "count": 5000,
+        "rssMB": 216.19
+      },
+      {
+        "stage": "rust-load",
+        "count": 10000,
+        "rssMB": 223.84
+      },
+      {
+        "stage": "rust",
+        "count": 10000,
+        "writeMs": 48402,
+        "reopenMs": 1357.91,
+        "exactMs": 0.052,
+        "keywordMs": 0.055,
+        "rssMB": 237.8
+      },
+      {
+        "stage": "rust-load",
+        "count": 15000,
+        "rssMB": 247.12
+      },
+      {
+        "stage": "rust-load",
+        "count": 20000,
+        "rssMB": 242.63
+      },
+      {
+        "stage": "INDEX_LIMIT",
+        "completedBatches": 228,
+        "rssMB": 227.18
+      },
+      {
+        "stage": "rust-closed",
+        "rssMB": 260.34
+      },
+      {
+        "stage": "done",
+        "rssMB": 260.37
+      }
+    ]
+  }
+}

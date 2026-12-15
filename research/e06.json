@@ -1,0 +1,264 @@
+{
+  "synthetic": true,
+  "node": "v26.8.2",
+  "sqlite": "3.53.4",
+  "rag": "0.11.0",
+  "glue": 70,
+  "fixtures": {
+    "fresh": "first mismatch at step 4, missing hotel document",
+    "cache": {
+      "steps": 13,
+      "checks": 7
+    },
+    "rebuild": {
+      "steps": 13,
+      "checks": 7
+    },
+    "sqlite": {
+      "steps": 13,
+      "checks": 7
+    }
+  },
+  "timings": [
+    {
+      "engine": "rust",
+      "size": 1000,
+      "kind": "code",
+      "samples": 50,
+      "p50us": 0.375,
+      "p95us": 0.5
+    },
+    {
+      "engine": "rust",
+      "size": 1000,
+      "kind": "rare",
+      "samples": 50,
+      "p50us": 1.333,
+      "p95us": 1.709
+    },
+    {
+      "engine": "rust",
+      "size": 1000,
+      "kind": "common",
+      "samples": 50,
+      "p50us": 180.542,
+      "p95us": 222.375
+    },
+    {
+      "engine": "rust",
+      "size": 1000,
+      "kind": "missing",
+      "samples": 50,
+      "p50us": 0.167,
+      "p95us": 0.209
+    },
+    {
+      "engine": "rust",
+      "size": 10000,
+      "kind": "code",
+      "samples": 50,
+      "p50us": 0.417,
+      "p95us": 2
+    },
+    {
+      "engine": "rust",
+      "size": 10000,
+      "kind": "rare",
+      "samples": 50,
+      "p50us": 0.917,
+      "p95us": 1.834
+    },
+    {
+      "engine": "rust",
+      "size": 10000,
+      "kind": "common",
+      "samples": 50,
+      "p50us": 1449.709,
+      "p95us": 1587.375
+    },
+    {
+      "engine": "rust",
+      "size": 10000,
+      "kind": "missing",
+      "samples": 50,
+      "p50us": 0.25,
+      "p95us": 1.167
+    },
+    {
+      "engine": "rust",
+      "size": 100000,
+      "kind": "code",
+      "samples": 50,
+      "p50us": 1.709,
+      "p95us": 4.75
+    },
+    {
+      "engine": "rust",
+      "size": 100000,
+      "kind": "rare",
+      "samples": 50,
+      "p50us": 1.917,
+      "p95us": 4.5
+    },
+    {
+      "engine": "rust",
+      "size": 100000,
+      "kind": "common",
+      "samples": 50,
+      "p50us": 16932.167,
+      "p95us": 18039.875
+    },
+    {
+      "engine": "rust",
+      "size": 100000,
+      "kind": "missing",
+      "samples": 50,
+      "p50us": 0.584,
+      "p95us": 1.958
+    },
+    {
+      "engine": "sqlite",
+      "size": 1000,
+      "kind": "code",
+      "samples": 50,
+      "p50us": 2.917,
+      "p95us": 5.041
+    },
+    {
+      "engine": "ragPredicate",
+      "size": 1000,
+      "kind": "code",
+      "samples": 50,
+      "p50us": 539.792,
+      "p95us": 5731.791
+    },
+    {
+      "engine": "sqlite",
+      "size": 1000,
+      "kind": "rare",
+      "samples": 50,
+      "p50us": 18.291,
+      "p95us": 21.625
+    },
+    {
+      "engine": "sqlite",
+      "size": 1000,
+      "kind": "common",
+      "samples": 50,
+      "p50us": 389.375,
+      "p95us": 397
+    },
+    {
+      "engine": "sqlite",
+      "size": 1000,
+      "kind": "missing",
+      "samples": 50,
+      "p50us": 1.5,
+      "p95us": 2
+    },
+    {
+      "engine": "ragPredicate",
+      "size": 1000,
+      "kind": "missing",
+      "samples": 50,
+      "p50us": 538.291,
+      "p95us": 614.708
+    },
+    {
+      "engine": "sqlite",
+      "size": 10000,
+      "kind": "code",
+      "samples": 50,
+      "p50us": 3.084,
+      "p95us": 4
+    },
+    {
+      "engine": "ragPredicate",
+      "size": 10000,
+      "kind": "code",
+      "samples": 50,
+      "p50us": 5411.833,
+      "p95us": 5563.917
+    },
+    {
+      "engine": "sqlite",
+      "size": 10000,
+      "kind": "rare",
+      "samples": 50,
+      "p50us": 17.417,
+      "p95us": 23.291
+    },
+    {
+      "engine": "sqlite",
+      "size": 10000,
+      "kind": "common",
+      "samples": 50,
+      "p50us": 3754.208,
+      "p95us": 3777.125
+    },
+    {
+      "engine": "sqlite",
+      "size": 10000,
+      "kind": "missing",
+      "samples": 50,
+      "p50us": 1.5,
+      "p95us": 2.25
+    },
+    {
+      "engine": "ragPredicate",
+      "size": 10000,
+      "kind": "missing",
+      "samples": 50,
+      "p50us": 5380.375,
+      "p95us": 5506.959
+    },
+    {
+      "engine": "sqlite",
+      "size": 100000,
+      "kind": "code",
+      "samples": 50,
+      "p50us": 3.417,
+      "p95us": 4.375
+    },
+    {
+      "engine": "ragPredicate",
+      "size": 100000,
+      "kind": "code",
+      "samples": 50,
+      "p50us": 55783.125,
+      "p95us": 57668.417
+    },
+    {
+      "engine": "sqlite",
+      "size": 100000,
+      "kind": "rare",
+      "samples": 50,
+      "p50us": 33.542,
+      "p95us": 37.458
+    },
+    {
+      "engine": "sqlite",
+      "size": 100000,
+      "kind": "common",
+      "samples": 50,
+      "p50us": 39160.792,
+      "p95us": 39682.125
+    },
+    {
+      "engine": "sqlite",
+      "size": 100000,
+      "kind": "missing",
+      "samples": 50,
+      "p50us": 2.333,
+      "p95us": 2.667
+    },
+    {
+      "engine": "ragPredicate",
+      "size": 100000,
+      "kind": "missing",
+      "samples": 50,
+      "p50us": 55669,
+      "p95us": 58764.75
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "e06",
+  "private": true,
+  "scripts": {
+    "compare": "node compare.mjs"
+  },
+  "dependencies": {
+    "react-native-rag": "0.11.0"
+  }
+}

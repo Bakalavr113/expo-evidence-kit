@@ -11,12 +11,12 @@ jobs:
       - run: python3 -m json.tool fixtures/cases.json > /dev/null
       - uses: actions/setup-node@v4
         with:
-          node-version: '22.13.0'
+          node-version: '26.8.2'
       - working-directory: tools/acceptance
         run: |
           npm ci --ignore-scripts
           npm run check
-          npm test
+          REQUIRE_FTS5=1 npm test
   rust:
     runs-on: ubuntu-latest
     defaults:
