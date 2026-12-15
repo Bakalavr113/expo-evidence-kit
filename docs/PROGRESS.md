@@ -1,5 +1,13 @@
 # Progress · 15 December 2026
 
+## T1 · SQLite store and exact codes · 15 December 2026
+
+Implemented the standalone v2 store on feature/t1-store. The four T1 acceptance tests passed before and after removing only their ignore attributes. Four additional tests cover contention and configuration, eligibility counts and required codes, validation and FTS triggers, and recovery after killing a confirmed writer. See decision 023 and the [Criterion results](VALIDATION.md#t1-sqlite-store).
+
+On macOS 26.6.2 arm64 with Rust 1.100.1, formatting, workspace tests (57 passed, five later tasks ignored), strict Clippy and the locked release semantic example passed. The core example retained hybrid Hit@1 of 41/53 with zero workspace leaks and zero ineligible citations. Cargo checked evidence-store on arm64 iOS, arm64 and x86_64 iOS simulators, and arm64, armv7 and x86_64 Android. These are compile checks only.
+
+Next is T2 migration, FFI integration and the mobile storage probe. App size, device durability and the iOS system SQLite comparison remain unmeasured. Keyword and vector retrieval and verification remain future tasks.
+
 ## Prepared for implementation · 15 December 2026
 
 The semantic fixture now covers effective dates: a payment revision and a deletion that take effect in 2027. With 79 queries, vector retrieval found 41 of 53 answerable questions first, every effective-date case included, with no leak and no early or superseded citation (decision 022). Both reranker gates kept zero false support on the held-out split: bge-reranker-v2-m3 answered 23 of 26 and mmBERT-small 20 of 26. Their scores are recorded in fixtures/semantic-scores.json.

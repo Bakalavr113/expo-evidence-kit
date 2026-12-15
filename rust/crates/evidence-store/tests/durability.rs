@@ -22,7 +22,6 @@ fn text(revision: u64) -> String {
 }
 
 #[test]
-#[ignore = "R12 step 1: durable commits under SIGKILL"]
 fn killed_writer_never_leaves_a_partial_revision() {
     if let Ok(path) = std::env::var(CHILD) {
         // Child: write forever until killed.

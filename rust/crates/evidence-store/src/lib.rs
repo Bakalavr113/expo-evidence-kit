@@ -1,12 +1,11 @@
 //! One SQLite database per authorized workspace, with gated hybrid evidence.
 //!
-//! This crate is an interface skeleton for test-first implementation of R12 and
-//! R17. See docs/DESIGN-R12-R17.md and docs/CODEX-TASKS.md. Every operation
-//! returns [`StoreError::Unimplemented`] until its task lands. The tests under
-//! `tests/` describe the required behaviour and are `#[ignore]`d until then.
-//!
+#![forbid(unsafe_code)]
 //! Dates are ISO 8601 calendar dates (`YYYY-MM-DD`) supplied by the host. The
 //! store never reads the system clock, so results stay deterministic.
+mod database;
+mod query;
+mod write;
 use std::{fmt, path::PathBuf};
 
 /// Structured identifier format for exact lookups, set per workspace (R14).
@@ -196,24 +195,15 @@ pub struct ChunkRef {
 /// An open workspace. Dropping it releases the file lock.
 #[derive(Debug)]
 pub struct Workspace {
-    _private: (),
+    name: String,
+    config: WorkspaceConfig,
+    writer: rusqlite::Connection,
+    reader: rusqlite::Connection,
+    // Drop last, after SQLite closes both connections.
+    _lock: std::fs::File,
 }
 
 impl Workspace {
-    /// Open or create the workspace database, migrating `evidence-v1` JSON once.
-    pub fn open(_options: OpenOptions) -> Result<Self, StoreError> {
-        Err(StoreError::Unimplemented)
-    }
-
-    /// Apply up to 100 changes in one transaction. Any error rolls back the batch.
-    pub fn apply(&mut self, _changes: &[Change]) -> Result<(), StoreError> {
-        Err(StoreError::Unimplemented)
-    }
-
-    pub fn query(&self, _query: &Query) -> Result<Answer, StoreError> {
-        Err(StoreError::Unimplemented)
-    }
-
     /// Apply the configured gate to reranker scores for the candidates of `query_id`.
     pub fn verify(&self, _query_id: u64, _scores: &[f32]) -> Result<Answer, StoreError> {
         Err(StoreError::Unimplemented)

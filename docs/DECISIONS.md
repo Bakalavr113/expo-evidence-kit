@@ -138,3 +138,11 @@ Adopt a cross-encoder gate for semantic queries, applied after workspace and rev
 
 Policies often change on a known future date. The newest stored revision is then not yet the rule in force, and citing it is as wrong as citing a superseded one. A revision may carry `effective_from`. On a given date the eligible revision is the highest one already in effect, and a deletion can also take effect later. The host passes the date with each query. The store never reads the clock, so replays and tests stay deterministic, and a query without a date never treats a dated revision as eligible. The semantic fixture gained a future payment revision and a future deletion. Every mode passed with no early citation. The store design keeps future revisions next to current ones and compacts revisions that can no longer become eligible.
 
+
+## 023 · SQLite workspace ownership and exact lookup traces
+
+Hold an exclusive standard-library lock on a sibling file until both SQLite connections close. This keeps ownership separate from SQLite's own database locking. Use bundled SQLite for consistent FTS5 availability until app integration makes a size comparison possible.
+
+Resolve one distinct literal as in the existing invoice lookup. Repeated mentions of the same code are harmless. Count each matching historical document once when its effective revision is deleted or no longer carries the code. Future-only matches do not contribute. Required codes must coexist on the same eligible revision. Validate vectors and retain normalized bytes atomically so accepting a chunk never discards the embedding. Tile loading and scoring remain T5.
+
+The original crash test launches its child with `--ignored`, which filters out the writer after enabling the test. Preserve the acceptance body and cover this gap with a separate test that requires a first commit before SIGKILL. This also distinguishes a recovered commit from an empty workspace.

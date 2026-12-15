@@ -12,7 +12,6 @@ fn config() -> WorkspaceConfig {
 }
 
 #[test]
-#[ignore = "R12 step 1: evidence-store schema, apply and exact code query"]
 fn invoice_fixture_replays_through_the_store() {
     let root = Root::new("contract");
     let cases = fixture("cases.json");
@@ -83,7 +82,6 @@ fn invoice_fixture_replays_through_the_store() {
 }
 
 #[test]
-#[ignore = "R12 step 1: revision rules and batch rollback"]
 fn stale_conflict_and_idempotent_writes_roll_back_the_whole_batch() {
     let root = Root::new("revisions");
     let mut store = open(&root, "hotel", config());

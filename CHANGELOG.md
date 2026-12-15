@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added the standalone SQLite workspace store with atomic revision batches, effective dates, tombstones, FTS5 maintenance and exact code citations. The Expo module still uses v1.
+
 - Added effective-dated revisions to the semantic fixture and evaluators, recorded reranker gate scores for model-free replay, a test-first evidence-store skeleton with ignored acceptance tests, Codex task briefs, a CI semantic guarantee check and device benchmark scripts.
 - Ran the Release comparison on a physical iPhone 14 Pro: identical results at all sizes and a 14 ms Rust scan against 1.75 s in Hermes at 250,000 vectors. QA builds can auto-run the comparison and store reports in the app container.
 - Added the R12/R17 design: one SQLite store per workspace opened by Rust, hybrid OR-BM25 and vector candidates, and a host-run cross-encoder gate before evidence is marked supported.

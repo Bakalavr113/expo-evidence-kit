@@ -16,6 +16,15 @@ pub fn ukrainian_terms(word: &str) -> &str {
     }
 }
 
+/// Keep combining marks attached to prevent partial literal matches.
+pub fn code_tokens(query: &str) -> impl Iterator<Item = &str> {
+    query.split(|c: char| {
+        !(c.is_alphanumeric()
+            || matches!(c, '-' | '_')
+            || unicode_normalization::char::is_combining_mark(c))
+    })
+}
+
 #[derive(Default)]
 pub struct LexicalIndex {
     words: Postings,
@@ -25,7 +34,8 @@ pub struct LexicalIndex {
     total: usize,
 }
 
-fn tokens(input: &str, analyzer: Option<fn(&str) -> &str>) -> Vec<String> {
+/// Analyze text for both the in-memory and SQLite indexes.
+pub fn tokens(input: &str, analyzer: Option<fn(&str) -> &str>) -> Vec<String> {
     input
         .nfkc()
         .collect::<String>()
@@ -135,11 +145,7 @@ impl LexicalIndex {
     /// Keep code boundaries independent of free-text normalization and stemming.
     pub fn invoice(&self, query: &str) -> Option<&str> {
         let mut selected = None;
-        for token in query.split(|c: char| {
-            !(c.is_alphanumeric()
-                || matches!(c, '-' | '_')
-                || unicode_normalization::char::is_combining_mark(c))
-        }) {
+        for token in code_tokens(query) {
             let Some(number) = token.strip_prefix("INV-") else {
                 continue;
             };

@@ -170,7 +170,6 @@ fn reference_reranker_gate_never_supports_unanswerable_questions() {
 }
 
 #[test]
-#[ignore = "R12 step 1 with effective dates: future revisions stay ineligible"]
 fn future_revisions_are_not_eligible_before_their_date() {
     let root = Root::new("effective");
     let mut store = open(

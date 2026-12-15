@@ -1,5 +1,19 @@
 # Test plan and experiment record
 
+## T1 SQLite store
+
+15 December 2026 · macOS 26.6.2 arm64 · Rust 1.100.1 · bundled SQLite, WAL and synchronous FULL. Run `cargo bench --locked -p evidence-store --bench store` from rust/. Criterion used 20 samples, one second of warmup and three seconds of requested measurement per case. Central time estimates follow.
+
+| Active documents | Apply 100 revisions | Warm exact lookup |
+| ---: | ---: | ---: |
+| 1,000 | 5.442 ms | 9.024 µs |
+| 10,000 | 2.748 ms | 9.242 µs |
+| 100,000 | 1.662 ms | 9.292 µs |
+
+Each synthetic document starts with one short English chunk and one distinct code. Lookup repeatedly requests the middle code before updates. Writes rotate through existing documents with fresh revisions and include validation, analysis, indexing and commit. Input generation is outside the timer. History grows during sampling, especially per document in smaller corpora. The write estimates do not establish that larger stores write faster. No embeddings, native bridge or phone are involved.
+
+The original durability test ran 20 SIGKILL rounds with its ignore attribute still present. A separate enabled test waits for a successful two-document commit, kills the looping writer and requires both recovered citations to agree on revision and text.
+
 ## Physical iPhone comparison · 15 December 2026
 
 [Raw results](../research/iphone-release.json). iPhone 14 Pro (A16), iOS 27.2.1, Release build with Hermes, connected by USB. The playground generated the same synthetic 384-dimensional vectors in both engines in batches of 1,000 and verified all 25 ordered top-five IDs and scores before recording. Each size ran once on a fresh launch. Scan is the median of five accumulated query times. Elapsed covers preparation, warmups, five queries, transport and merging. Max gap is the longest JS frame interval. Memory is a process RSS sample in MB.
