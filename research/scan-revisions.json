@@ -4,7 +4,7 @@
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "dimensions": 384,
   "queries_per_size": 100,
-  "baseline": "search-31b872c",
+  "baseline": "search-b94b5c7",
   "pairs": 3,
   "absolute_tolerance": 0,
   "matched_queries": 1200,

@@ -273,7 +273,7 @@ The screen recording was captured on the Pixel emulator and trimmed to 12 second
 
 [Paired Rust runs](../research/scan-revisions.json) · [Optimized Rust and Node](../research/scan-comparison.json)
 
-Compared the compiled search benchmark from `31b872c` with the revised code on macOS ARM64 using the same Rust 1.100.1 bench profile. Three pairs ran sequentially in old/new, new/old, old/new order. Each invocation uses the variable-query workload described above. Pool the 300 measured queries per size per implementation and take nearest-rank percentiles. All 1,200 comparisons agreed on all five ordered IDs and numeric scores with zero tolerance. Repeated inputs are intentional. This is a timing comparison on one host, with potential scheduling, clock and cache effects.
+Compared the compiled search benchmark from `b94b5c7` with the revised code on macOS ARM64 using the same Rust 1.100.1 bench profile. Three pairs ran sequentially in old/new, new/old, old/new order. Each invocation uses the variable-query workload described above. Pool the 300 measured queries per size per implementation and take nearest-rank percentiles. All 1,200 comparisons agreed on all five ordered IDs and numeric scores with zero tolerance. Repeated inputs are intentional. This is a timing comparison on one host, with potential scheduling, clock and cache effects.
 
 | Vectors | Old p50 / p95 ms | Revised p50 / p95 ms | p50 speedup |
 |---:|---:|---:|---:|
@@ -288,7 +288,7 @@ To compare revisions from the repository root, build the original search benchma
 
 ```sh
 old=$(mktemp -d)
-git archive 31b872c rust | tar -x -C "$old"
+git archive b94b5c7 rust | tar -x -C "$old"
 cargo bench --locked --manifest-path "$old/rust/Cargo.toml" --bench search \
   --no-run --message-format=json > "$old/build.jsonl"
 python3 - "$old" <<'PY'
@@ -297,9 +297,9 @@ root = pathlib.Path(sys.argv[1])
 with (root / "build.jsonl").open() as lines:
     exe, = [m["executable"] for m in map(json.loads, lines)
             if m.get("executable") and m["target"]["name"] == "search"]
-shutil.copy2(exe, root / "search-31b872c")
+shutil.copy2(exe, root / "search-b94b5c7")
 PY
-python3 tools/compare.py --baseline "$old/search-31b872c"
+python3 tools/compare.py --baseline "$old/search-b94b5c7"
 python3 tools/compare.py
 ```
 

@@ -2,7 +2,7 @@
 
 ## T4 · Configurable exact codes · 15 December 2026
 
-Started from T2 at 0524b56. The store owns literal matching and explicit pattern changes. The Expo API accepts a pattern at open and preserves invoice defaults. The separate SQLite comparison accepts a pattern per open. The example adds Purchasing without changing existing workspaces. Decision 026 records migration trade-offs.
+Started from T2 at 94bd835. The store owns literal matching and explicit pattern changes. The Expo API accepts a pattern at open and preserves invoice defaults. The separate SQLite comparison accepts a pattern per open. The example adds Purchasing without changing existing workspaces. Decision 026 records migration trade-offs.
 
 The T4 contract passed unchanged before removing its ignore. The former core invoice boundary cases now run against the configured store. On macOS arm64 with Rust 1.100.1, formatting, workspace tests (75 passed, two gate tests ignored), locked tests, strict Clippy and the release semantic example passed. The example retained hybrid Hit@1 of 41/53 with zero leaks and zero ineligible citations. The Expo package build, lint, 20 Jest tests, example typecheck and all 16 desktop acceptance tests with Node 26.8.2 passed. All six Rust mobile targets built. [Release example checks](VALIDATION.md#t4-configurable-codes) passed on both virtual devices.
 
@@ -10,7 +10,7 @@ Next is T3. The brief now calls for a typed JS batch of up to 100 changes in one
 
 ## T2 · Native SQLite migration · 15 December 2026
 
-Branched from T1 at 8480672. Separate commits corrected the SIGKILL child and implemented atomic vector backfill. T2 moved native JSON requests to evidence-store, removed the memory cap and made the demo call native search directly. The migration archives originals and reports omitted codes. New databases use the same staged creation path. Existing model-free workspaces can enable embeddings once. See decisions 024 and 025.
+Branched from T1 at 7ff7c57. Separate commits corrected the SIGKILL child and implemented atomic vector backfill. T2 moved native JSON requests to evidence-store, removed the memory cap and made the demo call native search directly. The migration archives originals and reports omitted codes. New databases use the same staged creation path. Existing model-free workspaces can enable embeddings once. See decisions 024 and 025.
 
 Both original migration tests passed with ignores still present. Only their ignore attributes were removed. Regression coverage includes archive recovery, lock ownership, invalid batches, model upgrades, metadata lookup plans and mixed-case demo input. The public Rust backfill call borrows a slice of updates, like a read-only TypeScript array. Returning an error before commit drops the transaction and rolls back its writes.
 
@@ -88,7 +88,7 @@ The [final packed store](../research/packed-revisions.json) passed 1,200 paired 
 
 ## Performance review and Android release check
 
-Compared with `31b872c` over three pairs of desktop runs. At 250K, Rust p50 fell from 71.85 ms to 25.36 ms and p95 from 73.81 ms to 26.51 ms. All 1,200 ordered top-five comparisons matched exactly. An independent comparison with the optimized Node reference matched 400 lists. [Measurements and reproduction](VALIDATION.md#exact-scan-review) cover citation and hybrid retrieval, the scalar reference and overlap fallback. See [decision 011](DECISIONS.md) and the [Ukrainian guide](GUIDE.uk.md) with a runnable Rust invoice example.
+Compared with `b94b5c7` over three pairs of desktop runs. At 250K, Rust p50 fell from 71.85 ms to 25.36 ms and p95 from 73.81 ms to 26.51 ms. All 1,200 ordered top-five comparisons matched exactly. An independent comparison with the optimized Node reference matched 400 lists. [Measurements and reproduction](VALIDATION.md#exact-scan-review) cover citation and hybrid retrieval, the scalar reference and overlap fallback. See [decision 011](DECISIONS.md) and the [Ukrainian guide](GUIDE.uk.md) with a runnable Rust invoice example.
 
 Fixed Android release shrinking for JNA and generated UniFFI bindings. Added total stage time, shared frame waits and cancellation while callbacks are suspended. The [R8 release build](VALIDATION.md#android-release-comparison) passed eight comparisons across all four sizes on the Pixel emulator and recovered after a background cancellation. Rebuilt six Rust mobile targets and verified Swift and Kotlin host bindings. The revised iOS app and physical devices have not been tested.
 
@@ -106,7 +106,7 @@ Both ARM64 development clients passed the similarity and dimension mismatch chec
 
 ## Milestone 7.1 complete · UniFFI bindings
 
-Committed Milestones 3–6 as dcb6b1f. Baseline checks passed for Rust, Python, TypeScript, Jest and the playground. The new evidence-ffi crate exposes cosine similarity with typed errors. Both generated language bindings passed macOS smoke tests. Six mobile release libraries exported the expected function. See [decision 008](DECISIONS.md) and [reproduction commands](VALIDATION.md).
+Committed Milestones 3–6 as be16740. Baseline checks passed for Rust, Python, TypeScript, Jest and the playground. The new evidence-ffi crate exposes cosine similarity with typed errors. Both generated language bindings passed macOS smoke tests. Six mobile release libraries exported the expected function. See [decision 008](DECISIONS.md) and [reproduction commands](VALIDATION.md).
 
 ## Milestone 6 complete · E02
 
@@ -122,7 +122,7 @@ Added external candidate fusion and hybrid vector scans with required document c
 
 ## Milestone 3 complete · Evidence ranking (E03)
 
-Baseline commit `2e62831` passed all 13 original tests. Added multi-chunk exact retrieval and pure candidate ranking against an active workspace snapshot. Results include validated original quotes, anchors, byte ranges, chunk IDs and revisions. See [decision 004](DECISIONS.md) and [benchmark](VALIDATION.md).
+Baseline commit `2f2c46e` passed all 13 original tests. Added multi-chunk exact retrieval and pure candidate ranking against an active workspace snapshot. Results include validated original quotes, anchors, byte ranges, chunk IDs and revisions. See [decision 004](DECISIONS.md) and [benchmark](VALIDATION.md).
 
 ## Milestone 2 complete · In-memory exact top-K
 

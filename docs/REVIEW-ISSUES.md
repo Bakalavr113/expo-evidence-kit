@@ -1,6 +1,6 @@
 # Review issues · Rust core and FFI
 
-Code review of 14 Dec 2026 against the working tree on `feature/rust-core` (after `31b872c`). At review time `cargo test --workspace` (39 tests) and `cargo clippy --workspace --all-targets -- -D warnings` passed.
+Code review of 14 Dec 2026 against the working tree on `feature/rust-core` (after `b94b5c7`). At review time `cargo test --workspace` (39 tests) and `cargo clippy --workspace --all-targets -- -D warnings` passed.
 
 Each issue stands alone. Work them in the order listed unless a dependency says otherwise. Follow [AGENTS.md](../AGENTS.md):
 
