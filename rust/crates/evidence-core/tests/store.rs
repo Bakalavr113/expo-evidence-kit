@@ -1,4 +1,7 @@
-use evidence_core::{store::*, vector::VectorError};
+use evidence_core::{
+    store::*,
+    vector::{VectorError, dot_product, normalize},
+};
 
 fn store(name: &str) -> VectorStore {
     VectorStore::new(WorkspaceId(name.into()), 2).unwrap()
@@ -154,5 +157,45 @@ fn bulk_replacements_and_deletions_filter_before_top_k() {
     for (i, h) in hits.iter().enumerate() {
         assert_eq!(h.document.0, format!("{:05}", 2 * i + 1));
         assert_eq!((h.score, h.revision), (0., 2));
+    }
+}
+
+#[test]
+fn batched_scores_match_checked_scalar_bits_at_every_tail_length() {
+    for dim in [1, 3, 8, 383, 384, 385] {
+        let mut s = VectorStore::new(WorkspaceId("test".into()), dim).unwrap();
+        let query: Vec<f32> = (0..dim).map(|j| (j % 7) as f32 - 3.).collect();
+        let q = normalize(&query).unwrap();
+        let mut expected = Vec::new();
+        for i in 0..=18 {
+            let key = format!("{i:02}");
+            if i == 6 {
+                s.remove(id(&key), 1).unwrap();
+                continue;
+            }
+            let mut values: Vec<f32> = (0..dim)
+                .map(|j| ((i * 13 + j * 7) % 29) as f32 - 14.5)
+                .collect();
+            match i {
+                0 => values.fill(f32::MAX),
+                1 => values.fill(f32::from_bits(1)),
+                8 | 17 => values.clone_from(&query),
+                _ => {}
+            }
+            s.upsert(id(&key), 1, "test", &values).unwrap();
+            let score = dot_product(&normalize(&values).unwrap(), &q)
+                .unwrap()
+                .clamp(-1., 1.);
+            expected.push((key, score));
+            expected.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+            for k in [1, 5, usize::MAX] {
+                let hits = s.search(&query, k).unwrap();
+                assert_eq!(hits.len(), expected.len().min(k));
+                for (hit, (key, score)) in hits.iter().zip(&expected) {
+                    assert_eq!(&hit.document.0, key);
+                    assert_eq!(hit.score.to_bits(), score.to_bits());
+                }
+            }
+        }
     }
 }

@@ -324,3 +324,73 @@ fn every_utf8_boundary_is_checked_without_rounding() {
         }
     }
 }
+
+#[test]
+fn overlap_can_exhaust_the_entire_selected_prefix() {
+    let s = snapshot();
+    let mut candidates = vec![hit(2, 1.); 100];
+    candidates.extend([hit(1, 2.), hit(4, 0.5), hit(3, 0.5)]);
+    let Outcome::Supported(all) = s.rank(&candidates, usize::MAX).unwrap() else {
+        panic!()
+    };
+    assert_eq!(all.len(), 3);
+    candidates.reverse();
+    for k in 1..=3 {
+        let Outcome::Supported(hits) = s.rank(&candidates, k).unwrap() else {
+            panic!()
+        };
+        assert_eq!(hits, all[..k]);
+    }
+}
+
+#[test]
+fn hybrid_scan_matches_independent_candidate_fusion_with_filters_and_ties() {
+    let mut s = Snapshot::new(WorkspaceId("hotel".into()), 2).unwrap();
+    let ids: Vec<_> = (0..21).map(|i| format!("{i:02}")).collect();
+    let mut semantic = Vec::new();
+    let mut keyword = Vec::new();
+    for (i, id) in ids.iter().enumerate() {
+        let (values, score) = if i % 2 == 0 {
+            (&[1., 0.], 1.)
+        } else {
+            (&[0., 1.], 0.)
+        };
+        let code = if i % 3 == 0 { "INV-4180" } else { "INV-418" };
+        s.add_document_with_codes(
+            DocumentId(id.clone()),
+            2,
+            BTreeMap::from([("p", "abc")]),
+            &[chunk(1, "p", 0..3, values)],
+            &[code],
+        )
+        .unwrap();
+        let candidate = Candidate {
+            document: id,
+            ..hit(1, score)
+        };
+        semantic.push(candidate);
+        keyword.push(Candidate {
+            revision: 1,
+            score: f64::NAN,
+            ..candidate
+        });
+        if i % 4 != 0 {
+            keyword.extend([
+                candidate,
+                Candidate {
+                    score: (i % 5) as f64,
+                    ..candidate
+                },
+            ]);
+        }
+    }
+    keyword.reverse();
+    for codes in [&[][..], &["INV-418"], &["INV-4180"], &["missing"]] {
+        for k in [1, 5, usize::MAX] {
+            assert_eq!(
+                s.hybrid_search(&keyword, &[1., 0.], codes, k).unwrap(),
+                s.fuse(&keyword, &semantic, codes, k).unwrap()
+            );
+        }
+    }
+}

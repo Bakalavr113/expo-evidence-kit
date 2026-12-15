@@ -2,7 +2,11 @@
 name = "evidence-core"
 version = "0.1.0"
 edition = "2024"
+license = "MIT"
 publish = false
+
+[dependencies]
+unicode-normalization = "0.1"
 
 [dev-dependencies]
 criterion = { version = "0.7", default-features = false }
@@ -17,4 +21,8 @@ harness = false
 
 [[bench]]
 name = "evidence"
+harness = false
+
+[[bench]]
+name = "lexical"
 harness = false

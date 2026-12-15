@@ -1,4 +1,4 @@
-use super::{Candidate, Document, EvidenceError, Outcome, Scored, Snapshot, select, sort};
+use super::{Candidate, Document, EvidenceError, Outcome, Scored, Snapshot, rank_order, select};
 use std::collections::BTreeMap;
 
 const K: f64 = 60.0;
@@ -60,11 +60,29 @@ impl Snapshot<'_> {
         limit: usize,
     ) -> Result<Outcome<'_>, EvidenceError> {
         validate(codes, limit)?;
-        Ok(combine(
-            self.resolve(keyword, codes)?,
-            self.scan(query, codes)?,
-            limit,
-        ))
+        let mut keywords = self.resolve(keyword, codes)?;
+        let mut hits = self.scan(query, codes)?;
+
+        // The scan already contains every eligible chunk exactly once.
+        // Only keyword ranks need a lookup table, even for large corpora.
+        keywords.sort_unstable_by(rank_order);
+        let mut ranks = BTreeMap::new();
+        for hit in keywords {
+            let next = ranks.len() + 1;
+            ranks
+                .entry((hit.source.document, hit.source.chunk))
+                .or_insert(next);
+        }
+        hits.sort_unstable_by(rank_order);
+        for (index, hit) in hits.iter_mut().enumerate() {
+            let trace = FusionTrace {
+                keyword_rank: ranks.get(&(hit.source.document, hit.source.chunk)).copied(),
+                semantic_rank: Some(index + 1),
+            };
+            hit.source.score = trace.score();
+            hit.fusion = Some(trace);
+        }
+        Ok(select(hits, limit))
     }
 }
 
@@ -79,7 +97,7 @@ fn combine<'a>(keyword: Vec<Scored<'a>>, semantic: Vec<Scored<'a>>, limit: usize
     // Workspace and revision are fixed by the snapshot before either list votes.
     let mut pooled = BTreeMap::new();
     for (channel, mut hits) in [keyword, semantic].into_iter().enumerate() {
-        sort(&mut hits);
+        hits.sort_unstable_by(rank_order);
         let mut rank = 0;
         for hit in hits {
             let key = (hit.source.document, hit.source.chunk);

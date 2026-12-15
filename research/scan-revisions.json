@@ -1,0 +1,57 @@
+{
+  "os": "Darwin",
+  "arch": "arm64",
+  "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "dimensions": 384,
+  "queries_per_size": 100,
+  "baseline": "search-31b872c",
+  "pairs": 3,
+  "absolute_tolerance": 0,
+  "matched_queries": 1200,
+  "results": [
+    {
+      "vectors": 1000,
+      "baseline": {
+        "p50_ms": 0.276083,
+        "p95_ms": 0.6905
+      },
+      "rust": {
+        "p50_ms": 0.07025,
+        "p95_ms": 0.088125
+      }
+    },
+    {
+      "vectors": 10000,
+      "baseline": {
+        "p50_ms": 2.835833,
+        "p95_ms": 2.911375
+      },
+      "rust": {
+        "p50_ms": 0.68175,
+        "p95_ms": 0.750042
+      }
+    },
+    {
+      "vectors": 100000,
+      "baseline": {
+        "p50_ms": 28.482583,
+        "p95_ms": 28.845417
+      },
+      "rust": {
+        "p50_ms": 10.133916,
+        "p95_ms": 10.599916
+      }
+    },
+    {
+      "vectors": 250000,
+      "baseline": {
+        "p50_ms": 71.849834,
+        "p95_ms": 73.8055
+      },
+      "rust": {
+        "p50_ms": 25.362833,
+        "p95_ms": 26.506292
+      }
+    }
+  ]
+}

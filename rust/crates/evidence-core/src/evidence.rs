@@ -2,7 +2,7 @@
 mod fusion;
 use crate::{
     store::{DocumentId, WorkspaceId},
-    vector::{VectorError, dot_product, normalize},
+    vector::{UnitVector, VectorError},
 };
 pub use fusion::FusionTrace;
 use std::{collections::BTreeMap, fmt, ops::Range};
@@ -75,7 +75,7 @@ struct Passage<'a> {
     anchor: &'a str,
     range: Range<usize>,
     quote: &'a str,
-    values: Vec<f32>,
+    values: Option<UnitVector>,
 }
 struct Document<'a> {
     codes: Vec<&'a str>,
@@ -100,16 +100,6 @@ impl<'a> Snapshot<'a> {
             dimension,
             documents: BTreeMap::new(),
         })
-    }
-    fn prepare(&self, v: &[f32]) -> Result<Vec<f32>, EvidenceError> {
-        if v.len() != self.dimension {
-            return Err(VectorError::DimensionMismatch {
-                left: self.dimension,
-                right: v.len(),
-            }
-            .into());
-        }
-        Ok(normalize(v)?)
     }
 
     /// Borrow original text and copy only normalized vectors. Validate before insertion.
@@ -149,7 +139,7 @@ impl<'a> Snapshot<'a> {
                 anchor,
                 quote,
                 range: c.range.clone(),
-                values: self.prepare(c.values)?,
+                values: Some(UnitVector::new(c.values, self.dimension)?),
             };
             if indexed.insert(c.id, passage).is_some() {
                 return Err(EvidenceError::DuplicateChunk(c.id));
@@ -161,6 +151,41 @@ impl<'a> Snapshot<'a> {
                 codes: codes.to_vec(),
                 revision,
                 chunks: indexed,
+            },
+        );
+        Ok(())
+    }
+
+    /// A whole active section for external ranking. No embedding is fabricated.
+    /// This document participates in rank/fuse, but is skipped by vector scans.
+    pub fn add_section(
+        &mut self,
+        id: DocumentId,
+        revision: u64,
+        anchor: &'a str,
+        text: &'a str,
+        code: &'a str,
+    ) -> Result<(), EvidenceError> {
+        if anchor.trim().is_empty() || text.trim().is_empty() {
+            return Err(EvidenceError::InvalidSource(0));
+        }
+        if self.documents.contains_key(&id.0) {
+            return Err(EvidenceError::DuplicateDocument);
+        }
+        let codes = if code.is_empty() { vec![] } else { vec![code] };
+        fusion::validate_codes(&codes)?;
+        let passage = Passage {
+            anchor,
+            range: 0..text.len(),
+            quote: text,
+            values: None,
+        };
+        self.documents.insert(
+            id.0,
+            Document {
+                codes,
+                revision,
+                chunks: BTreeMap::from([(0, passage)]),
             },
         );
         Ok(())
@@ -225,27 +250,30 @@ impl<'a> Snapshot<'a> {
     }
 
     fn scan(&self, query: &[f32], codes: &[&str]) -> Result<Vec<Scored<'_>>, EvidenceError> {
-        let q = self.prepare(query)?;
+        let q = UnitVector::new(query, self.dimension)?;
         let mut hits = Vec::new();
-        for (id, doc) in &self.documents {
-            if !doc.matches(codes) {
-                continue;
-            }
-            for (&chunk, p) in &doc.chunks {
-                let score = dot_product(&p.values, &q)?.clamp(-1., 1.);
-                hits.push(Scored {
-                    fusion: None,
-                    source: Candidate {
-                        workspace: &self.workspace.0,
-                        document: id,
-                        revision: doc.revision,
-                        chunk,
-                        score,
-                    },
-                    passage: p,
-                });
-            }
-        }
+        let rows = self
+            .documents
+            .iter()
+            .filter(|(_, doc)| doc.matches(codes))
+            .flat_map(|(id, doc)| {
+                doc.chunks.iter().filter_map(move |(&chunk, p)| {
+                    Some((p.values.as_ref()?, (id.as_str(), doc.revision, chunk, p)))
+                })
+            });
+        q.scan(rows, |(document, revision, chunk, passage), score| {
+            hits.push(Scored {
+                fusion: None,
+                source: Candidate {
+                    workspace: &self.workspace.0,
+                    document,
+                    revision,
+                    chunk,
+                    score,
+                },
+                passage,
+            });
+        })?;
         Ok(hits)
     }
 }
@@ -256,23 +284,32 @@ struct Scored<'a> {
     passage: &'a Passage<'a>,
 }
 
-fn sort(hits: &mut [Scored<'_>]) {
-    hits.sort_unstable_by(|a, b| {
-        b.source
-            .score
-            .total_cmp(&a.source.score)
-            .then_with(|| a.source.document.cmp(b.source.document))
-            .then_with(|| a.source.chunk.cmp(&b.source.chunk))
-    });
+fn rank_order(a: &Scored<'_>, b: &Scored<'_>) -> std::cmp::Ordering {
+    b.source
+        .score
+        .total_cmp(&a.source.score)
+        .then_with(|| a.source.document.cmp(b.source.document))
+        .then_with(|| a.source.chunk.cmp(&b.source.chunk))
 }
+
 fn select(mut hits: Vec<Scored<'_>>, limit: usize) -> Outcome<'_> {
-    sort(&mut hits);
+    // Partition off a small prefix, allowing room for overlapping passages.
+    // If too many are suppressed, sort the remaining candidates on demand.
+    let prefix = limit.saturating_mul(2).min(hits.len());
+    if prefix < hits.len() {
+        hits.select_nth_unstable_by(prefix, rank_order);
+    }
+    let (front, rest) = hits.split_at_mut(prefix);
+    let ordered = [front, rest].into_iter().flat_map(|group| {
+        group.sort_unstable_by(rank_order);
+        group.iter()
+    });
     let mut best: Vec<Citation<'_>> = Vec::new();
-    for Scored {
+    for &Scored {
         source,
         passage,
         fusion,
-    } in hits
+    } in ordered
     {
         if best.iter().any(|old| {
             old.source.document == source.document

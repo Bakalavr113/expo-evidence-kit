@@ -14,16 +14,13 @@ function vector(state: number): Float32Array {
 function dot(a: Float32Array, b: Float32Array): number {
   if (!a.length || a.length !== b.length) throw Error('invalid dimensions')
   let sum = 0
-  for (let i = 0; i < a.length; i++) {
-    const x = a[i], y = b[i]
-    if (!Number.isFinite(x) || !Number.isFinite(y)) throw Error('nonfinite')
-    sum += x * y
-  }
+  for (let i = 0; i < a.length; i++) sum += a[i] * b[i]
   return sum
 }
 
 function normalize(v: Float32Array): Float32Array {
   const length = Math.sqrt(dot(v, v))
+  if (!Number.isFinite(length)) throw Error('nonfinite')
   if (!length) throw Error('zero vector')
   return v.map(x => x / length)
 }
@@ -34,6 +31,7 @@ function search(rows: Row[], query: Float32Array): Hit[] {
   const best: Hit[] = []
   for (const row of rows) {
     const score = Math.max(-1, Math.min(1, dot(row.values, q)))
+    if (best.length === 5 && score <= best[4].score) continue
     let lo = 0, hi = best.length
     while (lo < hi) {
       const mid = (lo + hi) >>> 1
