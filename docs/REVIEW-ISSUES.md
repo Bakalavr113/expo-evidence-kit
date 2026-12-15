@@ -26,6 +26,8 @@ Line numbers refer to the reviewed tree and may drift.
 | R12–R18 | New. The direction is described below. R15 and R16 have a host pass (73 cases with a calibration/test split). R17 must include the reranker margin gate from decision 021 and measure its cost on phones. |
 | R11 launch post | Last step |
 
+**Design:** [DESIGN-R12-R17.md](DESIGN-R12-R17.md) specifies the schema, write and query paths, answerability gate, migration and work order for R12, R13, R14 and R17. Follow it; record deviations in DECISIONS.md.
+
 **Direction for R12–R18.** E06 and decision 019 showed two things:
 
 - Rust is faster than SQLite on every query class, but SQLite wins on cold open, memory and durability.

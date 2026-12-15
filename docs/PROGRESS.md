@@ -2,7 +2,7 @@
 
 ## Semantic acceptance and answerability · 15 December 2026
 
-The [semantic fixture](VALIDATION.md#semantic-acceptance--15-december-2026) now has 73 queries, including hard negatives and a calibration/test split. Vector retrieval with multilingual-e5-small found the right source first for 37 of 48 answerable questions; keyword search found 4. No mode leaked a workspace or cited a stale revision. Raw cosine could not detect unanswerable questions. The [answerability study](VALIDATION.md#answerability-gate--15-december-2026) found that a bge-reranker-v2-m3 margin gate answered 21 of 24 held-out questions correctly with zero false support or wrong citations. See decision 021. Next: measure reranker cost on phones, then design R12 and R17 with this gate.
+The [semantic fixture](VALIDATION.md#semantic-acceptance--15-december-2026) now has 73 queries, including hard negatives and a calibration/test split. Vector retrieval with multilingual-e5-small found the right source first for 37 of 48 answerable questions; keyword search found 4. No mode leaked a workspace or cited a stale revision. Raw cosine could not detect unanswerable questions. The [answerability study](VALIDATION.md#answerability-gate--15-december-2026) found two gates with zero false support or wrong citations on the held-out questions: bge-reranker-v2-m3 (21 of 24, about 571 MB) and the mmBERT-based multilingual-reranker-small (20 of 24, about 268 MB). See decision 021. Next: measure reranker cost on phones, then implement R12 and R17 from the design.
 
 ## sqlite-vec comparison · 15 December 2026
 

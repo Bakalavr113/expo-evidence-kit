@@ -27,13 +27,27 @@ Reproduce with `npm --prefix tools/semantic ci`, `node tools/semantic/embed.mjs`
 | Cosine margin | balanced | 12 | 0 | 12 | 1 | 11/12 |
 | mmarco-mMiniLMv2 score | strict | 15 | 1 | 8 | 0 | 12/12 |
 | mmarco-mMiniLMv2 margin | balanced | 21 | 3 | 0 | 3 | 9/12 |
-| **bge-reranker-v2-m3 margin** | strict = balanced | **21** | **0** | **3** | **0** | **12/12** |
+| **mmBERT-small score** | strict | **20** | **0** | 4 | **0** | 12/12 |
+| mmBERT-small score | balanced | 22 | 1 | 1 | 2 | 10/12 |
+| gte-multilingual-base score | strict | 9 | 0 | 15 | 0 | 12/12 |
+| gte-multilingual-base score | balanced | 21 | 3 | 0 | 7 | 5/12 |
+| **bge-reranker-v2-m3 margin** | strict | **21** | **0** | 3 | **0** | 12/12 |
 
-Reranker Hit@1 over all 48 answerable questions: cosine 37, mmarco-mMiniLMv2 42, bge-reranker-v2-m3 45. bge-reranker-v2-m3 scored every question without an answer at most 0.004 and all but one correct answer at 0.005 or higher. Its three test errors were cautious abstentions: a broken box (top score 0.002), Christmas delivery ranked as general delivery, and a Hebrew unloading question ranked as returns. Neither reranker ever cited another workspace or a stale revision, because both only reorder passages the snapshot already admitted.
+| Reranker | Model, pinned revision in the script | int8 size | Hit@1 after reranking | Host ms per query |
+|---|---|---:|---:|---:|
+| Cosine only | — | — | 37/48 | — |
+| mmarco-mMiniLMv2-L12 | cross-encoder/mmarco-mMiniLMv2-L12-H384-v1 | 119 MB | 42/48 | 13 |
+| multilingual-reranker-small mmBERT | Horizon-Labs/multilingual-reranker-small | 268 MB | 43/48 | 48 |
+| gte-multilingual-reranker-base | onnx-community/gte-multilingual-reranker-base | 341 MB | 42/48 | 38 |
+| bge-reranker-v2-m3 | onnx-community/bge-reranker-v2-m3-ONNX | 571 MB | 45/48 | 89 |
 
-Costs on the Mac host with onnxruntime through transformers.js 4.3.2, five pairs per query: mmarco-mMiniLMv2-L12 int8 is about 119 MB and took 74 ms per query; bge-reranker-v2-m3 int8 is about 571 MB and took 265 ms. The size and latency of the stronger model are a problem for phones and remain unmeasured there. mMARCO training covers neither Ukrainian nor Hebrew directly.
+All four rerankers are Apache-2.0 multilingual cross-encoders. Host time covers tokenization and one batched forward pass over five pairs on a Mac with onnxruntime 1.30 through transformers.js 4.3.2, excluding model loading. gte-multilingual-reranker-base runs directly through onnxruntime because transformers.js lacks its architecture.
 
-The test split has 36 questions, one embedding model, synthetic short passages and a single run. Treat thresholds as provisional. Reproduce with `node tools/semantic/answerability.mjs` after the embedding step. It downloads both reranker models into node_modules.
+bge-reranker-v2-m3 with a margin gate was the only configuration with no wrong citation and no false support at 21/24. mmBERT-small with a score threshold reached 20/24 with no wrong citation and no false support at under half the size. The smallest model, mmarco-mMiniLMv2, could not avoid false support without dropping to 15/24. gte-multilingual-base reranked well but its scores separated answerable from unanswerable questions poorly. Neither reranker can cite another workspace or a stale revision, because each only reorders passages the snapshot already admitted.
+
+bge-reranker-v2-m3's three test errors were cautious abstentions: a broken box (top score 0.002), Christmas delivery ranked as general delivery, and a Hebrew unloading question ranked as returns. Phone latency, memory and app size are unmeasured. The test split has 36 questions, one embedding model, synthetic short passages and a single run. Treat thresholds as provisional.
+
+Reproduce with `node tools/semantic/answerability.mjs` after the embedding step. It downloads all four reranker models into node_modules.
 
 ## Exact vector search with sqlite-vec · 15 December 2026
 

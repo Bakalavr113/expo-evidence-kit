@@ -7,7 +7,9 @@
 //
 // node tools/semantic/embed.mjs && node tools/semantic/answerability.mjs
 import { AutoTokenizer, AutoModelForSequenceClassification } from '@huggingface/transformers'
-import { readFileSync, writeFileSync } from 'node:fs'
+import * as ort from 'onnxruntime-node'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 
 const root = new URL('../../', import.meta.url)
 const fixture = JSON.parse(readFileSync(new URL('fixtures/semantic.json', root)))
@@ -20,6 +22,20 @@ const RERANKERS = [
     id: 'cross-encoder/mmarco-mMiniLMv2-L12-H384-v1',
     revision: '1427fd652930e4ba29e8149678df786c240d8825',
     options: { dtype: 'fp32', model_file_name: 'model_qint8_arm64' },
+  },
+  {
+    name: 'multilingual-reranker-small mmBERT (int8, ~268 MB)',
+    id: 'Horizon-Labs/multilingual-reranker-small',
+    revision: '71cee4be46041e0d204350b57189e5903fe735e1',
+    options: { dtype: 'q8' },
+  },
+  {
+    // ONNX export of Alibaba-NLP/gte-multilingual-reranker-base (Apache-2.0).
+    name: 'gte-multilingual-reranker-base (int8, ~341 MB)',
+    id: 'onnx-community/gte-multilingual-reranker-base',
+    revision: 'ee64367e35a2db0da46bb6497e13a18f8bd585cb',
+    // transformers.js 4.3.2 has no 'new' architecture, so run the ONNX file directly.
+    raw: 'onnx/model_quantized.onnx',
   },
   {
     name: 'bge-reranker-v2-m3 (int8, ~571 MB)',
@@ -48,14 +64,40 @@ const cases = fixture.queries.map((q, i) => {
   return { ...q, candidates }
 })
 
+// Download a pinned ONNX file into node_modules (ignored by Git) and open a session.
+async function rawModel(model) {
+  const dir = new URL(`node_modules/.cache/raw-onnx/${model.id}/${model.revision}/`, import.meta.url)
+  const file = new URL(model.raw, dir)
+  if (!existsSync(file)) {
+    mkdirSync(new URL('./', file), { recursive: true })
+    const res = await fetch(`https://huggingface.co/${model.id}/resolve/${model.revision}/${model.raw}`)
+    if (!res.ok) throw Error(`download failed: ${res.status}`)
+    writeFileSync(file, Buffer.from(await res.arrayBuffer()))
+  }
+  const session = await ort.InferenceSession.create(fileURLToPath(file))
+  return async inputs => {
+    const feeds = {}
+    for (const name of session.inputNames) {
+      // XLM-R style tokenizers omit token_type_ids; the model expects a single segment.
+      const source = inputs[name] ?? { data: new BigInt64Array(inputs.input_ids.data.length), dims: inputs.input_ids.dims }
+      feeds[name] = new ort.Tensor('int64', source.data, source.dims)
+    }
+    const out = await session.run(feeds)
+    return { logits: out[session.outputNames[0]] }
+  }
+}
+
 const sigmoid = x => 1 / (1 + Math.exp(-x))
 for (const model of RERANKERS) {
-  const started = performance.now()
   const tokenizer = await AutoTokenizer.from_pretrained(model.id, { revision: model.revision })
-  const net = await AutoModelForSequenceClassification.from_pretrained(model.id, {
-    revision: model.revision,
-    ...model.options,
-  })
+  const net = model.raw
+    ? await rawModel(model)
+    : await AutoModelForSequenceClassification.from_pretrained(model.id, {
+        revision: model.revision,
+        ...model.options,
+      })
+  // Time inference only: tokenization plus one batched forward pass per query.
+  const started = performance.now()
   for (const c of cases) {
     const inputs = tokenizer(c.candidates.map(() => c.query), {
       text_pair: c.candidates.map(p => p.text),

@@ -6,6 +6,7 @@
     "embed": "node embed.mjs"
   },
   "dependencies": {
-    "@huggingface/transformers": "4.3.2"
+    "@huggingface/transformers": "4.3.2",
+    "onnxruntime-node": "1.30.0"
   }
 }

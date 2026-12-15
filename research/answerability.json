@@ -15,7 +15,25 @@
         "dtype": "fp32",
         "model_file_name": "model_qint8_arm64"
       },
-      "ms_per_query": 73.5553419041096,
+      "ms_per_query": 12.735668958904109,
+      "top1_answerable": 42
+    },
+    {
+      "name": "multilingual-reranker-small mmBERT (int8, ~268 MB)",
+      "id": "Horizon-Labs/multilingual-reranker-small",
+      "revision": "71cee4be46041e0d204350b57189e5903fe735e1",
+      "options": {
+        "dtype": "q8"
+      },
+      "ms_per_query": 48.2625,
+      "top1_answerable": 43
+    },
+    {
+      "name": "gte-multilingual-reranker-base (int8, ~341 MB)",
+      "id": "onnx-community/gte-multilingual-reranker-base",
+      "revision": "ee64367e35a2db0da46bb6497e13a18f8bd585cb",
+      "raw": "onnx/model_quantized.onnx",
+      "ms_per_query": 37.694960041095904,
       "top1_answerable": 42
     },
     {
@@ -25,7 +43,7 @@
       "options": {
         "dtype": "q8"
       },
-      "ms_per_query": 264.92668264383565,
+      "ms_per_query": 88.89721175342466,
       "top1_answerable": 45
     }
   ],
@@ -139,6 +157,102 @@
       }
     },
     {
+      "signal": "multilingual-reranker-small mmBERT (int8, ~268 MB): score",
+      "rule": "strict",
+      "threshold": 0.5316220755930532,
+      "test": {
+        "correct": 20,
+        "wrong_citation": 0,
+        "false_abstention": 4,
+        "false_support": 0,
+        "correct_abstention": 12
+      }
+    },
+    {
+      "signal": "multilingual-reranker-small mmBERT (int8, ~268 MB): score",
+      "rule": "balanced",
+      "threshold": 0.12208137694838207,
+      "test": {
+        "correct": 22,
+        "wrong_citation": 1,
+        "false_abstention": 1,
+        "false_support": 2,
+        "correct_abstention": 10
+      }
+    },
+    {
+      "signal": "multilingual-reranker-small mmBERT (int8, ~268 MB): margin",
+      "rule": "strict",
+      "threshold": 0.43154534149089163,
+      "test": {
+        "correct": 14,
+        "wrong_citation": 0,
+        "false_abstention": 10,
+        "false_support": 0,
+        "correct_abstention": 12
+      }
+    },
+    {
+      "signal": "multilingual-reranker-small mmBERT (int8, ~268 MB): margin",
+      "rule": "balanced",
+      "threshold": 0.07563674834262413,
+      "test": {
+        "correct": 21,
+        "wrong_citation": 1,
+        "false_abstention": 2,
+        "false_support": 2,
+        "correct_abstention": 10
+      }
+    },
+    {
+      "signal": "gte-multilingual-reranker-base (int8, ~341 MB): score",
+      "rule": "strict",
+      "threshold": 0.5210321343683033,
+      "test": {
+        "correct": 9,
+        "wrong_citation": 0,
+        "false_abstention": 15,
+        "false_support": 0,
+        "correct_abstention": 12
+      }
+    },
+    {
+      "signal": "gte-multilingual-reranker-base (int8, ~341 MB): score",
+      "rule": "balanced",
+      "threshold": 0.28134496049772434,
+      "test": {
+        "correct": 21,
+        "wrong_citation": 3,
+        "false_abstention": 0,
+        "false_support": 7,
+        "correct_abstention": 5
+      }
+    },
+    {
+      "signal": "gte-multilingual-reranker-base (int8, ~341 MB): margin",
+      "rule": "strict",
+      "threshold": 0.1415383336731274,
+      "test": {
+        "correct": 11,
+        "wrong_citation": 0,
+        "false_abstention": 13,
+        "false_support": 3,
+        "correct_abstention": 9
+      }
+    },
+    {
+      "signal": "gte-multilingual-reranker-base (int8, ~341 MB): margin",
+      "rule": "balanced",
+      "threshold": 0.06298016866728251,
+      "test": {
+        "correct": 20,
+        "wrong_citation": 0,
+        "false_abstention": 4,
+        "false_support": 6,
+        "correct_abstention": 6
+      }
+    },
+    {
       "signal": "bge-reranker-v2-m3 (int8, ~571 MB): score",
       "rule": "strict",
       "threshold": 0.005325934472410431,
@@ -216,6 +330,50 @@
           "score": 0.000911203984802468
         }
       ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "pay",
+          "score": 0.24540017435259587
+        },
+        {
+          "id": "returns",
+          "score": 0.02268442270920736
+        },
+        {
+          "id": "damage",
+          "score": 0.009219530729080307
+        },
+        {
+          "id": "minimum",
+          "score": 0.004159098648970018
+        },
+        {
+          "id": "frozen",
+          "score": 0.0009365531548166037
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "pay",
+          "score": 0.4759374987312529
+        },
+        {
+          "id": "returns",
+          "score": 0.35412395158250676
+        },
+        {
+          "id": "damage",
+          "score": 0.22881902105516227
+        },
+        {
+          "id": "minimum",
+          "score": 0.1870763119377338
+        },
+        {
+          "id": "frozen",
+          "score": 0.036717114241783415
+        }
+      ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
         {
           "id": "pay",
@@ -287,6 +445,50 @@
         {
           "id": "frozen",
           "score": 0.0006605730453531735
+        }
+      ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "pay",
+          "score": 0.6447867026314015
+        },
+        {
+          "id": "damage",
+          "score": 0.0021570421766258048
+        },
+        {
+          "id": "frozen",
+          "score": 0.0020172660052899054
+        },
+        {
+          "id": "minimum",
+          "score": 0.0019540853745148314
+        },
+        {
+          "id": "audit",
+          "score": 0.0017614059586690209
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "pay",
+          "score": 0.5115404891293933
+        },
+        {
+          "id": "minimum",
+          "score": 0.33115992532640276
+        },
+        {
+          "id": "audit",
+          "score": 0.23620669798496216
+        },
+        {
+          "id": "damage",
+          "score": 0.11667810545050954
+        },
+        {
+          "id": "frozen",
+          "score": 0.06702398738088759
         }
       ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
@@ -362,6 +564,50 @@
           "score": 0.01114303103123525
         }
       ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "returns",
+          "score": 0.09224797436495977
+        },
+        {
+          "id": "damage",
+          "score": 0.06365225715922077
+        },
+        {
+          "id": "delivery",
+          "score": 0.04893312981403335
+        },
+        {
+          "id": "frozen",
+          "score": 0.013725585443008092
+        },
+        {
+          "id": "audit",
+          "score": 0.004169624626256227
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "damage",
+          "score": 0.41935464863099065
+        },
+        {
+          "id": "returns",
+          "score": 0.4148010136829559
+        },
+        {
+          "id": "frozen",
+          "score": 0.34383204682417645
+        },
+        {
+          "id": "delivery",
+          "score": 0.33340378932244935
+        },
+        {
+          "id": "audit",
+          "score": 0.19862792882379537
+        }
+      ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
         {
           "id": "delivery",
@@ -433,6 +679,50 @@
         {
           "id": "minimum",
           "score": 0.0019518017961788299
+        }
+      ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "damage",
+          "score": 0.06556551875438721
+        },
+        {
+          "id": "frozen",
+          "score": 0.01188514294229645
+        },
+        {
+          "id": "delivery",
+          "score": 0.005652458162923562
+        },
+        {
+          "id": "pay",
+          "score": 0.004132602011182148
+        },
+        {
+          "id": "minimum",
+          "score": 0.0019325910367314265
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "damage",
+          "score": 0.43368509572253405
+        },
+        {
+          "id": "minimum",
+          "score": 0.26645268186448956
+        },
+        {
+          "id": "frozen",
+          "score": 0.203478540750804
+        },
+        {
+          "id": "pay",
+          "score": 0.17164943292082077
+        },
+        {
+          "id": "delivery",
+          "score": 0.05937421736542146
         }
       ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
@@ -508,6 +798,50 @@
           "score": 0.000466912602205454
         }
       ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "frozen",
+          "score": 0.9934981116987512
+        },
+        {
+          "id": "pallets",
+          "score": 0.027663189198916947
+        },
+        {
+          "id": "allergens",
+          "score": 0.007868996975128153
+        },
+        {
+          "id": "returns",
+          "score": 0.0030925838075214983
+        },
+        {
+          "id": "minimum",
+          "score": 0.000840848468147054
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "frozen",
+          "score": 0.728969918747827
+        },
+        {
+          "id": "pallets",
+          "score": 0.44869071045315717
+        },
+        {
+          "id": "minimum",
+          "score": 0.3993590549673893
+        },
+        {
+          "id": "returns",
+          "score": 0.32655757155932486
+        },
+        {
+          "id": "allergens",
+          "score": 0.30319617521802533
+        }
+      ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
         {
           "id": "frozen",
@@ -579,6 +913,50 @@
         {
           "id": "frozen",
           "score": 0.00043275748065374584
+        }
+      ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "contact",
+          "score": 0.9401426250441995
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.02095303768002772
+        },
+        {
+          "id": "allergens",
+          "score": 0.015408368334551427
+        },
+        {
+          "id": "minimum",
+          "score": 0.010567950476602058
+        },
+        {
+          "id": "frozen",
+          "score": 0.005962153744965514
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "contact",
+          "score": 0.41382476934781026
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.33379232725473756
+        },
+        {
+          "id": "minimum",
+          "score": 0.24250529081968003
+        },
+        {
+          "id": "allergens",
+          "score": 0.15223918335544817
+        },
+        {
+          "id": "frozen",
+          "score": 0.1086386658417065
         }
       ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
@@ -654,6 +1032,50 @@
           "score": 0.004419427210487696
         }
       ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "discount",
+          "score": 0.6322902528492816
+        },
+        {
+          "id": "minimum",
+          "score": 0.5566535045066575
+        },
+        {
+          "id": "price_change",
+          "score": 0.09198322420937834
+        },
+        {
+          "id": "contact",
+          "score": 0.02281967970659587
+        },
+        {
+          "id": "frozen",
+          "score": 0.0034870908161516124
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "discount",
+          "score": 0.6579639075919745
+        },
+        {
+          "id": "minimum",
+          "score": 0.48718007619686754
+        },
+        {
+          "id": "price_change",
+          "score": 0.4599601656276212
+        },
+        {
+          "id": "contact",
+          "score": 0.4011994038400412
+        },
+        {
+          "id": "frozen",
+          "score": 0.14646239112810033
+        }
+      ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
         {
           "id": "discount",
@@ -725,6 +1147,50 @@
         {
           "id": "minimum",
           "score": 0.00025584514143873907
+        }
+      ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "allergens",
+          "score": 0.9721391988927212
+        },
+        {
+          "id": "frozen",
+          "score": 0.003473401214462936
+        },
+        {
+          "id": "damage",
+          "score": 0.0009714784799827228
+        },
+        {
+          "id": "organic",
+          "score": 0.0009582959190765021
+        },
+        {
+          "id": "minimum",
+          "score": 0.0008906280185870741
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "allergens",
+          "score": 0.5472779051558989
+        },
+        {
+          "id": "frozen",
+          "score": 0.3340168047535525
+        },
+        {
+          "id": "damage",
+          "score": 0.2825781016710216
+        },
+        {
+          "id": "organic",
+          "score": 0.2399038960866518
+        },
+        {
+          "id": "minimum",
+          "score": 0.1746973104693296
         }
       ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
@@ -800,6 +1266,50 @@
           "score": 0.002531433967818737
         }
       ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "minimum",
+          "score": 0.5032893913275199
+        },
+        {
+          "id": "contact",
+          "score": 0.10543854901737061
+        },
+        {
+          "id": "pay",
+          "score": 0.02667948686607382
+        },
+        {
+          "id": "pallets",
+          "score": 0.021558923237192867
+        },
+        {
+          "id": "frozen",
+          "score": 0.015162374226067893
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "minimum",
+          "score": 0.5096045679159011
+        },
+        {
+          "id": "contact",
+          "score": 0.36806623424277374
+        },
+        {
+          "id": "pallets",
+          "score": 0.3398279127692638
+        },
+        {
+          "id": "frozen",
+          "score": 0.31817920973573316
+        },
+        {
+          "id": "pay",
+          "score": 0.2400863673020774
+        }
+      ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
         {
           "id": "minimum",
@@ -871,6 +1381,50 @@
         {
           "id": "pay",
           "score": 0.0032950756286545435
+        }
+      ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "invoice_format",
+          "score": 0.3182723051296072
+        },
+        {
+          "id": "allergens",
+          "score": 0.05854877465564307
+        },
+        {
+          "id": "damage",
+          "score": 0.010113513035133618
+        },
+        {
+          "id": "frozen",
+          "score": 0.00731177114736132
+        },
+        {
+          "id": "pay",
+          "score": 0.007213488788222843
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "invoice_format",
+          "score": 0.43625781025333527
+        },
+        {
+          "id": "allergens",
+          "score": 0.3712265009374433
+        },
+        {
+          "id": "damage",
+          "score": 0.3472733179118186
+        },
+        {
+          "id": "frozen",
+          "score": 0.3022698865288078
+        },
+        {
+          "id": "pay",
+          "score": 0.2175291457354978
         }
       ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
@@ -946,6 +1500,50 @@
           "score": 0.0008283612625812085
         }
       ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "pallets",
+          "score": 0.8638609942784403
+        },
+        {
+          "id": "frozen",
+          "score": 0.0010280634723986767
+        },
+        {
+          "id": "damage",
+          "score": 0.0005080071047732437
+        },
+        {
+          "id": "minimum",
+          "score": 0.0003584786708926251
+        },
+        {
+          "id": "allergens",
+          "score": 0.00031779618454644536
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "pallets",
+          "score": 0.6158793567672493
+        },
+        {
+          "id": "minimum",
+          "score": 0.3142948684365458
+        },
+        {
+          "id": "frozen",
+          "score": 0.26185911500454906
+        },
+        {
+          "id": "damage",
+          "score": 0.20744679832689245
+        },
+        {
+          "id": "allergens",
+          "score": 0.06067750230044846
+        }
+      ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
         {
           "id": "pallets",
@@ -1017,6 +1615,50 @@
         {
           "id": "audit",
           "score": 0.003018441579910472
+        }
+      ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "organic",
+          "score": 0.832544139166873
+        },
+        {
+          "id": "audit",
+          "score": 0.0070697273782500455
+        },
+        {
+          "id": "allergens",
+          "score": 0.002389661201572866
+        },
+        {
+          "id": "damage",
+          "score": 0.0020484554345789256
+        },
+        {
+          "id": "frozen",
+          "score": 0.0010959587762597934
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "organic",
+          "score": 0.5439702543720601
+        },
+        {
+          "id": "damage",
+          "score": 0.22660543864938154
+        },
+        {
+          "id": "allergens",
+          "score": 0.17347092964034685
+        },
+        {
+          "id": "audit",
+          "score": 0.14454485983158452
+        },
+        {
+          "id": "frozen",
+          "score": 0.12729219727607896
         }
       ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
@@ -1092,6 +1734,50 @@
           "score": 0.000597161466895383
         }
       ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "price_change",
+          "score": 0.9498013489645695
+        },
+        {
+          "id": "audit",
+          "score": 0.08593366918441375
+        },
+        {
+          "id": "frozen",
+          "score": 0.002037308995137766
+        },
+        {
+          "id": "contact",
+          "score": 0.001948999531903126
+        },
+        {
+          "id": "minimum",
+          "score": 0.0005745188919490949
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "price_change",
+          "score": 0.5516629410819271
+        },
+        {
+          "id": "frozen",
+          "score": 0.3612141611072229
+        },
+        {
+          "id": "audit",
+          "score": 0.31476024578812406
+        },
+        {
+          "id": "contact",
+          "score": 0.2806853974219605
+        },
+        {
+          "id": "minimum",
+          "score": 0.27002340024031474
+        }
+      ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
         {
           "id": "price_change",
@@ -1163,6 +1849,50 @@
         {
           "id": "organic",
           "score": 0.0011347623044735446
+        }
+      ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "returns",
+          "score": 0.769267124687604
+        },
+        {
+          "id": "frozen",
+          "score": 0.02287256935673983
+        },
+        {
+          "id": "minimum",
+          "score": 0.0077469953086272275
+        },
+        {
+          "id": "pallets",
+          "score": 0.005441522349762861
+        },
+        {
+          "id": "organic",
+          "score": 0.004067973448324456
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "returns",
+          "score": 0.4750506925351331
+        },
+        {
+          "id": "pallets",
+          "score": 0.40564665287844004
+        },
+        {
+          "id": "organic",
+          "score": 0.35376209837967904
+        },
+        {
+          "id": "minimum",
+          "score": 0.3226859099480355
+        },
+        {
+          "id": "frozen",
+          "score": 0.288602807411636
         }
       ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
@@ -1238,6 +1968,50 @@
           "score": 0.010670949737022728
         }
       ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "audit",
+          "score": 0.44718350647528965
+        },
+        {
+          "id": "damage",
+          "score": 0.015638164984398
+        },
+        {
+          "id": "delivery",
+          "score": 0.014349953701396724
+        },
+        {
+          "id": "pallets",
+          "score": 0.005342267689913007
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.004425240469240762
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "audit",
+          "score": 0.499389015675089
+        },
+        {
+          "id": "damage",
+          "score": 0.34711140796631224
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.28935948974625636
+        },
+        {
+          "id": "delivery",
+          "score": 0.2760364137724939
+        },
+        {
+          "id": "pallets",
+          "score": 0.22534508474042816
+        }
+      ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
         {
           "id": "audit",
@@ -1309,6 +2083,50 @@
         {
           "id": "frozen",
           "score": 0.007066996524930223
+        }
+      ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "delivery",
+          "score": 0.39252656052019447
+        },
+        {
+          "id": "minimum",
+          "score": 0.02006867495320148
+        },
+        {
+          "id": "frozen",
+          "score": 0.01625656850130432
+        },
+        {
+          "id": "pay",
+          "score": 0.011504406856029652
+        },
+        {
+          "id": "returns",
+          "score": 0.010543771157153952
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "delivery",
+          "score": 0.40034085624863625
+        },
+        {
+          "id": "frozen",
+          "score": 0.3590116410414383
+        },
+        {
+          "id": "minimum",
+          "score": 0.3078432099368111
+        },
+        {
+          "id": "returns",
+          "score": 0.289646830718218
+        },
+        {
+          "id": "pay",
+          "score": 0.2850775085469608
         }
       ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
@@ -1384,6 +2202,50 @@
           "score": 0.005318270790042696
         }
       ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "pay",
+          "score": 0.5316220755930532
+        },
+        {
+          "id": "returns",
+          "score": 0.3491494289377195
+        },
+        {
+          "id": "price_change",
+          "score": 0.21388911131494606
+        },
+        {
+          "id": "minimum",
+          "score": 0.07620809127785289
+        },
+        {
+          "id": "audit",
+          "score": 0.06827076109692687
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "pay",
+          "score": 0.4035267907254997
+        },
+        {
+          "id": "returns",
+          "score": 0.2260808091680229
+        },
+        {
+          "id": "price_change",
+          "score": 0.08555677897198881
+        },
+        {
+          "id": "minimum",
+          "score": 0.04666412490028302
+        },
+        {
+          "id": "audit",
+          "score": 0.0405362965405873
+        }
+      ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
         {
           "id": "pay",
@@ -1455,6 +2317,50 @@
         {
           "id": "minimum",
           "score": 0.014689071654400903
+        }
+      ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "delivery",
+          "score": 0.7286123731848783
+        },
+        {
+          "id": "frozen",
+          "score": 0.24737053382839358
+        },
+        {
+          "id": "pallets",
+          "score": 0.13128197640644979
+        },
+        {
+          "id": "pay",
+          "score": 0.10763629543846863
+        },
+        {
+          "id": "minimum",
+          "score": 0.09427417274156247
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "delivery",
+          "score": 0.37647362689178415
+        },
+        {
+          "id": "pallets",
+          "score": 0.3042678493609899
+        },
+        {
+          "id": "frozen",
+          "score": 0.2965803869538061
+        },
+        {
+          "id": "minimum",
+          "score": 0.22699934972917582
+        },
+        {
+          "id": "pay",
+          "score": 0.10390693378950819
         }
       ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
@@ -1530,6 +2436,50 @@
           "score": 0.0011198000736001462
         }
       ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "damage",
+          "score": 0.5215110461041716
+        },
+        {
+          "id": "audit",
+          "score": 0.016256309228881508
+        },
+        {
+          "id": "frozen",
+          "score": 0.012391765244491102
+        },
+        {
+          "id": "organic",
+          "score": 0.011440999990783811
+        },
+        {
+          "id": "minimum",
+          "score": 0.005038109021754749
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "damage",
+          "score": 0.3652788611799391
+        },
+        {
+          "id": "frozen",
+          "score": 0.12007336776045238
+        },
+        {
+          "id": "minimum",
+          "score": 0.07920642899132305
+        },
+        {
+          "id": "organic",
+          "score": 0.03737222589938488
+        },
+        {
+          "id": "audit",
+          "score": 0.036806528662318275
+        }
+      ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
         {
           "id": "damage",
@@ -1601,6 +2551,50 @@
         {
           "id": "minimum",
           "score": 0.0010188862435901455
+        }
+      ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "frozen",
+          "score": 0.9176964396955039
+        },
+        {
+          "id": "damage",
+          "score": 0.12464937907868294
+        },
+        {
+          "id": "allergens",
+          "score": 0.021186087164133977
+        },
+        {
+          "id": "organic",
+          "score": 0.018166773744344465
+        },
+        {
+          "id": "minimum",
+          "score": 0.000961576084031957
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "frozen",
+          "score": 0.5655067488519505
+        },
+        {
+          "id": "damage",
+          "score": 0.06637295473564217
+        },
+        {
+          "id": "organic",
+          "score": 0.04616334961890461
+        },
+        {
+          "id": "minimum",
+          "score": 0.038974918725929696
+        },
+        {
+          "id": "allergens",
+          "score": 0.03788583000749355
         }
       ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
@@ -1676,6 +2670,50 @@
           "score": 0.000530383380929434
         }
       ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "contact",
+          "score": 0.9853907015091944
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.2104358356057022
+        },
+        {
+          "id": "audit",
+          "score": 0.1266815938854938
+        },
+        {
+          "id": "minimum",
+          "score": 0.07965217831209166
+        },
+        {
+          "id": "organic",
+          "score": 0.026235345737428008
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "contact",
+          "score": 0.2871062986888647
+        },
+        {
+          "id": "minimum",
+          "score": 0.16077823327989893
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.07380835728029786
+        },
+        {
+          "id": "audit",
+          "score": 0.038637100954987985
+        },
+        {
+          "id": "organic",
+          "score": 0.035748366104946465
+        }
+      ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
         {
           "id": "contact",
@@ -1747,6 +2785,50 @@
         {
           "id": "frozen",
           "score": 0.009797652230521179
+        }
+      ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "discount",
+          "score": 0.9211925508094295
+        },
+        {
+          "id": "minimum",
+          "score": 0.7102099690712801
+        },
+        {
+          "id": "pay",
+          "score": 0.1460344931564165
+        },
+        {
+          "id": "contact",
+          "score": 0.09292092487185426
+        },
+        {
+          "id": "frozen",
+          "score": 0.023002539437076766
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "discount",
+          "score": 0.5390294071482382
+        },
+        {
+          "id": "minimum",
+          "score": 0.3998186348622861
+        },
+        {
+          "id": "pay",
+          "score": 0.1492458524541275
+        },
+        {
+          "id": "contact",
+          "score": 0.10298191364750282
+        },
+        {
+          "id": "frozen",
+          "score": 0.0436735613819544
         }
       ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
@@ -1822,6 +2904,50 @@
           "score": 0.0018499768258724571
         }
       ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "allergens",
+          "score": 0.7681403042671652
+        },
+        {
+          "id": "organic",
+          "score": 0.043627479829536825
+        },
+        {
+          "id": "damage",
+          "score": 0.031056929273556952
+        },
+        {
+          "id": "audit",
+          "score": 0.005321253171889665
+        },
+        {
+          "id": "minimum",
+          "score": 0.0035577049542275235
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "allergens",
+          "score": 0.22600716861278314
+        },
+        {
+          "id": "minimum",
+          "score": 0.037382691537680965
+        },
+        {
+          "id": "damage",
+          "score": 0.036721440420481366
+        },
+        {
+          "id": "organic",
+          "score": 0.036321889119875474
+        },
+        {
+          "id": "audit",
+          "score": 0.035233311182289694
+        }
+      ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
         {
           "id": "allergens",
@@ -1893,6 +3019,50 @@
         {
           "id": "contact",
           "score": 0.001810002527758185
+        }
+      ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "minimum",
+          "score": 0.968143791558101
+        },
+        {
+          "id": "discount",
+          "score": 0.5650984203262633
+        },
+        {
+          "id": "contact",
+          "score": 0.06568134594600751
+        },
+        {
+          "id": "price_change",
+          "score": 0.04888981935319229
+        },
+        {
+          "id": "pay",
+          "score": 0.04338343756233089
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "minimum",
+          "score": 0.5056442120639504
+        },
+        {
+          "id": "discount",
+          "score": 0.37202349510096344
+        },
+        {
+          "id": "contact",
+          "score": 0.11262911954377919
+        },
+        {
+          "id": "pay",
+          "score": 0.0832754491443423
+        },
+        {
+          "id": "price_change",
+          "score": 0.042366523437872415
         }
       ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
@@ -1968,6 +3138,50 @@
           "score": 0.01501474095373082
         }
       ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "invoice_format",
+          "score": 0.4282928995377327
+        },
+        {
+          "id": "organic",
+          "score": 0.08028959072768745
+        },
+        {
+          "id": "damage",
+          "score": 0.034431126222502204
+        },
+        {
+          "id": "minimum",
+          "score": 0.0227848242923196
+        },
+        {
+          "id": "pay",
+          "score": 0.02220138417369319
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "damage",
+          "score": 0.372848210200943
+        },
+        {
+          "id": "organic",
+          "score": 0.35199916789309826
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.32152920904207677
+        },
+        {
+          "id": "pay",
+          "score": 0.24191089706201488
+        },
+        {
+          "id": "minimum",
+          "score": 0.14782708932331792
+        }
+      ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
         {
           "id": "invoice_format",
@@ -2039,6 +3253,50 @@
         {
           "id": "organic",
           "score": 0.0019474020272239332
+        }
+      ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "pallets",
+          "score": 0.9516080100826987
+        },
+        {
+          "id": "frozen",
+          "score": 0.27803202151083106
+        },
+        {
+          "id": "discount",
+          "score": 0.04415654692205565
+        },
+        {
+          "id": "minimum",
+          "score": 0.03198675708329133
+        },
+        {
+          "id": "organic",
+          "score": 0.010906436641376253
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "pallets",
+          "score": 0.43834630089645216
+        },
+        {
+          "id": "discount",
+          "score": 0.22402452892409996
+        },
+        {
+          "id": "minimum",
+          "score": 0.12021169344313187
+        },
+        {
+          "id": "frozen",
+          "score": 0.05267572225899363
+        },
+        {
+          "id": "organic",
+          "score": 0.03575600177313603
         }
       ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
@@ -2114,6 +3372,50 @@
           "score": 0.0011841581278569844
         }
       ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "price_change",
+          "score": 0.9842340662789876
+        },
+        {
+          "id": "damage",
+          "score": 0.3186261197739439
+        },
+        {
+          "id": "pay",
+          "score": 0.07937446050681218
+        },
+        {
+          "id": "audit",
+          "score": 0.04055698930082978
+        },
+        {
+          "id": "minimum",
+          "score": 0.015468112516802057
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "price_change",
+          "score": 0.5382302401645188
+        },
+        {
+          "id": "pay",
+          "score": 0.3222108359440752
+        },
+        {
+          "id": "damage",
+          "score": 0.21447459497499813
+        },
+        {
+          "id": "audit",
+          "score": 0.0661516258410719
+        },
+        {
+          "id": "minimum",
+          "score": 0.05753023937429764
+        }
+      ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
         {
           "id": "price_change",
@@ -2185,6 +3487,50 @@
         {
           "id": "organic",
           "score": 0.014825323712588968
+        }
+      ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "returns",
+          "score": 0.9549920933440119
+        },
+        {
+          "id": "damage",
+          "score": 0.2949954898645673
+        },
+        {
+          "id": "frozen",
+          "score": 0.07141338169959435
+        },
+        {
+          "id": "organic",
+          "score": 0.06015268948125158
+        },
+        {
+          "id": "minimum",
+          "score": 0.004660605834344064
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "returns",
+          "score": 0.419983969198692
+        },
+        {
+          "id": "damage",
+          "score": 0.36751829151579357
+        },
+        {
+          "id": "minimum",
+          "score": 0.28248096034480197
+        },
+        {
+          "id": "frozen",
+          "score": 0.208059400630922
+        },
+        {
+          "id": "organic",
+          "score": 0.05791763212714002
         }
       ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
@@ -2260,6 +3606,50 @@
           "score": 0.010296582838891564
         }
       ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "pay",
+          "score": 0.6113523890731479
+        },
+        {
+          "id": "returns",
+          "score": 0.2182697082640588
+        },
+        {
+          "id": "price_change",
+          "score": 0.10712358213751141
+        },
+        {
+          "id": "minimum",
+          "score": 0.03197327237302587
+        },
+        {
+          "id": "audit",
+          "score": 0.023842718595119515
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "pay",
+          "score": 0.28134496049772434
+        },
+        {
+          "id": "price_change",
+          "score": 0.10296319449269016
+        },
+        {
+          "id": "returns",
+          "score": 0.06615159638418205
+        },
+        {
+          "id": "minimum",
+          "score": 0.058224870339159546
+        },
+        {
+          "id": "audit",
+          "score": 0.04143725512412027
+        }
+      ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
         {
           "id": "pay",
@@ -2331,6 +3721,50 @@
         {
           "id": "audit",
           "score": 0.03408002967998923
+        }
+      ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "delivery",
+          "score": 0.1490170321664657
+        },
+        {
+          "id": "damage",
+          "score": 0.11366250321178688
+        },
+        {
+          "id": "returns",
+          "score": 0.10111341045114516
+        },
+        {
+          "id": "audit",
+          "score": 0.05144973215620027
+        },
+        {
+          "id": "pay",
+          "score": 0.04070861111500371
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "damage",
+          "score": 0.37550134129356527
+        },
+        {
+          "id": "returns",
+          "score": 0.3310534861318342
+        },
+        {
+          "id": "audit",
+          "score": 0.3062981198525321
+        },
+        {
+          "id": "pay",
+          "score": 0.27907194357847187
+        },
+        {
+          "id": "delivery",
+          "score": 0.10551870041144591
         }
       ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
@@ -2406,6 +3840,50 @@
           "score": 0.0036942743645082318
         }
       ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "damage",
+          "score": 0.3075905187845255
+        },
+        {
+          "id": "returns",
+          "score": 0.08129231506492518
+        },
+        {
+          "id": "pay",
+          "score": 0.06051438344588601
+        },
+        {
+          "id": "audit",
+          "score": 0.043040296082355406
+        },
+        {
+          "id": "frozen",
+          "score": 0.022185645132030293
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "damage",
+          "score": 0.3172823138879879
+        },
+        {
+          "id": "frozen",
+          "score": 0.22178676071316072
+        },
+        {
+          "id": "returns",
+          "score": 0.1291381257907337
+        },
+        {
+          "id": "audit",
+          "score": 0.049525215247134234
+        },
+        {
+          "id": "pay",
+          "score": 0.03729184603578627
+        }
+      ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
         {
           "id": "damage",
@@ -2477,6 +3955,50 @@
         {
           "id": "minimum",
           "score": 0.002403177712461572
+        }
+      ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "frozen",
+          "score": 0.8701675655569705
+        },
+        {
+          "id": "pallets",
+          "score": 0.44298590233155116
+        },
+        {
+          "id": "allergens",
+          "score": 0.4031081394229145
+        },
+        {
+          "id": "damage",
+          "score": 0.21494853127880123
+        },
+        {
+          "id": "minimum",
+          "score": 0.021048048560660955
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "frozen",
+          "score": 0.485948183693176
+        },
+        {
+          "id": "pallets",
+          "score": 0.14675345250380586
+        },
+        {
+          "id": "allergens",
+          "score": 0.08524850003573316
+        },
+        {
+          "id": "minimum",
+          "score": 0.06825417160896582
+        },
+        {
+          "id": "damage",
+          "score": 0.04827206240056098
         }
       ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
@@ -2552,6 +4074,50 @@
           "score": 0.00017815659961568093
         }
       ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "contact",
+          "score": 0.9060320091165781
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.13322993843513872
+        },
+        {
+          "id": "delivery",
+          "score": 0.11606323956414719
+        },
+        {
+          "id": "minimum",
+          "score": 0.05576103327059843
+        },
+        {
+          "id": "pay",
+          "score": 0.03887410625205203
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "contact",
+          "score": 0.3071747774789976
+        },
+        {
+          "id": "minimum",
+          "score": 0.24419460881171506
+        },
+        {
+          "id": "delivery",
+          "score": 0.12012816744670449
+        },
+        {
+          "id": "pay",
+          "score": 0.10510495716911646
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.06648414331210016
+        }
+      ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
         {
           "id": "contact",
@@ -2623,6 +4189,50 @@
         {
           "id": "pallets",
           "score": 0.020310206107524178
+        }
+      ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "discount",
+          "score": 0.651609401280141
+        },
+        {
+          "id": "minimum",
+          "score": 0.420969539146102
+        },
+        {
+          "id": "pallets",
+          "score": 0.13041390616248247
+        },
+        {
+          "id": "pay",
+          "score": 0.08441267393669082
+        },
+        {
+          "id": "price_change",
+          "score": 0.05319019987020541
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "discount",
+          "score": 0.5098917223717184
+        },
+        {
+          "id": "minimum",
+          "score": 0.38410624642920815
+        },
+        {
+          "id": "pay",
+          "score": 0.2932701285681394
+        },
+        {
+          "id": "price_change",
+          "score": 0.17706646750514324
+        },
+        {
+          "id": "pallets",
+          "score": 0.044731058447664014
         }
       ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
@@ -2698,6 +4308,50 @@
           "score": 0.003828513340560514
         }
       ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "organic",
+          "score": 0.5085398780140618
+        },
+        {
+          "id": "allergens",
+          "score": 0.42439754989240885
+        },
+        {
+          "id": "frozen",
+          "score": 0.0991846150170719
+        },
+        {
+          "id": "contact",
+          "score": 0.0288160500121296
+        },
+        {
+          "id": "minimum",
+          "score": 0.023108491925160093
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "allergens",
+          "score": 0.48673756245505656
+        },
+        {
+          "id": "organic",
+          "score": 0.272747634191073
+        },
+        {
+          "id": "minimum",
+          "score": 0.06770274529108616
+        },
+        {
+          "id": "contact",
+          "score": 0.05817127857845102
+        },
+        {
+          "id": "frozen",
+          "score": 0.04825071871340276
+        }
+      ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
         {
           "id": "allergens",
@@ -2769,6 +4423,50 @@
         {
           "id": "delivery",
           "score": 0.0037097581471812325
+        }
+      ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "minimum",
+          "score": 0.7550157683595771
+        },
+        {
+          "id": "discount",
+          "score": 0.48944833349044
+        },
+        {
+          "id": "pay",
+          "score": 0.06078356830878551
+        },
+        {
+          "id": "pallets",
+          "score": 0.04143946169866973
+        },
+        {
+          "id": "delivery",
+          "score": 0.015407927062322429
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "discount",
+          "score": 0.3112894103831901
+        },
+        {
+          "id": "minimum",
+          "score": 0.2859897695386647
+        },
+        {
+          "id": "pay",
+          "score": 0.1099166703936586
+        },
+        {
+          "id": "pallets",
+          "score": 0.0809628727560425
+        },
+        {
+          "id": "delivery",
+          "score": 0.04270664803190934
         }
       ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
@@ -2844,6 +4542,50 @@
           "score": 0.01415075050188763
         }
       ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "frozen",
+          "score": 0.08526294725815498
+        },
+        {
+          "id": "delivery",
+          "score": 0.07180930254526326
+        },
+        {
+          "id": "returns",
+          "score": 0.024034273616004735
+        },
+        {
+          "id": "pay",
+          "score": 0.020630596701016055
+        },
+        {
+          "id": "minimum",
+          "score": 0.014999882398889181
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "returns",
+          "score": 0.3208632780469843
+        },
+        {
+          "id": "delivery",
+          "score": 0.2666571438189728
+        },
+        {
+          "id": "minimum",
+          "score": 0.17399052714287533
+        },
+        {
+          "id": "frozen",
+          "score": 0.1041751394691235
+        },
+        {
+          "id": "pay",
+          "score": 0.03821434327316708
+        }
+      ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
         {
           "id": "delivery",
@@ -2915,6 +4657,50 @@
         {
           "id": "minimum",
           "score": 0.0005340001844851914
+        }
+      ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "price_change",
+          "score": 0.9893597742839674
+        },
+        {
+          "id": "audit",
+          "score": 0.1270751466531271
+        },
+        {
+          "id": "pay",
+          "score": 0.09309203860447442
+        },
+        {
+          "id": "delivery",
+          "score": 0.047533439962390844
+        },
+        {
+          "id": "minimum",
+          "score": 0.04219268311728098
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "price_change",
+          "score": 0.6846557395883247
+        },
+        {
+          "id": "pay",
+          "score": 0.3093188069157763
+        },
+        {
+          "id": "audit",
+          "score": 0.2500837576089445
+        },
+        {
+          "id": "minimum",
+          "score": 0.13910182684205466
+        },
+        {
+          "id": "delivery",
+          "score": 0.07360506398593829
         }
       ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
@@ -2990,6 +4776,50 @@
           "score": 0.009486102959197875
         }
       ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "allergens",
+          "score": 0.971370028959271
+        },
+        {
+          "id": "organic",
+          "score": 0.0010083233679625775
+        },
+        {
+          "id": "frozen",
+          "score": 0.000852031452265386
+        },
+        {
+          "id": "damage",
+          "score": 0.0007428316449905731
+        },
+        {
+          "id": "minimum",
+          "score": 0.0004530652028062377
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "allergens",
+          "score": 0.5741678143826802
+        },
+        {
+          "id": "frozen",
+          "score": 0.3700428141074468
+        },
+        {
+          "id": "damage",
+          "score": 0.1733922688880325
+        },
+        {
+          "id": "organic",
+          "score": 0.13912294181491813
+        },
+        {
+          "id": "minimum",
+          "score": 0.10648510139254339
+        }
+      ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
         {
           "id": "allergens",
@@ -3061,6 +4891,50 @@
         {
           "id": "returns",
           "score": 0.0009464676966338908
+        }
+      ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "delivery",
+          "score": 0.7101369729727642
+        },
+        {
+          "id": "pallets",
+          "score": 0.0011108451085004376
+        },
+        {
+          "id": "pay",
+          "score": 0.0007901577127844674
+        },
+        {
+          "id": "frozen",
+          "score": 0.0005230739627244202
+        },
+        {
+          "id": "returns",
+          "score": 0.0003800801591384764
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "delivery",
+          "score": 0.5709101989716737
+        },
+        {
+          "id": "pay",
+          "score": 0.09416856909846502
+        },
+        {
+          "id": "frozen",
+          "score": 0.07203381942970523
+        },
+        {
+          "id": "pallets",
+          "score": 0.04383375391948645
+        },
+        {
+          "id": "returns",
+          "score": 0.038509645587977905
         }
       ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
@@ -3136,6 +5010,50 @@
           "score": 0.00029939361980281114
         }
       ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "wine",
+          "score": 0.7767460244566273
+        },
+        {
+          "id": "pay",
+          "score": 0.0008281461973842189
+        },
+        {
+          "id": "delivery",
+          "score": 0.0007505027511634859
+        },
+        {
+          "id": "damage",
+          "score": 0.00031796559422870717
+        },
+        {
+          "id": "fish",
+          "score": 0.0003165639446510144
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "wine",
+          "score": 0.6266442692789316
+        },
+        {
+          "id": "delivery",
+          "score": 0.22119714280441613
+        },
+        {
+          "id": "fish",
+          "score": 0.09171669426624857
+        },
+        {
+          "id": "damage",
+          "score": 0.03732645898470875
+        },
+        {
+          "id": "pay",
+          "score": 0.0366119023726251
+        }
+      ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
         {
           "id": "wine",
@@ -3207,6 +5125,50 @@
         {
           "id": "organic",
           "score": 0.005456295552844743
+        }
+      ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "pallets",
+          "score": 0.9865096331653538
+        },
+        {
+          "id": "minimum",
+          "score": 0.005678562806808669
+        },
+        {
+          "id": "discount",
+          "score": 0.004571991075416833
+        },
+        {
+          "id": "organic",
+          "score": 0.0020757556776408834
+        },
+        {
+          "id": "price_change",
+          "score": 0.0011309631317500837
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "pallets",
+          "score": 0.6019538820746673
+        },
+        {
+          "id": "discount",
+          "score": 0.4854380497840976
+        },
+        {
+          "id": "minimum",
+          "score": 0.40417190740971093
+        },
+        {
+          "id": "organic",
+          "score": 0.30686048283735223
+        },
+        {
+          "id": "price_change",
+          "score": 0.21467110015805133
         }
       ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
@@ -3282,6 +5244,50 @@
           "score": 0.000053813303614854315
         }
       ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "pay",
+          "score": 0.13538603381864137
+        },
+        {
+          "id": "delivery",
+          "score": 0.005129668102317098
+        },
+        {
+          "id": "bread",
+          "score": 0.00387897843644095
+        },
+        {
+          "id": "fish",
+          "score": 0.00331268704460263
+        },
+        {
+          "id": "wine",
+          "score": 0.0005121006948440385
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "pay",
+          "score": 0.5210321343683033
+        },
+        {
+          "id": "fish",
+          "score": 0.2150988564435076
+        },
+        {
+          "id": "delivery",
+          "score": 0.0961205867854038
+        },
+        {
+          "id": "wine",
+          "score": 0.09263828649277003
+        },
+        {
+          "id": "bread",
+          "score": 0.042584254410477335
+        }
+      ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
         {
           "id": "pay",
@@ -3353,6 +5359,50 @@
         {
           "id": "contact",
           "score": 0.014964043351050312
+        }
+      ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "delivery",
+          "score": 0.7837529784545239
+        },
+        {
+          "id": "bread",
+          "score": 0.43225982059591583
+        },
+        {
+          "id": "pay",
+          "score": 0.12353193811250511
+        },
+        {
+          "id": "wine",
+          "score": 0.08938999417828318
+        },
+        {
+          "id": "contact",
+          "score": 0.015481283461707861
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "delivery",
+          "score": 0.4085617819023244
+        },
+        {
+          "id": "bread",
+          "score": 0.31666626609223114
+        },
+        {
+          "id": "pay",
+          "score": 0.2845320652118436
+        },
+        {
+          "id": "wine",
+          "score": 0.1386288805587674
+        },
+        {
+          "id": "contact",
+          "score": 0.12793246819731172
         }
       ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
@@ -3428,6 +5478,50 @@
           "score": 0.0036639418078673693
         }
       ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "damage",
+          "score": 0.2517395325283931
+        },
+        {
+          "id": "contact",
+          "score": 0.0723928757120737
+        },
+        {
+          "id": "delivery",
+          "score": 0.05622351614340928
+        },
+        {
+          "id": "wine",
+          "score": 0.04979650233368926
+        },
+        {
+          "id": "pay",
+          "score": 0.023484698372664342
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "damage",
+          "score": 0.15687575943573442
+        },
+        {
+          "id": "contact",
+          "score": 0.057545288456367166
+        },
+        {
+          "id": "wine",
+          "score": 0.04403427372368116
+        },
+        {
+          "id": "pay",
+          "score": 0.03748555021042613
+        },
+        {
+          "id": "delivery",
+          "score": 0.035772856759139035
+        }
+      ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
         {
           "id": "damage",
@@ -3499,6 +5593,50 @@
         {
           "id": "wine",
           "score": 0.0003960736553387197
+        }
+      ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "fish",
+          "score": 0.9742774332442649
+        },
+        {
+          "id": "bread",
+          "score": 0.0009702861466493156
+        },
+        {
+          "id": "delivery",
+          "score": 0.0009232857390239553
+        },
+        {
+          "id": "wine",
+          "score": 0.000915942733912176
+        },
+        {
+          "id": "contact",
+          "score": 0.0008578160595675264
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "fish",
+          "score": 0.5662818563501792
+        },
+        {
+          "id": "contact",
+          "score": 0.3534468042983421
+        },
+        {
+          "id": "wine",
+          "score": 0.1516430653690352
+        },
+        {
+          "id": "delivery",
+          "score": 0.08375957869016348
+        },
+        {
+          "id": "bread",
+          "score": 0.06759199525544068
         }
       ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
@@ -3574,6 +5712,50 @@
           "score": 0.0008870447598998621
         }
       ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "fish",
+          "score": 0.12208137694838207
+        },
+        {
+          "id": "bread",
+          "score": 0.09028224784788523
+        },
+        {
+          "id": "pay",
+          "score": 0.03898681546253774
+        },
+        {
+          "id": "delivery",
+          "score": 0.01277860304309142
+        },
+        {
+          "id": "contact",
+          "score": 0.007537942717845056
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "bread",
+          "score": 0.4431636744123455
+        },
+        {
+          "id": "delivery",
+          "score": 0.2040493324889242
+        },
+        {
+          "id": "contact",
+          "score": 0.05956957539722198
+        },
+        {
+          "id": "pay",
+          "score": 0.037085266640153436
+        },
+        {
+          "id": "fish",
+          "score": 0.036836495587200084
+        }
+      ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
         {
           "id": "bread",
@@ -3645,6 +5827,50 @@
         {
           "id": "wine",
           "score": 0.00011778793909387778
+        }
+      ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "contact",
+          "score": 0.9901430211876628
+        },
+        {
+          "id": "pay",
+          "score": 0.0060447912484453345
+        },
+        {
+          "id": "delivery",
+          "score": 0.0056166211825471315
+        },
+        {
+          "id": "damage",
+          "score": 0.0031250253295449985
+        },
+        {
+          "id": "wine",
+          "score": 0.0008537462158875518
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "contact",
+          "score": 0.5972057869493159
+        },
+        {
+          "id": "wine",
+          "score": 0.18704072692095444
+        },
+        {
+          "id": "damage",
+          "score": 0.13959208872340534
+        },
+        {
+          "id": "pay",
+          "score": 0.0560744702429083
+        },
+        {
+          "id": "delivery",
+          "score": 0.03636670478082147
         }
       ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
@@ -3720,6 +5946,50 @@
           "score": 0.008623371172928253
         }
       ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "contact",
+          "score": 0.06771808159042204
+        },
+        {
+          "id": "returns",
+          "score": 0.03065638999124255
+        },
+        {
+          "id": "minimum",
+          "score": 0.027721382136767978
+        },
+        {
+          "id": "pay",
+          "score": 0.01916282352459354
+        },
+        {
+          "id": "frozen",
+          "score": 0.003614675233886826
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "returns",
+          "score": 0.37767021716835425
+        },
+        {
+          "id": "minimum",
+          "score": 0.3606398659519087
+        },
+        {
+          "id": "pay",
+          "score": 0.3565767391224187
+        },
+        {
+          "id": "contact",
+          "score": 0.3501980638588288
+        },
+        {
+          "id": "frozen",
+          "score": 0.1695001365497336
+        }
+      ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
         {
           "id": "minimum",
@@ -3791,6 +6061,50 @@
         {
           "id": "frozen",
           "score": 0.004767863060599836
+        }
+      ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "discount",
+          "score": 0.27223551619183983
+        },
+        {
+          "id": "contact",
+          "score": 0.13789679943551553
+        },
+        {
+          "id": "returns",
+          "score": 0.0900292205373352
+        },
+        {
+          "id": "minimum",
+          "score": 0.08705232590766608
+        },
+        {
+          "id": "frozen",
+          "score": 0.012661491865494494
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "discount",
+          "score": 0.3864992897192206
+        },
+        {
+          "id": "minimum",
+          "score": 0.21227809272225148
+        },
+        {
+          "id": "returns",
+          "score": 0.18281976222238067
+        },
+        {
+          "id": "contact",
+          "score": 0.06325757137118393
+        },
+        {
+          "id": "frozen",
+          "score": 0.03716269316645512
         }
       ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
@@ -3866,6 +6180,50 @@
           "score": 0.010577328153049093
         }
       ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "minimum",
+          "score": 0.15273599655306433
+        },
+        {
+          "id": "pay",
+          "score": 0.09225060974750285
+        },
+        {
+          "id": "contact",
+          "score": 0.07107461384116688
+        },
+        {
+          "id": "delivery",
+          "score": 0.06356221159091383
+        },
+        {
+          "id": "frozen",
+          "score": 0.023576165833660522
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "contact",
+          "score": 0.23830697497397918
+        },
+        {
+          "id": "frozen",
+          "score": 0.2220119352081426
+        },
+        {
+          "id": "minimum",
+          "score": 0.1471525568021193
+        },
+        {
+          "id": "pay",
+          "score": 0.06920655516263138
+        },
+        {
+          "id": "delivery",
+          "score": 0.049276122816018925
+        }
+      ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
         {
           "id": "minimum",
@@ -3937,6 +6295,50 @@
         {
           "id": "returns",
           "score": 0.0007800136091448073
+        }
+      ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "audit",
+          "score": 0.007009000460427661
+        },
+        {
+          "id": "returns",
+          "score": 0.004137522787413336
+        },
+        {
+          "id": "contact",
+          "score": 0.003429819058338992
+        },
+        {
+          "id": "minimum",
+          "score": 0.002917430599445622
+        },
+        {
+          "id": "frozen",
+          "score": 0.0029014949822138265
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "returns",
+          "score": 0.3444912474933839
+        },
+        {
+          "id": "contact",
+          "score": 0.3439428089028555
+        },
+        {
+          "id": "audit",
+          "score": 0.309418841233906
+        },
+        {
+          "id": "minimum",
+          "score": 0.27358504009408546
+        },
+        {
+          "id": "frozen",
+          "score": 0.22162859824718512
         }
       ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
@@ -4012,6 +6414,50 @@
           "score": 0.002515583305127364
         }
       ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "organic",
+          "score": 0.007992991438378139
+        },
+        {
+          "id": "audit",
+          "score": 0.0063232029345004805
+        },
+        {
+          "id": "contact",
+          "score": 0.003456251996650835
+        },
+        {
+          "id": "frozen",
+          "score": 0.0031709189091344704
+        },
+        {
+          "id": "minimum",
+          "score": 0.0019909409650805806
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "organic",
+          "score": 0.2258094388631936
+        },
+        {
+          "id": "minimum",
+          "score": 0.19710775319966586
+        },
+        {
+          "id": "audit",
+          "score": 0.1391442451051841
+        },
+        {
+          "id": "contact",
+          "score": 0.12451436254693686
+        },
+        {
+          "id": "frozen",
+          "score": 0.06876256780610507
+        }
+      ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
         {
           "id": "organic",
@@ -4083,6 +6529,50 @@
         {
           "id": "frozen",
           "score": 0.00046828075849686033
+        }
+      ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "delivery",
+          "score": 0.029158139054520457
+        },
+        {
+          "id": "allergens",
+          "score": 0.007445285328034714
+        },
+        {
+          "id": "organic",
+          "score": 0.004105360989842661
+        },
+        {
+          "id": "frozen",
+          "score": 0.003593278188987827
+        },
+        {
+          "id": "minimum",
+          "score": 0.0030443061054207994
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "delivery",
+          "score": 0.3515035108373165
+        },
+        {
+          "id": "minimum",
+          "score": 0.29475082380926354
+        },
+        {
+          "id": "frozen",
+          "score": 0.1647517449204464
+        },
+        {
+          "id": "allergens",
+          "score": 0.07633437505464222
+        },
+        {
+          "id": "organic",
+          "score": 0.036770344280765074
         }
       ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
@@ -4158,6 +6648,50 @@
           "score": 0.005489998222067212
         }
       ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "minimum",
+          "score": 0.06932875268629293
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.06142382013344023
+        },
+        {
+          "id": "allergens",
+          "score": 0.05337108677539912
+        },
+        {
+          "id": "organic",
+          "score": 0.04323893825610505
+        },
+        {
+          "id": "audit",
+          "score": 0.028571190704712854
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "minimum",
+          "score": 0.31698176541385253
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.08436543988354744
+        },
+        {
+          "id": "allergens",
+          "score": 0.03745031418199791
+        },
+        {
+          "id": "audit",
+          "score": 0.03673904534883639
+        },
+        {
+          "id": "organic",
+          "score": 0.036312226531443705
+        }
+      ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
         {
           "id": "minimum",
@@ -4229,6 +6763,50 @@
         {
           "id": "allergens",
           "score": 0.00010046269489491176
+        }
+      ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "frozen",
+          "score": 0.012697535091017818
+        },
+        {
+          "id": "organic",
+          "score": 0.002351337291569202
+        },
+        {
+          "id": "pallets",
+          "score": 0.0014879813212302826
+        },
+        {
+          "id": "allergens",
+          "score": 0.0005549525874995678
+        },
+        {
+          "id": "minimum",
+          "score": 0.0004265155281545228
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "frozen",
+          "score": 0.45017011439031707
+        },
+        {
+          "id": "pallets",
+          "score": 0.3202338722966516
+        },
+        {
+          "id": "organic",
+          "score": 0.31971015624850035
+        },
+        {
+          "id": "allergens",
+          "score": 0.28385908812986943
+        },
+        {
+          "id": "minimum",
+          "score": 0.2785025048490891
         }
       ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
@@ -4304,6 +6882,50 @@
           "score": 0.0039564368842194796
         }
       ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "delivery",
+          "score": 0.09398997644514064
+        },
+        {
+          "id": "price_change",
+          "score": 0.04295447304201906
+        },
+        {
+          "id": "frozen",
+          "score": 0.02386700202966498
+        },
+        {
+          "id": "minimum",
+          "score": 0.009862034170223842
+        },
+        {
+          "id": "allergens",
+          "score": 0.003720669185347183
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "delivery",
+          "score": 0.3392762546701081
+        },
+        {
+          "id": "frozen",
+          "score": 0.27755828625095597
+        },
+        {
+          "id": "price_change",
+          "score": 0.26825751317557633
+        },
+        {
+          "id": "minimum",
+          "score": 0.2678930476691259
+        },
+        {
+          "id": "allergens",
+          "score": 0.052377223067281764
+        }
+      ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
         {
           "id": "delivery",
@@ -4375,6 +6997,50 @@
         {
           "id": "minimum",
           "score": 0.0002670977554426516
+        }
+      ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "delivery",
+          "score": 0.0023159457426935345
+        },
+        {
+          "id": "contact",
+          "score": 0.0008201227672787428
+        },
+        {
+          "id": "organic",
+          "score": 0.0007583288900323979
+        },
+        {
+          "id": "frozen",
+          "score": 0.0004845776386657054
+        },
+        {
+          "id": "minimum",
+          "score": 0.0001590613789498441
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "contact",
+          "score": 0.09743087624382557
+        },
+        {
+          "id": "delivery",
+          "score": 0.09418833882046315
+        },
+        {
+          "id": "frozen",
+          "score": 0.037026743860412215
+        },
+        {
+          "id": "minimum",
+          "score": 0.03605215378952818
+        },
+        {
+          "id": "organic",
+          "score": 0.03604596494511465
         }
       ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
@@ -4450,6 +7116,50 @@
           "score": 0.003917170901194893
         }
       ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "frozen",
+          "score": 0.014274766326818868
+        },
+        {
+          "id": "delivery",
+          "score": 0.010414897454701755
+        },
+        {
+          "id": "price_change",
+          "score": 0.0036220055429147715
+        },
+        {
+          "id": "pay",
+          "score": 0.002147380322769229
+        },
+        {
+          "id": "minimum",
+          "score": 0.0013026746951595048
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "frozen",
+          "score": 0.3668189480116648
+        },
+        {
+          "id": "delivery",
+          "score": 0.03636985481519107
+        },
+        {
+          "id": "minimum",
+          "score": 0.036170775837232175
+        },
+        {
+          "id": "price_change",
+          "score": 0.03576076972501985
+        },
+        {
+          "id": "pay",
+          "score": 0.035406593351069104
+        }
+      ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
         {
           "id": "frozen",
@@ -4521,6 +7231,50 @@
         {
           "id": "returns",
           "score": 0.009648011847161398
+        }
+      ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "delivery",
+          "score": 0.5267592710527642
+        },
+        {
+          "id": "returns",
+          "score": 0.116476737777225
+        },
+        {
+          "id": "frozen",
+          "score": 0.07652256008369876
+        },
+        {
+          "id": "pay",
+          "score": 0.07464177389078952
+        },
+        {
+          "id": "damage",
+          "score": 0.05769231452083199
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "delivery",
+          "score": 0.06325868747210082
+        },
+        {
+          "id": "frozen",
+          "score": 0.050642340631939634
+        },
+        {
+          "id": "pay",
+          "score": 0.0360225775361323
+        },
+        {
+          "id": "damage",
+          "score": 0.03599469572976788
+        },
+        {
+          "id": "returns",
+          "score": 0.035353899024346123
         }
       ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
@@ -4596,6 +7350,50 @@
           "score": 0.00014528124760846065
         }
       ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "delivery",
+          "score": 0.002182209702123695
+        },
+        {
+          "id": "pay",
+          "score": 0.00042030326542647183
+        },
+        {
+          "id": "bread",
+          "score": 0.0001941487263179967
+        },
+        {
+          "id": "contact",
+          "score": 0.00016016982527118474
+        },
+        {
+          "id": "wine",
+          "score": 0.00006487122000192631
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "contact",
+          "score": 0.19339519798782429
+        },
+        {
+          "id": "delivery",
+          "score": 0.13172212908196795
+        },
+        {
+          "id": "bread",
+          "score": 0.10616528706480069
+        },
+        {
+          "id": "pay",
+          "score": 0.08038286170373793
+        },
+        {
+          "id": "wine",
+          "score": 0.03622797163706878
+        }
+      ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
         {
           "id": "delivery",
@@ -4667,6 +7465,50 @@
         {
           "id": "invoice_format",
           "score": 0.0003912836568438409
+        }
+      ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "audit",
+          "score": 0.013933188784932167
+        },
+        {
+          "id": "contact",
+          "score": 0.0024539733163366343
+        },
+        {
+          "id": "allergens",
+          "score": 0.0006721193045558755
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.0004874136858795725
+        },
+        {
+          "id": "organic",
+          "score": 0.00025630829623816465
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "audit",
+          "score": 0.2827048749588401
+        },
+        {
+          "id": "contact",
+          "score": 0.2337905462300012
+        },
+        {
+          "id": "allergens",
+          "score": 0.06609347223617726
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.053450643167859656
+        },
+        {
+          "id": "organic",
+          "score": 0.03613608985567781
         }
       ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
@@ -4742,6 +7584,50 @@
           "score": 0.00012508034055994934
         }
       ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "minimum",
+          "score": 0.0014090274151137283
+        },
+        {
+          "id": "discount",
+          "score": 0.0013946911802253702
+        },
+        {
+          "id": "audit",
+          "score": 0.0013393582603750866
+        },
+        {
+          "id": "allergens",
+          "score": 0.0009451966068716649
+        },
+        {
+          "id": "frozen",
+          "score": 0.0008835499868161627
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "discount",
+          "score": 0.20702108669320166
+        },
+        {
+          "id": "frozen",
+          "score": 0.0933594906191311
+        },
+        {
+          "id": "allergens",
+          "score": 0.03822900620208218
+        },
+        {
+          "id": "audit",
+          "score": 0.03812149557413836
+        },
+        {
+          "id": "minimum",
+          "score": 0.03649897259525603
+        }
+      ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
         {
           "id": "frozen",
@@ -4813,6 +7699,50 @@
         {
           "id": "frozen",
           "score": 0.0013963989940768105
+        }
+      ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "pay",
+          "score": 0.008741660591759534
+        },
+        {
+          "id": "delivery",
+          "score": 0.004042663553780593
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.0015188725358675288
+        },
+        {
+          "id": "minimum",
+          "score": 0.0010609243307642606
+        },
+        {
+          "id": "frozen",
+          "score": 0.00047840966501541557
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "minimum",
+          "score": 0.13487575894579765
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.11666800655291587
+        },
+        {
+          "id": "delivery",
+          "score": 0.07367605786906187
+        },
+        {
+          "id": "pay",
+          "score": 0.06454306238050171
+        },
+        {
+          "id": "frozen",
+          "score": 0.0364054174356232
         }
       ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
@@ -4888,6 +7818,50 @@
           "score": 0.005512755007305294
         }
       ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "pay",
+          "score": 0.029075447812897157
+        },
+        {
+          "id": "returns",
+          "score": 0.02361298859875741
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.007821448509198508
+        },
+        {
+          "id": "minimum",
+          "score": 0.004440520444962802
+        },
+        {
+          "id": "frozen",
+          "score": 0.001060647434280752
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "pay",
+          "score": 0.25609801761482165
+        },
+        {
+          "id": "minimum",
+          "score": 0.23375922098717072
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.1790071788262674
+        },
+        {
+          "id": "returns",
+          "score": 0.1361319960587964
+        },
+        {
+          "id": "frozen",
+          "score": 0.036348712006215644
+        }
+      ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
         {
           "id": "pay",
@@ -4959,6 +7933,50 @@
         {
           "id": "invoice_format",
           "score": 0.0019392633376401557
+        }
+      ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "organic",
+          "score": 0.11918670196729987
+        },
+        {
+          "id": "discount",
+          "score": 0.07253100600735995
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.06875496524862494
+        },
+        {
+          "id": "minimum",
+          "score": 0.05276186584117539
+        },
+        {
+          "id": "pay",
+          "score": 0.039493443354798624
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "discount",
+          "score": 0.43425010952526977
+        },
+        {
+          "id": "minimum",
+          "score": 0.3182362109980212
+        },
+        {
+          "id": "pay",
+          "score": 0.14452211684355457
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.10486169128811026
+        },
+        {
+          "id": "organic",
+          "score": 0.03694405856235294
         }
       ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
@@ -5034,6 +8052,50 @@
           "score": 0.010387167193272678
         }
       ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "organic",
+          "score": 0.3481670438270535
+        },
+        {
+          "id": "allergens",
+          "score": 0.1936676431117409
+        },
+        {
+          "id": "frozen",
+          "score": 0.03556329886290177
+        },
+        {
+          "id": "pallets",
+          "score": 0.023502819659855703
+        },
+        {
+          "id": "minimum",
+          "score": 0.01279740895049394
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "allergens",
+          "score": 0.3144018308559514
+        },
+        {
+          "id": "organic",
+          "score": 0.27836461193669737
+        },
+        {
+          "id": "minimum",
+          "score": 0.05564842564242529
+        },
+        {
+          "id": "frozen",
+          "score": 0.03821483399513085
+        },
+        {
+          "id": "pallets",
+          "score": 0.0380325017794749
+        }
+      ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
         {
           "id": "organic",
@@ -5105,6 +8167,50 @@
         {
           "id": "damage",
           "score": 0.005923564682161378
+        }
+      ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "damage",
+          "score": 0.017060247685833065
+        },
+        {
+          "id": "audit",
+          "score": 0.011844517069039884
+        },
+        {
+          "id": "frozen",
+          "score": 0.008025876493804804
+        },
+        {
+          "id": "minimum",
+          "score": 0.0015702799823599778
+        },
+        {
+          "id": "allergens",
+          "score": 0.0012970472265342997
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "damage",
+          "score": 0.37411715751119146
+        },
+        {
+          "id": "audit",
+          "score": 0.2596721556569917
+        },
+        {
+          "id": "frozen",
+          "score": 0.250549647761272
+        },
+        {
+          "id": "minimum",
+          "score": 0.15946482041677104
+        },
+        {
+          "id": "allergens",
+          "score": 0.05330118162123737
         }
       ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
@@ -5180,6 +8286,50 @@
           "score": 0.00013075383901066463
         }
       ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "minimum",
+          "score": 0.03013174480459294
+        },
+        {
+          "id": "contact",
+          "score": 0.01654122679787202
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.01231384570086346
+        },
+        {
+          "id": "pay",
+          "score": 0.011787025870058946
+        },
+        {
+          "id": "frozen",
+          "score": 0.006015114172862064
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "contact",
+          "score": 0.14452804182031662
+        },
+        {
+          "id": "invoice_format",
+          "score": 0.0818377178145683
+        },
+        {
+          "id": "minimum",
+          "score": 0.081653545196771
+        },
+        {
+          "id": "pay",
+          "score": 0.03588114090314522
+        },
+        {
+          "id": "frozen",
+          "score": 0.035434305263612624
+        }
+      ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
         {
           "id": "contact",
@@ -5251,6 +8401,50 @@
         {
           "id": "frozen",
           "score": 0.020138190378783824
+        }
+      ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "frozen",
+          "score": 0.00898556887452921
+        },
+        {
+          "id": "returns",
+          "score": 0.002918136708740918
+        },
+        {
+          "id": "damage",
+          "score": 0.0014915129667380804
+        },
+        {
+          "id": "audit",
+          "score": 0.0007756537468404589
+        },
+        {
+          "id": "pay",
+          "score": 0.00031596392519957006
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "frozen",
+          "score": 0.5150756631014586
+        },
+        {
+          "id": "returns",
+          "score": 0.40669858277488524
+        },
+        {
+          "id": "damage",
+          "score": 0.36695893534213103
+        },
+        {
+          "id": "audit",
+          "score": 0.26954880376827106
+        },
+        {
+          "id": "pay",
+          "score": 0.26022451758578563
         }
       ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
@@ -5326,6 +8520,50 @@
           "score": 0.0002322271551881053
         }
       ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "delivery",
+          "score": 0.0023725033624218436
+        },
+        {
+          "id": "audit",
+          "score": 0.0015073904481460833
+        },
+        {
+          "id": "pallets",
+          "score": 0.0012768290545086267
+        },
+        {
+          "id": "frozen",
+          "score": 0.0009206411904780809
+        },
+        {
+          "id": "damage",
+          "score": 0.0006888522283537495
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "pallets",
+          "score": 0.33366875293646125
+        },
+        {
+          "id": "frozen",
+          "score": 0.2607729066853183
+        },
+        {
+          "id": "audit",
+          "score": 0.2265302986713072
+        },
+        {
+          "id": "delivery",
+          "score": 0.20276175226584245
+        },
+        {
+          "id": "damage",
+          "score": 0.11962295355433722
+        }
+      ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
         {
           "id": "audit",
@@ -5399,6 +8637,50 @@
           "score": 0.007230141563621224
         }
       ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "organic",
+          "score": 0.0045990080188636475
+        },
+        {
+          "id": "allergens",
+          "score": 0.0038903020842065536
+        },
+        {
+          "id": "minimum",
+          "score": 0.002545959814093522
+        },
+        {
+          "id": "frozen",
+          "score": 0.0024888145720818747
+        },
+        {
+          "id": "returns",
+          "score": 0.0021801496713623235
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "allergens",
+          "score": 0.23702088425790654
+        },
+        {
+          "id": "organic",
+          "score": 0.1828671401881675
+        },
+        {
+          "id": "minimum",
+          "score": 0.15472699052744252
+        },
+        {
+          "id": "returns",
+          "score": 0.1522501073384757
+        },
+        {
+          "id": "frozen",
+          "score": 0.14258557299894564
+        }
+      ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
         {
           "id": "allergens",
@@ -5470,6 +8752,50 @@
         {
           "id": "wine",
           "score": 0.0017124057914640039
+        }
+      ],
+      "Horizon-Labs/multilingual-reranker-small": [
+        {
+          "id": "pay",
+          "score": 0.031620636158792494
+        },
+        {
+          "id": "delivery",
+          "score": 0.01802789262056962
+        },
+        {
+          "id": "contact",
+          "score": 0.006714874236594723
+        },
+        {
+          "id": "damage",
+          "score": 0.005721960994503932
+        },
+        {
+          "id": "wine",
+          "score": 0.003563114981442401
+        }
+      ],
+      "onnx-community/gte-multilingual-reranker-base": [
+        {
+          "id": "pay",
+          "score": 0.14592982019962275
+        },
+        {
+          "id": "wine",
+          "score": 0.06579966424119085
+        },
+        {
+          "id": "damage",
+          "score": 0.03756803810399017
+        },
+        {
+          "id": "delivery",
+          "score": 0.03645776043044462
+        },
+        {
+          "id": "contact",
+          "score": 0.03627376760089978
         }
       ],
       "onnx-community/bge-reranker-v2-m3-ONNX": [
