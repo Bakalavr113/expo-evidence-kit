@@ -142,7 +142,6 @@ fn stale_conflict_and_idempotent_writes_roll_back_the_whole_batch() {
 }
 
 #[test]
-#[ignore = "R14: configurable code patterns, homoglyphs and ambiguity"]
 fn exact_codes_are_byte_exact_and_unambiguous() {
     let root = Root::new("codes");
     let mut store = open(&root, "hotel", config());

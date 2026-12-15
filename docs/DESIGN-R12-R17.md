@@ -100,6 +100,10 @@ The rules this layout encodes:
 
 Batch errors name the failing change index, so the host can retry the rest.
 
+## Code pattern changes
+
+`Workspace::change_code_pattern(new_pattern)` is an explicit exception to the usual configuration mismatch rule. Open with the stored configuration first. Under the workspace lock, atomically delete only nonmatching code postings from all revisions and update the pattern in metadata. Return the deleted posting count and publish the new live pattern after commit. Failure preserves both the previous pattern and its codes. A later open requires the new configuration. See decision 026.
+
 ## Vector index
 
 On open, load `rowid, document, revision, vector` for chunks with vectors into the packed eight-row tiles from `store.rs`. Key them by chunk `rowid` and keep a reverse map for deletes. Tiles may hold chunks of several revisions of one document. The scan filters rows by the eligible (document, revision) set for the query date before scoring, the same way required codes filter documents.

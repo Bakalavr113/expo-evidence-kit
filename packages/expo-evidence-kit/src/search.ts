@@ -1,4 +1,8 @@
 import native from './ExpoEvidenceKitModule';
+import type { CodePattern } from './codePattern';
+
+export type { CodePattern } from './codePattern';
+export { defaultCodePattern } from './codePattern';
 
 export type EvidenceDocument = {
   id: string;
@@ -31,7 +35,11 @@ export interface EvidenceIndex {
   upsert(document: EvidenceDocument): Promise<void>;
   remove(document: Pick<EvidenceDocument, 'id' | 'revision'>): Promise<void>;
   search(options: SearchOptions): Promise<SearchResult>;
-  /** Return one unambiguous active invoice by literal INV code. */
+  /** Return one unambiguous active document matching the workspace pattern. */
+  lookupCode(options: Pick<SearchOptions, 'query' | 'signal'>): Promise<SearchResult>;
+  /** Remove nonmatching code postings atomically. Returns the removed posting count. */
+  changeCodePattern(pattern: CodePattern): Promise<number>;
+  /** Compatibility alias for lookupCode. */
   lookupInvoice(options: Pick<SearchOptions, 'query' | 'signal'>): Promise<SearchResult>;
   close(): Promise<void>;
 }
@@ -67,16 +75,25 @@ async function request<T>(body: object): Promise<T> {
 export async function openEvidenceKit({
   workspace,
   ukrainian = false,
+  codePattern,
 }: {
   workspace: string;
   /** Enable conservative matching of Ukrainian day inflections. */
   ukrainian?: boolean;
+  /** Defaults to the literal INV- prefix and ASCII digits. */
+  codePattern?: CodePattern;
 }): Promise<EvidenceIndex> {
   if (pending >= maxPending) throw new EvidenceError('BUSY');
   if (workspace.length > 96) throw new EvidenceError('INVALID_WORKSPACE');
+  const pattern = codePattern === undefined ? undefined : { ...codePattern };
   const epoch = ++generation;
   const handle = await enqueue(() =>
-    request<number>({ op: 'open', workspace, ...(ukrainian ? { ukrainian: true } : {}) })
+    request<number>({
+      op: 'open',
+      workspace,
+      ...(ukrainian ? { ukrainian: true } : {}),
+      ...(pattern && { codePattern: pattern }),
+    })
   );
   let closed = false;
   function check(signal?: AbortSignal) {
@@ -119,6 +136,13 @@ export async function openEvidenceKit({
       if (query.length > 1024 || (code?.length ?? 0) > 128)
         return Promise.reject(new EvidenceError('INVALID_QUERY'));
       return run<SearchResult>({ op: 'search', query, code, limit }, signal);
+    },
+    changeCodePattern(pattern) {
+      return run<number>({ op: 'changeCodePattern', codePattern: { ...pattern } });
+    },
+    lookupCode({ query, signal }) {
+      if (query.length > 1024) return Promise.reject(new EvidenceError('INVALID_QUERY'));
+      return run<SearchResult>({ op: 'lookupCode', query }, signal);
     },
     lookupInvoice({ query, signal }) {
       if (query.length > 1024) return Promise.reject(new EvidenceError('INVALID_QUERY'));

@@ -31,7 +31,24 @@ fn error(e: StoreError) -> &'static str {
     }
 }
 
+fn default_pattern() -> CodePattern {
+    CodePattern {
+        prefix: "INV-".into(),
+        body: CodeBody::Digits,
+    }
+}
+
+#[cfg(test)]
 fn open(root: &Path, name: String, ukrainian: bool) -> Result<Workspace, &'static str> {
+    open_with_pattern(root, name, ukrainian, default_pattern())
+}
+
+fn open_with_pattern(
+    root: &Path,
+    name: String,
+    ukrainian: bool,
+    pattern: CodePattern,
+) -> Result<Workspace, &'static str> {
     if !valid(&name, 96) {
         return Err("INVALID_WORKSPACE");
     }
@@ -44,10 +61,7 @@ fn open(root: &Path, name: String, ukrainian: bool) -> Result<Workspace, &'stati
             } else {
                 Analyzer::Plain
             },
-            code_pattern: Some(CodePattern {
-                prefix: "INV-".into(),
-                body: CodeBody::Digits,
-            }),
+            code_pattern: Some(pattern),
             ..Default::default()
         },
     })
@@ -57,7 +71,7 @@ fn open(root: &Path, name: String, ukrainian: bool) -> Result<Workspace, &'stati
 trait JsonApi {
     fn write(&mut self, row: Row) -> Reply;
     fn search(&self, query: &str, code: Option<&str>, limit: usize) -> Reply;
-    fn invoice(&self, query: &str) -> Reply;
+    fn lookup_code(&self, query: &str) -> Reply;
     fn citations(&self, ids: Vec<String>) -> Reply;
 }
 
@@ -77,7 +91,7 @@ impl JsonApi for Workspace {
         }
         self.citations(self.keyword_ids(query, code, limit).map_err(error)?)
     }
-    fn invoice(&self, query: &str) -> Reply {
+    fn lookup_code(&self, query: &str) -> Reply {
         if query.len() > 1024 || query.contains('\0') {
             return Err("INVALID_QUERY");
         }
@@ -205,6 +219,14 @@ enum Request {
         workspace: String,
         #[serde(default)]
         ukrainian: bool,
+        #[serde(rename = "codePattern", default = "default_pattern")]
+        code_pattern: CodePattern,
+    },
+    #[serde(rename = "changeCodePattern")]
+    ChangeCodePattern {
+        handle: u64,
+        #[serde(rename = "codePattern")]
+        code_pattern: CodePattern,
     },
     Close {
         handle: u64,
@@ -220,7 +242,8 @@ enum Request {
         id: String,
         revision: u64,
     },
-    Invoice {
+    #[serde(rename = "lookupCode", alias = "invoice")]
+    LookupCode {
         handle: u64,
         query: String,
     },
@@ -241,10 +264,11 @@ impl State {
     fn apply(&mut self, root: &Path, request: Request) -> Reply {
         let token = match &request {
             Request::Open { .. } | Request::Rank { .. } => None,
-            Request::Migration { handle }
+            Request::ChangeCodePattern { handle, .. }
+            | Request::Migration { handle }
             | Request::Read { handle, .. }
             | Request::Close { handle }
-            | Request::Invoice { handle, .. }
+            | Request::LookupCode { handle, .. }
             | Request::Search { handle, .. }
             | Request::Remove { handle, .. }
             | Request::Upsert { handle, .. } => Some(*handle),
@@ -260,6 +284,15 @@ impl State {
                 semantic,
                 limit,
             } => rank(workspace, &active, &keyword, semantic.as_deref(), limit),
+            Request::ChangeCodePattern { code_pattern, .. } => {
+                let removed = self
+                    .active
+                    .as_mut()
+                    .ok_or("CLOSED")?
+                    .change_code_pattern(code_pattern)
+                    .map_err(error)?;
+                Ok(json!(removed))
+            }
             Request::Migration { .. } => Ok(json!(
                 self.active
                     .as_ref()
@@ -281,10 +314,11 @@ impl State {
             Request::Open {
                 workspace,
                 ukrainian,
+                code_pattern,
             } => {
                 self.active = None;
                 self.generation += 1;
-                self.active = Some(open(root, workspace, ukrainian)?);
+                self.active = Some(open_with_pattern(root, workspace, ukrainian, code_pattern)?);
                 Ok(json!(self.generation))
             }
             Request::Close { .. } => {
@@ -308,7 +342,9 @@ impl State {
                     section: None,
                 })
             }
-            Request::Invoice { query, .. } => self.active.as_ref().ok_or("CLOSED")?.invoice(&query),
+            Request::LookupCode { query, .. } => {
+                self.active.as_ref().ok_or("CLOSED")?.lookup_code(&query)
+            }
             Request::Search {
                 query, code, limit, ..
             } => self
@@ -412,6 +448,7 @@ mod tests {
                 Request::Open {
                     workspace: "hotel".into(),
                     ukrainian: false,
+                    code_pattern: default_pattern(),
                 },
             )
             .unwrap()
@@ -457,6 +494,7 @@ mod tests {
                     Request::Open {
                         workspace: "a".into(),
                         ukrainian: false,
+                        code_pattern: default_pattern(),
                     },
                 )
                 .unwrap();
@@ -480,6 +518,43 @@ mod tests {
             assert_eq!(value["section"]["code"], "");
             assert_eq!(value["section"]["text"], "original");
         }
+    }
+
+    #[test]
+    fn change_pattern_through_the_native_protocol() {
+        let root = Temp::new("patterns");
+        let session = SearchSession::new();
+        let send = |req: Value| {
+            serde_json::from_str::<Value>(
+                &session.execute(root.0.to_string_lossy().into(), req.to_string()),
+            )
+            .unwrap()
+        };
+        let pattern = json!({"prefix":"PO-","body":"alphanumeric"});
+        let default_open = json!({"op":"open","workspace":"shop"});
+        let handle = send(default_open.clone())["value"].clone();
+        let write = |id: &str, code: &str| {
+            send(
+                json!({"op":"upsert","handle":handle,"id":id,"revision":1,"section":{"anchor":"p","text":"Due","code":code}}),
+            )
+        };
+        assert_eq!(write("one", "INV-1"), json!({"value":null}));
+        assert_eq!(
+            send(json!({"op":"changeCodePattern","handle":handle,"codePattern":pattern})),
+            json!({"value":1})
+        );
+        assert_eq!(write("two", "INV-2")["error"], "INVALID_DOCUMENT");
+        assert_eq!(write("two", "PO-A7"), json!({"value":null}));
+        assert_eq!(send(default_open)["error"], "INVALID_WORKSPACE");
+        let reopened = send(json!({"op":"open","workspace":"shop","codePattern":pattern}));
+        let result = send(
+            json!({"op":"lookupCode","handle":reopened["value"],"query":"When is PO-A7 due?"}),
+        );
+        assert_eq!(result["value"]["hits"][0]["code"], "PO-A7");
+        assert_eq!(
+            send(json!({"op":"changeCodePattern","handle":handle,"codePattern":pattern}))["error"],
+            "CLOSED"
+        );
     }
 
     #[test]

@@ -1,5 +1,16 @@
 # Test plan and experiment record
 
+## T4 configurable codes
+
+15 December 2026 · Release example with `EXPO_PUBLIC_CODE_PROBE=1` on clean virtual devices. The [probe](../packages/expo-evidence-kit/example/codeProbe.ts) uses the Library screen’s open and search functions. It seeds Purchasing, queries through the native bridge, closes the handle, reopens and repeats. Each pass checks two supported citations and four rejections.
+
+| Device | Before reopen | After reopen |
+|---|---|---|
+| iPhone 17 Pro simulator, iOS 26.5 | 6/6 | 6/6 |
+| Pixel 8 Pro emulator, Android API 35 arm64 | 6/6 | 6/6 |
+
+Both devices returned PO-A7 and PO-127 in prose with the expected workspace, document ID, code and UTF-8 quote length. Both rejected two distinct codes, a fullwidth letter, a body case change and a trailing combining mark. Host tests also cover fullwidth digits, Cyrillic lookalikes, duplicate active documents, forced rollback after deletes, preservation of vectors and tombstones, and narrowing a pattern across more than two pages of codes. These are correctness checks. No mobile latency claim follows from them.
+
 ## T1 SQLite store
 
 15 December 2026 · macOS 26.6.2 arm64 · Rust 1.100.1 · bundled SQLite, WAL and synchronous FULL. Run `cargo bench --locked -p evidence-store --bench store` from rust/. Criterion used 20 samples, one second of warmup and three seconds of requested measurement per case. Central time estimates follow.

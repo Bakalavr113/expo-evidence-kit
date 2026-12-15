@@ -1,5 +1,5 @@
 import type { Citation } from 'expo-evidence-kit';
-import { sources, change, openLibrary, librarySearch, type Library } from './library';
+import { sources, workspaces, change, openLibrary, librarySearch, type Library } from './library';
 import { useEffect, useRef, useState } from 'react';
 import {
   View,
@@ -243,7 +243,7 @@ function Library({
               </View>
               <TextInput
                 style={s.field}
-                placeholder="Find a word or invoice code"
+                placeholder="Find a word or code"
                 placeholderTextColor={muted}
                 value={query}
                 onChangeText={(q) => {
@@ -265,7 +265,10 @@ function Library({
               )}
             </Glass>
             <View style={s.chips}>
-              {['INV-418', 'payment', 'Київ'].map((term) => (
+              {(workspace === 'Purchasing'
+                ? ['PO-A7', 'PO-127', 'Tuesday']
+                : [sources[0][0], 'payment', 'Київ']
+              ).map((term) => (
                 <Pressable
                   key={term}
                   onPress={() => setQuery(term)}
@@ -385,7 +388,23 @@ function MemoryRun() {
     </View>
   );
 }
+function CodeRun() {
+  const [message, setMessage] = useState('Checking purchase orders…');
+  useEffect(() => {
+    import('./codeProbe')
+      .then(({ codeProbe }) => codeProbe())
+      .then(setMessage)
+      .catch((error) => setMessage(String(error)));
+  }, []);
+  return (
+    <View style={{ flex: 1, justifyContent: 'center', padding: 32, backgroundColor: 'white' }}>
+      <Text style={s.heading}>{message}</Text>
+    </View>
+  );
+}
+
 export default function App() {
+  if (process.env.EXPO_PUBLIC_CODE_PROBE === '1') return <CodeRun />;
   if (process.env.EXPO_PUBLIC_MEMORY_PROBE === '1' || process.env.EXPO_PUBLIC_STORAGE_PROBE === '1')
     return <MemoryRun />;
   return (
@@ -410,7 +429,7 @@ function Main() {
     <Library
       key={space}
       workspace={space}
-      switchSpace={() => setSpace(space === 'Hotel' ? 'Restaurant' : 'Hotel')}
+      switchSpace={() => setSpace(workspaces[(workspaces.indexOf(space) + 1) % workspaces.length])}
       compare={() => setBench(true)}
     />
   );

@@ -1,4 +1,4 @@
-use crate::{Analyzer, CodeBody, GateKind, OpenOptions, StoreError, Workspace, WorkspaceConfig};
+use crate::{Analyzer, GateKind, OpenOptions, StoreError, Workspace, WorkspaceConfig};
 use rusqlite::{Connection, Error, ErrorCode, OpenFlags};
 use std::{collections::BTreeMap, fs, path::Path};
 
@@ -58,18 +58,7 @@ impl WorkspaceConfig {
             meta.insert("gate_threshold".into(), gate.threshold.to_string());
         }
         if let Some(pattern) = &self.code_pattern {
-            if !pattern
-                .prefix
-                .bytes()
-                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_'))
-            {
-                return Err(StoreError::Invalid("code prefix".into()));
-            }
-            let body = match pattern.body {
-                CodeBody::Digits => "digits",
-                CodeBody::Alphanumeric => "alphanumeric",
-            };
-            meta.insert("code_pattern".into(), format!("{body}:{}", pattern.prefix));
+            meta.insert("code_pattern".into(), pattern.encoded()?);
         }
         Ok(meta)
     }

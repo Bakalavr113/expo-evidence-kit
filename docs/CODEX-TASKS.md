@@ -54,12 +54,14 @@ Each brief below is self-contained and can be pasted as a task. Work them in ord
 - Use `#[uniffi::Object]` for the workspace, `uniffi::Record`/`uniffi::Enum` for `Change`, `Query`, `Citation` and `Answer`, and `uniffi::Error` for `StoreError`.
 - Regenerate the bindings with the pinned UniFFI version (`tools/generate-bindings.sh`) and update the Swift and Kotlin modules to call them from `AsyncFunction`.
 - `src/search.ts` keeps its public shape. Add `asOf` to the search options, and add `verify` and the `Candidates` status.
+- Expose batched `apply(changes)` to JS through the typed boundary. Send up to 100 changes in one native call and one store transaction. Reject oversized batches, preserve indexed errors and roll back every change on failure. Keep the single-write methods compatible.
 - Remove `serde_json` from `evidence-ffi` if nothing else needs it.
 
 **Done when.**
 - The Swift and Kotlin host smoke tests pass (VALIDATION.md, *E04 part 1*).
 - The Jest tests pass, and no native reply is parsed with `JSON.parse`.
 - The example runs the fixture on both simulators.
+- Rerun the E05 100k write probe on the iOS simulator and Android emulator using 100 changes per call. Record cumulative write time, reopen and RSS at 1k, 10k and 100k next to the T2 single-write measurements in VALIDATION.md. Verify exact and keyword results after reopening.
 
 ## T4 · R14 · Configurable code patterns
 

@@ -2,7 +2,7 @@
 
 Private development package. The Expo Modules API exposes persistent keyword search, a bounded synthetic vector benchmark, a text probe and Rust cosine similarity through Swift and Kotlin. Full evidence ranking is still standalone. Released under the MIT License (see the repository root). The Expo template notice is preserved in EXPO-TEMPLATE-LICENSE.
 
-Use `await index.lookupInvoice({ query: 'When is INV-418 due?' })` for one invoice. It extracts a standalone uppercase `INV-` followed by ASCII digits and ignores surrounding prose. Leading zeros matter. Repeated copies of the same code are fine. Missing codes, multiple distinct valid codes or multiple active records with that code return `insufficient_evidence`. Only exact metadata counts. Use `search` for keyword matching.
+With the default pattern, use `await index.lookupCode({ query: 'When is INV-418 due?' })` for one invoice. It extracts a standalone uppercase `INV-` followed by ASCII digits and ignores surrounding prose. Leading zeros matter. Repeated copies of the same code are fine. Missing codes, multiple distinct valid codes or multiple active records with that code return `insufficient_evidence`. Only exact metadata counts. Use `search` for keyword matching.
 
 ## Build locally
 
@@ -66,11 +66,31 @@ Use one active workspace per module. Calling `openEvidenceKit` switches workspac
 
 Each document contains one anchored section. Upserts and removals require a nonnegative safe integer revision. A repeated identical write is a no-op, conflicting payloads at the same revision fail with CONFLICT and older revisions fail with STALE. Delete with `await index.remove({ id: 'terms', revision: 3 })`. A later write needs a higher revision.
 
-Workspace and document IDs are limited to 96 UTF-8 bytes each. The section limit is 16 KiB, anchor and code limits are 128 bytes each, the query limit is 1 KiB and result limits range from 1 to 25. Use an empty query with an explicit code for exact lookup. Empty unrestricted queries return insufficient evidence. No stemming or model is required. The demo keeps four editable synthetic documents per workspace. The Compare screen benchmarks generated vectors separately.
+Workspace and document IDs are limited to 96 UTF-8 bytes each. The section limit is 16 KiB, anchor and code limits are 128 bytes each, the query limit is 1 KiB and result limits range from 1 to 25. Use an empty query with an explicit code for exact lookup. Empty unrestricted queries return insufficient evidence. No stemming or model is required. The demo keeps four editable synthetic documents in Hotel and Restaurant and two in Purchasing. The Compare screen benchmarks generated vectors separately.
+
+## Code patterns
+
+Omitting `codePattern` keeps the default `INV-` plus ASCII digits. `lookupInvoice` remains an alias for `lookupCode`. A prefix can contain ASCII letters, digits, hyphens and underscores. The body must contain one or more ASCII digits (`digits`) or letters and digits (`alphanumeric`, also accepted as `alnum`). Exact lookup preserves case and leading zeros.
+
+```ts
+const codePattern = { prefix: 'PO-', body: 'alphanumeric' } as const;
+const orders = await openEvidenceKit({ workspace: 'orders', codePattern });
+try {
+  await orders.upsert({ id: 'delivery', revision: 1, code: 'PO-A7', text: 'Pickup on Tuesday.' });
+  const result = await orders.lookupCode({ query: 'Where is PO-A7?' });
+  console.log(result.status);
+} finally {
+  await orders.close();
+}
+```
+
+To migrate an existing invoice workspace, open it with its current settings and call `const removed = await index.changeCodePattern(codePattern)`. This removes every incompatible code posting, including those on historical revisions. It returns the number removed and preserves the documents and their vectors. Reopen with the new pattern. A mismatched open fails with `INVALID_WORKSPACE`. Changing back does not restore discarded codes. Supply them again with a higher revision.
+
+Switch the example from Hotel to Restaurant to Purchasing. Try `PO-A7` or `Where is PO-127?`. Only the demo accepts mixed-case prefixes. For a repeatable native check, set `EXPO_PUBLIC_CODE_PROBE=1` when bundling a fresh Release example on a disposable device. Clear the variable and rebundle for normal use.
 
 ## Storage and migration
 
-The native module uses an unencrypted SQLite database per workspace in `evidence-v2`. Keep sensitive data out of the demo. Choose the Ukrainian analyzer at first open and use the same setting on every reopen. The current native pattern accepts uppercase `INV-` followed by ASCII digits. Omit the code for other documents.
+The native module uses an unencrypted SQLite database per workspace in `evidence-v2`. Keep sensitive data out of the demo. Choose the Ukrainian analyzer at first open and use the same setting on every reopen. Omit the code for documents without a matching identifier.
 
 On first open, a v1 workspace is imported in one transaction. Each active section becomes one chunk. Deleted rows retain their revision. A nonempty code outside the configured pattern is omitted while its text stays searchable. Call `await index.migrationSkippedCodes()` for the persisted number of affected rows. The original directory is renamed to `<hex>.migrated-v1` and kept. A corrupt row aborts the import. Repair the source before retrying. The separate Expo SQLite experiment is outside the v1 JSON migration.
 

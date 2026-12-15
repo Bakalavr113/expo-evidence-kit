@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added per-workspace `codePattern`, `lookupCode` and atomic `changeCodePattern` with a removed-posting count. Existing invoice apps keep their default. The Purchasing example demonstrates alphanumeric purchase orders.
+
 - Switched the native search session and demo library to the SQLite workspace store. Existing v1 JSON rows migrate on first open. Original directories remain archived. Nonmatching codes are omitted and counted by `migrationSkippedCodes()`.
 - Added crash-safe staged creation, one-time embedding configuration, indexed citation metadata reads and atomic vector backfill. Restored case-insensitive demo ID and invoice prefix input, corrected the SIGKILL writer test and extended the E05 probe to measure opens after app relaunch. Added compaction to the T5 brief.
 

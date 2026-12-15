@@ -1,3 +1,4 @@
+import { defaultCodePattern, matchesCode, type CodePattern } from '../src/codePattern.ts';
 import type { Adapter, Invoice, Result, Revision } from '../../../tools/acceptance/contract.mts';
 
 type Param = string | number | null;
@@ -83,7 +84,10 @@ export function sqliteAdapter(connect: (file: string) => Promise<Connection>, li
     return next;
   }
 
-  return async (workspace: string): Promise<SQLiteIndex> => {
+  return async (
+    workspace: string,
+    pattern: CodePattern = defaultCodePattern
+  ): Promise<SQLiteIndex> => {
     const file = (library ? 'library-v1-' : '') + filename(workspace);
     if (pending >= 32) throw Error('busy');
     const token = ++epoch;
@@ -129,8 +133,8 @@ export function sqliteAdapter(connect: (file: string) => Promise<Connection>, li
           params.push(id, revision, null, null);
         } else {
           const { code, quote } = row as Invoice;
-          if (!valid(code, 128) || !/^INV-[0-9]+$/.test(code) || !valid(quote, 16384))
-            throw Error('invalid invoice');
+          if (!valid(code, 128) || !matchesCode(pattern, code) || !valid(quote, 16384))
+            throw Error('invalid code or quote');
           params.push(id, revision, code, quote);
         }
       }
@@ -157,7 +161,7 @@ export function sqliteAdapter(connect: (file: string) => Promise<Connection>, li
     async function lookup(query: string): Promise<Result> {
       if (!valid(query, 1024)) throw Error('invalid query');
       const codes = new Set(
-        query.split(/[^\p{L}\p{N}\p{M}_-]+/u).filter((s) => /^INV-[0-9]+$/.test(s))
+        query.split(/[^\p{L}\p{N}\p{M}_-]+/u).filter((s) => matchesCode(pattern, s))
       );
       return run(async () => {
         const rows =

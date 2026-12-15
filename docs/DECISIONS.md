@@ -164,3 +164,11 @@ The existing search operation keeps AND keyword semantics with FTS5 ranking over
 A first E05 run showed lookup time growing with the corpus. SQLite's query plan for the reverse join from a citation to its codes built an automatic partial covering index. Add a persistent index on (document, revision) at open, including on T1 databases. This trades an additional index write per code for bounded retrieval of citation metadata.
 
 The approved durability fix supersedes the test workaround in decision 023. The child now runs with --include-ignored and the parent requires a recovered commit across the 20 rounds. Keep the two-document recovery test for batch atomicity.
+
+## 026 · Change exact code patterns explicitly
+
+Keep one literal ASCII prefix and one nonempty digit or alphanumeric body per workspace. The Rust store uses one matcher for writes, migration and query tokens. The native open request supplies the historical invoice default when the JS caller omits a pattern. The old invoice operation remains a compatibility alias. The demo accepts mixed-case prefix input but leaves body bytes unchanged. The native API remains byte-exact.
+
+Opening with a different pattern still fails. A host must open with the stored pattern and call `changeCodePattern` deliberately. In Rust, `&mut self` grants exclusive access to this handle during the change. The workspace lock excludes another owner. An IMMEDIATE transaction reads distinct codes in pages of 256, deletes incompatible postings across all revisions, and updates metadata. Paging bounds the number of codes held in memory. The scan still takes time proportional to the stored codes. The in-memory pattern changes only after commit.
+
+The result counts deleted postings, so one code can count multiple times. Documents, chunks, embeddings, hashes and tombstones stay intact. Switching back cannot reconstruct discarded metadata. A host must supply such codes at a higher revision. The separate Purchasing demo avoids migrating existing Hotel or Restaurant data.

@@ -34,7 +34,7 @@ try {
 }
 ```
 
-Use `await index.lookupInvoice({ query: 'When is INV-418 due?' })` for one invoice. It extracts a standalone uppercase `INV-` followed by ASCII digits and ignores surrounding prose. Leading zeros matter. Repeated copies of the same code are fine. Missing codes, multiple distinct valid codes or multiple active records with that code return `insufficient_evidence`. Only exact metadata counts. Use `search` for keyword matching.
+Use `await index.lookupCode({ query: 'When is INV-418 due?' })` for one invoice. It extracts a standalone uppercase `INV-` followed by ASCII digits and ignores surrounding prose. Leading zeros matter. Repeated copies of the same code are fine. Missing codes, multiple distinct valid codes or multiple active records with that code return `insufficient_evidence`. Only exact metadata counts. Use `search` for keyword matching. The compatibility method `lookupInvoice` still works. For purchase orders, switch the example to Purchasing and try `Where is PO-A7?`. See [workspace code patterns](packages/expo-evidence-kit/README.md#code-patterns).
 
 All query words must match. BM25 ranks eligible sections before the result limit. The optional code filter uses exact equality. Each result quotes one complete section and includes the workspace, ID, revision, anchor and UTF-8 byte range. Opening a workspace invalidates the previous handle. SQLite persists revisions, tombstones and FTS5 postings in a separate database per workspace.
 

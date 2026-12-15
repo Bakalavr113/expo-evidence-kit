@@ -1,22 +1,7 @@
-use crate::{
-    Analyzer, Change, CodeBody, CodePattern, StoreError, Workspace, WorkspaceConfig,
-    database::valid,
-};
+use crate::{Analyzer, Change, StoreError, Workspace, WorkspaceConfig, database::valid};
 use evidence_core::{lexical, vector::normalize};
 use rusqlite::{OptionalExtension, Transaction, TransactionBehavior, params};
 use std::collections::HashMap;
-
-impl CodePattern {
-    pub(crate) fn matches(&self, code: &str) -> bool {
-        code.strip_prefix(&self.prefix).is_some_and(|body| {
-            !body.is_empty()
-                && body.bytes().all(|b| match self.body {
-                    CodeBody::Digits => b.is_ascii_digit(),
-                    CodeBody::Alphanumeric => b.is_ascii_alphanumeric(),
-                })
-        })
-    }
-}
 
 // Only canonical dates sort chronologically as SQLite TEXT.
 pub(crate) fn valid_date(date: &str) -> bool {

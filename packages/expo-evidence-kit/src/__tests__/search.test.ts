@@ -141,3 +141,25 @@ test('migration count is scoped to the current workspace handle', async () => {
   await index.close();
   await expect(index.migrationSkippedCodes()).rejects.toMatchObject({ code: 'CLOSED' });
 });
+
+test('opens, looks up and changes patterns on the current native handle', async () => {
+  const codePattern = { prefix: 'PO-', body: 'alphanumeric' } as const;
+  const index = await openEvidenceKit({ workspace: 'orders', codePattern });
+  expect(mockRequest).toHaveBeenLastCalledWith({ op: 'open', workspace: 'orders', codePattern });
+  await index.lookupCode({ query: 'Where is PO-A7?' });
+  expect(mockRequest).toHaveBeenLastCalledWith({
+    op: 'lookupCode',
+    query: 'Where is PO-A7?',
+    handle: 1,
+  });
+  const digits = { prefix: 'PO-', body: 'digits' } as const;
+  mockRequest.mockResolvedValueOnce('{"value":3}');
+  await expect(index.changeCodePattern(digits)).resolves.toBe(3);
+  expect(mockRequest).toHaveBeenLastCalledWith({
+    op: 'changeCodePattern',
+    handle: 1,
+    codePattern: digits,
+  });
+  await index.close();
+  await expect(index.changeCodePattern(digits)).rejects.toMatchObject({ code: 'CLOSED' });
+});

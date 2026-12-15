@@ -1,5 +1,13 @@
 # Progress · 15 December 2026
 
+## T4 · Configurable exact codes · 15 December 2026
+
+Started from T2 at 0524b56. The store owns literal matching and explicit pattern changes. The Expo API accepts a pattern at open and preserves invoice defaults. The separate SQLite comparison accepts a pattern per open. The example adds Purchasing without changing existing workspaces. Decision 026 records migration trade-offs.
+
+The T4 contract passed unchanged before removing its ignore. The former core invoice boundary cases now run against the configured store. On macOS arm64 with Rust 1.100.1, formatting, workspace tests (75 passed, two gate tests ignored), locked tests, strict Clippy and the release semantic example passed. The example retained hybrid Hit@1 of 41/53 with zero leaks and zero ineligible citations. The Expo package build, lint, 20 Jest tests, example typecheck and all 16 desktop acceptance tests with Node 26.8.2 passed. All six Rust mobile targets built. [Release example checks](VALIDATION.md#t4-configurable-codes) passed on both virtual devices.
+
+Next is T3. The brief now calls for a typed JS batch of up to 100 changes in one transaction and a repeat of the 100k E05 write probe. Physical devices remain T7.
+
 ## T2 · Native SQLite migration · 15 December 2026
 
 Branched from T1 at 8480672. Separate commits corrected the SIGKILL child and implemented atomic vector backfill. T2 moved native JSON requests to evidence-store, removed the memory cap and made the demo call native search directly. The migration archives originals and reports omitted codes. New databases use the same staged creation path. Existing model-free workspaces can enable embeddings once. See decisions 024 and 025.

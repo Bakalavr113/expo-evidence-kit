@@ -270,6 +270,8 @@ Keep all calls in Expo `AsyncFunction`. The JS API in `src/search.ts` keeps its 
 
 ## R14 · Remove invoice-specific logic from the core
 
+Implemented in T4. See [decision 026](DECISIONS.md#026--change-exact-code-patterns-explicitly) and the [virtual device checks](VALIDATION.md#t4-configurable-codes).
+
 **Files:** [lexical.rs](../rust/crates/evidence-core/src/lexical.rs) (`invoice`, hard-coded `"INV-"`), `sqliteAdapter.ts` (`/^INV-[0-9]+$/`), [library.ts](../packages/expo-evidence-kit/example/library.ts)
 
 **Problem.** A general retrieval library must not know about invoices.

@@ -5,6 +5,7 @@
 //! store never reads the system clock, so results stay deterministic.
 mod database;
 pub mod legacy;
+mod pattern;
 mod query;
 mod vectors;
 mod write;
@@ -12,18 +13,21 @@ use std::{fmt, path::PathBuf};
 pub use vectors::VectorUpdate;
 
 /// Structured identifier format for exact lookups, set per workspace (R14).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct CodePattern {
     /// Literal, case-sensitive prefix such as `INV-`.
     pub prefix: String,
     pub body: CodeBody,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
 pub enum CodeBody {
     /// One or more ASCII digits.
     Digits,
     /// One or more ASCII letters or digits.
+    #[serde(alias = "alnum")]
     Alphanumeric,
 }
 

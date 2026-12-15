@@ -141,29 +141,6 @@ impl LexicalIndex {
         }
     }
 
-    /// Resolve one distinct literal invoice code against current metadata only.
-    /// Keep code boundaries independent of free-text normalization and stemming.
-    pub fn invoice(&self, query: &str) -> Option<&str> {
-        let mut selected = None;
-        for token in code_tokens(query) {
-            let Some(number) = token.strip_prefix("INV-") else {
-                continue;
-            };
-            if number.is_empty() || !number.bytes().all(|b| b.is_ascii_digit()) {
-                continue;
-            }
-            if selected.is_some_and(|code| code != token) {
-                return None;
-            }
-            selected = Some(token);
-        }
-        let matches = self.codes.get(selected?)?;
-        if matches.len() != 1 {
-            return None;
-        }
-        matches.keys().next().map(AsRef::as_ref)
-    }
-
     /// Intersect required terms and exact metadata, then rank by BM25.
     pub fn search(&self, query: &str, code: Option<&str>, limit: usize) -> Vec<&str> {
         let words: BTreeSet<_> = tokens(query, self.analyzer).into_iter().collect();
@@ -218,13 +195,13 @@ impl LexicalIndex {
 #[test]
 fn filter_before_limit_and_clean_postings() {
     let mut index = LexicalIndex::default();
-    index.replace("a", None, Some(("Оплата Київ", "INV-4180")));
-    index.replace("b", None, Some(("оплата Київ", "INV-418")));
-    assert_eq!(index.search("ОПЛАТА Київ", Some("INV-418"), 1), ["b"]);
-    assert_eq!(index.search("inv-418", None, 1), ["b"]);
-    assert!(index.search("!!!", Some("INV-418"), 1).is_empty());
-    index.replace("b", Some(("оплата Київ", "INV-418")), None);
-    index.replace("a", Some(("Оплата Київ", "INV-4180")), None);
+    index.replace("a", None, Some(("Оплата Київ", "REF-4180")));
+    index.replace("b", None, Some(("оплата Київ", "REF-418")));
+    assert_eq!(index.search("ОПЛАТА Київ", Some("REF-418"), 1), ["b"]);
+    assert_eq!(index.search("ref-418", None, 1), ["b"]);
+    assert!(index.search("!!!", Some("REF-418"), 1).is_empty());
+    index.replace("b", Some(("оплата Київ", "REF-418")), None);
+    index.replace("a", Some(("Оплата Київ", "REF-4180")), None);
     assert!(index.words.is_empty() && index.codes.is_empty());
 }
 
@@ -248,14 +225,14 @@ fn normalization_and_opt_in_ukrainian_keep_codes_exact() {
     let mut plain = LexicalIndex::default();
     let mut uk = LexicalIndex::with_analyzer(ukrainian_terms);
     for index in [&mut plain, &mut uk] {
-        index.replace("a", None, Some(("краи\u{306} дні １２", "INV-4180")));
+        index.replace("a", None, Some(("краи\u{306} дні １２", "REF-4180")));
         assert_eq!(index.search("КРАЙ 12", None, 1), ["a"]);
-        for code in ["INV-418", "inv-4180", "INV-４１８０"] {
+        for code in ["REF-418", "ref-4180", "REF-４１８０"] {
             assert!(index.search("край", Some(code), 1).is_empty());
         }
     }
     assert!(plain.search("днів", None, 1).is_empty());
-    assert_eq!(uk.search("днів", Some("INV-4180"), 1), ["a"]);
+    assert_eq!(uk.search("днів", Some("REF-4180"), 1), ["a"]);
 }
 
 #[test]
@@ -282,31 +259,4 @@ fn shared_ids_release_and_budget_tracks_unique_terms() {
     assert_eq!(remaining, index.projected_units(None, None));
     index.replace("other", Some(repeat), None);
     assert_eq!(index.projected_units(None, None), 0);
-}
-
-#[test]
-fn exact_invoice_rejects_mentions_conflicts_and_malformed_boundaries() {
-    let mut index = LexicalIndex::default();
-    let source = ("14 days", "INV-418");
-    index.replace("a", None, Some(("mentions INV-418", "INV-4180")));
-    assert_eq!(index.invoice("INV-418"), None);
-    index.replace("z", None, Some(source));
-    assert_eq!(index.invoice("INV-418, INV-418?"), Some("z"));
-    for query in [
-        "INV-418 INV-4180",
-        "INV-0418",
-        "XINV-418",
-        "INV-418-A",
-        "INV-418_2",
-        "INV-418\u{301}",
-        "INV-４１８",
-        "inv-418",
-        "INV-",
-    ] {
-        assert_eq!(index.invoice(query), None, "{query}");
-    }
-    index.replace("b", None, Some(source));
-    assert_eq!(index.invoice("INV-418"), None);
-    index.replace("b", Some(source), None);
-    assert_eq!(index.invoice("INV-418"), Some("z"));
 }

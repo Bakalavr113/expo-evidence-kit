@@ -233,3 +233,20 @@ test('switch during an in-flight query discards its reply and closes the old con
   await second.close()
   assert.equal(closed, 2)
 })
+
+test('SQLite comparison takes an alphanumeric pattern per workspace', { skip }, async () => {
+  const directory = mkdtempSync(join(tmpdir(), 'e05-orders-'))
+  const db = await desktopSQLite(directory)('orders', { prefix: 'PO-', body: 'alphanumeric' })
+  try {
+    const row = { id: 'a', revision: 1, code: 'PO-A7', quote: 'Tuesday' }
+    await db.upsert(row)
+    assert.equal((await db.search('Where is PO-A7?')).status, 'supported')
+    for (const code of ['INV-1', 'PO-Ａ7', 'PO-A７', 'PO-', 'РО-A7']) {
+      assert.equal((await db.ask(code)).status, 'insufficient_evidence')
+      await assert.rejects(db.upsert({ ...row, code, revision: 2 }))
+    }
+  } finally {
+    await db.close()
+    rmSync(directory, { recursive: true, force: true })
+  }
+})
