@@ -1,6 +1,6 @@
 # Expo Evidence Kit
 
-[![Reference checks](https://github.com/StasReeco/expo-evidence-kit/actions/workflows/reference.yml/badge.svg)](https://github.com/StasReeco/expo-evidence-kit/actions/workflows/reference.yml)
+[![Reference checks](https://github.com/Bakalavr113/expo-evidence-kit/actions/workflows/reference.yml/badge.svg)](https://github.com/Bakalavr113/expo-evidence-kit/actions/workflows/reference.yml)
 
 An independent Rust retrieval engine and Expo development module for apps that search changing offline documents.
 
@@ -42,9 +42,9 @@ The separate [Expo SQLite storage experiment](docs/VALIDATION.md#e05-storage-com
 
 [Workspace memory tests](docs/VALIDATION.md#workspace-memory) cover 10,000 short synthetic documents on both mobile simulators. Await writes sequentially. A full queue returns `BUSY` and an oversized index returns `INDEX_LIMIT`. See [module limits](packages/expo-evidence-kit/README.md#memory-and-unicode).
 
-[![Animated comparison of Rust and TypeScript search on macOS, followed by iOS and Android integration checks](docs/demo/comparison.gif)](https://raw.githubusercontent.com/StasReeco/expo-evidence-kit/main/docs/demo/comparison.mp4)
+[![Animated comparison of Rust and TypeScript search on macOS, followed by iOS and Android integration checks](docs/demo/comparison.gif)](https://raw.githubusercontent.com/Bakalavr113/expo-evidence-kit/main/docs/demo/comparison.mp4)
 
-[Watch the original 21-second MP4](https://raw.githubusercontent.com/StasReeco/expo-evidence-kit/main/docs/demo/comparison.mp4) · [Data shown in the video](research/vector-scale.json) · [Updated measurements](#exact-top-five-search-on-apple-silicon) · [Run the playground](packages/expo-evidence-kit/README.md)
+[Watch the original 21-second MP4](https://raw.githubusercontent.com/Bakalavr113/expo-evidence-kit/main/docs/demo/comparison.mp4) · [Data shown in the video](research/vector-scale.json) · [Updated measurements](#exact-top-five-search-on-apple-silicon) · [Run the playground](packages/expo-evidence-kit/README.md)
 
 ### Try a cited result locally
 
@@ -57,7 +57,7 @@ The [Rust example](rust/crates/evidence-core/examples/invoice.rs) uses synthetic
 
 ## On-device comparison playground
 
-| [Android screen recording](https://raw.githubusercontent.com/StasReeco/expo-evidence-kit/main/docs/demo/mobile.mp4) | [iOS simulator](docs/screenshots/ios-benchmark.png) |
+| [Android screen recording](https://raw.githubusercontent.com/Bakalavr113/expo-evidence-kit/main/docs/demo/mobile.mp4) | [iOS simulator](docs/screenshots/ios-benchmark.png) |
 |:--:|:--:|
 | <img src="docs/demo/mobile.gif" width="240" alt="Pixel emulator switching from one thousand to ten thousand vectors and comparing both scans"> | <img src="docs/screenshots/ios-benchmark.png" width="240" alt="iPhone simulator with matching top-five IDs and scores"> |
 
