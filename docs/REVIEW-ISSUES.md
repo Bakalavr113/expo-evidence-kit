@@ -23,7 +23,7 @@ Line numbers refer to the reviewed tree and may drift.
 | R05 storage | Superseded by R12 |
 | R06–R09 | Open, lower priority. Revisit R06 and R07 after R17 measurements. |
 | R10 license | Done (MIT) |
-| R12–R18 | New. The direction is described below. |
+| R12–R18 | New. The direction is described below. R15 and R16 have a first pass (37 cases, host embeddings); see VALIDATION.md. R17 must add an answerability check (decision 020). |
 | R11 launch post | Last step |
 
 **Direction for R12–R18.** E06 and decision 019 showed two things:

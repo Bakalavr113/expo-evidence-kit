@@ -1,5 +1,9 @@
 # Progress · 15 December 2026
 
+## Semantic acceptance, first pass · 15 December 2026
+
+[R15 and R16 first pass](VALIDATION.md#semantic-acceptance--first-pass--15-december-2026). With multilingual-e5-small, vector retrieval found the right source at rank 1 for 22 of 28 answerable questions and within the top three for all 28, including every Ukrainian query. Keyword search found 3. No mode leaked a workspace or cited a stale revision. Vector search never abstained, and no raw cosine threshold separated answerable from unanswerable questions. The next research step is an answerability check, such as a reranker or a calibrated margin, before R17 ships semantic answers.
+
 ## sqlite-vec comparison · 15 December 2026
 
 [Exact vector search](VALIDATION.md#exact-vector-search-with-sqlite-vec--15-december-2026) with sqlite-vec 0.1.9 matched all 400 Rust top-five lists. Median latency at 250,000 vectors was 10.8 ms in Rust, 73.1 ms in sqlite-vec and 123.6 ms in Node on the host. This supports keeping Rust for vector scoring and fusion (R17) while SQLite owns storage (R12). Phones, quantized columns and memory remain unmeasured.

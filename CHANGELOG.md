@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added a 37-query semantic and multilingual fixture, a pinned host embedding script and a core evaluation example. Vector Hit@3 was 28/28 with zero leaks or stale citations; raw similarity could not detect unanswerable questions.
 - Compared exact vector search with sqlite-vec 0.1.9. All 400 top-five lists matched Rust, and Rust was 6.8 times faster at 250,000 vectors on the host.
 - Added the E06 reproducible host comparison of Rust lexical retrieval, SQLite FTS5 and react-native-rag metadata lookup.
 

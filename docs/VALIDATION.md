@@ -1,5 +1,21 @@
 # Test plan and experiment record
 
+## Semantic acceptance · first pass · 15 December 2026
+
+[Raw results](../research/semantic-e5.json) from [fixtures/semantic.json](../fixtures/semantic.json): 37 synthetic queries over 14 active English passages in two workspaces, with one superseded revision and one deletion. Queries paraphrase the passages without shared keywords in English, Ukrainian and Hebrew, or ask what no active source answers. Embeddings come from Xenova/multilingual-e5-small at revision 761b726, int8 ONNX, with E5 prefixes, mean pooling and L2 normalization. Ranking runs through `Snapshot` in evidence-core, top three. Every query also receives a stale revision and a document from the other workspace as keyword candidates with the highest score.
+
+| Mode | Hit@1 | Hit@3 | Correct abstentions | Workspace leaks | Stale citations |
+|---|---:|---:|---:|---:|---:|
+| Keyword (BM25, AND) | 3/28 | 3/28 | 9/9 | 0 | 0 |
+| Vector | 22/28 | 28/28 | 0/9 | 0 | 0 |
+| Hybrid (RRF) | 22/28 | 28/28 | 0/9 | 0 | 0 |
+
+Vector Hit@1 by class: Ukrainian 7/7, English paraphrase 6/8, Hebrew 4/7, literal 3/3, other workspace 2/3. Hybrid equals vector because the AND keyword channel finds only the literal queries. Isolation and revision rules held in every mode against the adversarial candidates.
+
+Vector search never abstains. Top-1 cosine for correct answers ranged 0.744–0.899, and for unanswerable, deleted or foreign-only questions 0.713–0.818. No raw threshold separates them. At 0.76 the run keeps 19/28 correct answers and still supports 2 of 9 unanswerable questions. Zero false support needs 0.82, which keeps only 9/28. The deleted cancellation policy is the worst case: its English question scores 0.818 against an unrelated active passage. Raw similarity alone therefore cannot implement "no current source" for semantic queries.
+
+This is one small synthetic set, one model and one run on the host. Reproduce with `npm --prefix tools/semantic ci`, `node tools/semantic/embed.mjs` and `cargo run --locked --release -p evidence-core --example semantic` from rust/. The first command downloads model weights into node_modules.
+
 ## Exact vector search with sqlite-vec · 15 December 2026
 
 [Raw results](../research/sqlite-vec-comparison.json). The same deterministic 384-dimensional vectors and 100 distinct queries per size as the Rust and Node comparison. sqlite-vec 0.1.9 uses a vec0 table with cosine distance, in an in-memory database through node:sqlite in Node 22.13.0. All 400 top-five lists matched Rust in order. The largest score difference was 2.5e-7, from float32 scoring. Latencies are milliseconds per search, p50 / p95.

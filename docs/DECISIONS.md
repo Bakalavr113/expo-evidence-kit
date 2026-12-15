@@ -123,3 +123,8 @@ SQLite avoids rebuilding all in-memory postings on reopen. Its FTS5 phrase seman
 ## 019 · Use the simplest path that meets the evidence contract
 
 The [E06 trials](E06.md) show that indexed SQLite already passes the invoice fixture. The Rust hot index reduced median latency for a ubiquitous term by about 22 ms at 100k documents on the host. Maintaining a second full corpus in RAM for exact codes alone would save only microseconds per lookup here. Prioritize a durable SQLite candidate source and evaluate Rust on bounded candidates for ranking and validation. Compare recall against full ranking before limiting candidates in production. Keep the mobile store unchanged pending migration tests.
+
+## 020 · Do not infer "no current source" from raw cosine similarity
+
+The first semantic run found no cosine threshold that separated answerable from unanswerable questions with multilingual-e5-small. A deleted source's question scored higher (0.818) than several correct answers. Semantic results must pass an explicit answerability check before the app shows them as supported. Candidates are a cross-encoder reranker, a margin against the next result, agreement with the keyword channel, or a generation step that must quote the passage. Measure false support and false abstention for each on the semantic fixture. Until then, the native API keeps semantic hits out of the supported status. Workspace and revision filtering stay structural and unaffected.
+

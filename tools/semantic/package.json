@@ -1,0 +1,11 @@
+{
+  "name": "semantic-eval",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "embed": "node embed.mjs"
+  },
+  "dependencies": {
+    "@huggingface/transformers": "4.3.2"
+  }
+}
