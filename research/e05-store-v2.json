@@ -1,0 +1,603 @@
+{
+  "android": [
+    {
+      "stage": "fixture",
+      "rssMB": 153.58
+    },
+    {
+      "stage": "sqlite",
+      "count": 1000,
+      "writeMs": 67,
+      "reopenMs": 1.43,
+      "exactMs": 1.844,
+      "keywordMs": 1.571,
+      "bytes": 192512,
+      "rssMB": 158.19
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 5000,
+      "rssMB": 162.15
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 10000,
+      "rssMB": 166.18
+    },
+    {
+      "stage": "sqlite",
+      "count": 10000,
+      "writeMs": 347,
+      "reopenMs": 1.1,
+      "exactMs": 1.355,
+      "keywordMs": 0.833,
+      "bytes": 1523712,
+      "rssMB": 165.73
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 15000,
+      "rssMB": 170.45
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 20000,
+      "rssMB": 174.91
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 25000,
+      "rssMB": 179.06
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 30000,
+      "rssMB": 183
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 35000,
+      "rssMB": 186.54
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 40000,
+      "rssMB": 190.07
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 45000,
+      "rssMB": 193.74
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 50000,
+      "rssMB": 197.28
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 55000,
+      "rssMB": 201.22
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 60000,
+      "rssMB": 205.02
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 65000,
+      "rssMB": 208.29
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 70000,
+      "rssMB": 211.96
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 75000,
+      "rssMB": 215.99
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 80000,
+      "rssMB": 176.06
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 85000,
+      "rssMB": 179.79
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 90000,
+      "rssMB": 178.68
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 95000,
+      "rssMB": 178.71
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 100000,
+      "rssMB": 182.56
+    },
+    {
+      "stage": "sqlite",
+      "count": 100000,
+      "writeMs": 2779,
+      "reopenMs": 0.95,
+      "exactMs": 0.823,
+      "keywordMs": 1.279,
+      "bytes": 15810560,
+      "rssMB": 180.95
+    },
+    {
+      "stage": "sqlite-closed",
+      "rssMB": 180.95
+    },
+    {
+      "stage": "rust",
+      "count": 1000,
+      "writeMs": 1008,
+      "reopenMs": 1.97,
+      "exactMs": 0.237,
+      "keywordMs": 0.264,
+      "rssMB": 194.56
+    },
+    {
+      "stage": "relaunch",
+      "count": 1000,
+      "rssMB": 194.56
+    },
+    {
+      "stage": "rust-cold",
+      "count": 1000,
+      "coldOpenMs": 20.54,
+      "rssMB": 143.02
+    },
+    {
+      "stage": "rust-load",
+      "count": 5000,
+      "rssMB": 186.36
+    },
+    {
+      "stage": "rust-load",
+      "count": 10000,
+      "rssMB": 165.81
+    },
+    {
+      "stage": "rust",
+      "count": 10000,
+      "writeMs": 11287,
+      "reopenMs": 1.84,
+      "exactMs": 0.217,
+      "keywordMs": 0.324,
+      "rssMB": 164.23
+    },
+    {
+      "stage": "relaunch",
+      "count": 10000,
+      "rssMB": 164.07
+    },
+    {
+      "stage": "rust-cold",
+      "count": 10000,
+      "coldOpenMs": 12.68,
+      "rssMB": 142.72
+    },
+    {
+      "stage": "rust-load",
+      "count": 15000,
+      "rssMB": 174.55
+    },
+    {
+      "stage": "rust-load",
+      "count": 20000,
+      "rssMB": 167.19
+    },
+    {
+      "stage": "rust-load",
+      "count": 25000,
+      "rssMB": 167.01
+    },
+    {
+      "stage": "rust-load",
+      "count": 30000,
+      "rssMB": 166.47
+    },
+    {
+      "stage": "rust-load",
+      "count": 35000,
+      "rssMB": 165.96
+    },
+    {
+      "stage": "rust-load",
+      "count": 40000,
+      "rssMB": 165.44
+    },
+    {
+      "stage": "rust-load",
+      "count": 45000,
+      "rssMB": 164.89
+    },
+    {
+      "stage": "rust-load",
+      "count": 50000,
+      "rssMB": 169.13
+    },
+    {
+      "stage": "rust-load",
+      "count": 55000,
+      "rssMB": 168.53
+    },
+    {
+      "stage": "rust-load",
+      "count": 60000,
+      "rssMB": 167.62
+    },
+    {
+      "stage": "rust-load",
+      "count": 65000,
+      "rssMB": 166.96
+    },
+    {
+      "stage": "rust-load",
+      "count": 70000,
+      "rssMB": 167.5
+    },
+    {
+      "stage": "rust-load",
+      "count": 75000,
+      "rssMB": 167.55
+    },
+    {
+      "stage": "rust-load",
+      "count": 80000,
+      "rssMB": 167.21
+    },
+    {
+      "stage": "rust-load",
+      "count": 85000,
+      "rssMB": 167.44
+    },
+    {
+      "stage": "rust-load",
+      "count": 90000,
+      "rssMB": 166.49
+    },
+    {
+      "stage": "rust-load",
+      "count": 95000,
+      "rssMB": 170.93
+    },
+    {
+      "stage": "rust-load",
+      "count": 100000,
+      "rssMB": 170.16
+    },
+    {
+      "stage": "rust",
+      "count": 100000,
+      "writeMs": 72760,
+      "reopenMs": 1.05,
+      "exactMs": 0.208,
+      "keywordMs": 0.396,
+      "rssMB": 169.06
+    },
+    {
+      "stage": "relaunch",
+      "count": 100000,
+      "rssMB": 168.67
+    },
+    {
+      "stage": "rust-cold",
+      "count": 100000,
+      "coldOpenMs": 2.9,
+      "rssMB": 147.78
+    },
+    {
+      "stage": "rust-closed",
+      "rssMB": 147.91
+    },
+    {
+      "stage": "done",
+      "rssMB": 147.91
+    }
+  ],
+  "ios": [
+    {
+      "stage": "fixture",
+      "rssMB": 237.73
+    },
+    {
+      "stage": "sqlite",
+      "count": 1000,
+      "writeMs": 12,
+      "reopenMs": 0.82,
+      "exactMs": 0.131,
+      "keywordMs": 0.19,
+      "bytes": 192512,
+      "rssMB": 242.17
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 5000,
+      "rssMB": 244.61
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 10000,
+      "rssMB": 246.91
+    },
+    {
+      "stage": "sqlite",
+      "count": 10000,
+      "writeMs": 134,
+      "reopenMs": 0.86,
+      "exactMs": 0.202,
+      "keywordMs": 0.206,
+      "bytes": 1523712,
+      "rssMB": 247.28
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 15000,
+      "rssMB": 248.5
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 20000,
+      "rssMB": 250.15
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 25000,
+      "rssMB": 251.64
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 30000,
+      "rssMB": 252.72
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 35000,
+      "rssMB": 254.39
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 40000,
+      "rssMB": 255.36
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 45000,
+      "rssMB": 256.51
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 50000,
+      "rssMB": 257.69
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 55000,
+      "rssMB": 258.83
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 60000,
+      "rssMB": 259.93
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 65000,
+      "rssMB": 261.55
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 70000,
+      "rssMB": 262.65
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 75000,
+      "rssMB": 263.82
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 80000,
+      "rssMB": 259.06
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 85000,
+      "rssMB": 259.33
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 90000,
+      "rssMB": 260.49
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 95000,
+      "rssMB": 257.34
+    },
+    {
+      "stage": "sqlite-load",
+      "count": 100000,
+      "rssMB": 252.51
+    },
+    {
+      "stage": "sqlite",
+      "count": 100000,
+      "writeMs": 1341,
+      "reopenMs": 0.95,
+      "exactMs": 0.151,
+      "keywordMs": 0.186,
+      "bytes": 15810560,
+      "rssMB": 252.51
+    },
+    {
+      "stage": "sqlite-closed",
+      "rssMB": 252.53
+    },
+    {
+      "stage": "rust",
+      "count": 1000,
+      "writeMs": 282,
+      "reopenMs": 1.64,
+      "exactMs": 0.099,
+      "keywordMs": 0.117,
+      "rssMB": 252.48
+    },
+    {
+      "stage": "rust-cold",
+      "count": 1000,
+      "coldOpenMs": 2.75,
+      "rssMB": 237.52
+    },
+    {
+      "stage": "rust-load",
+      "count": 5000,
+      "rssMB": 245.91
+    },
+    {
+      "stage": "rust-load",
+      "count": 10000,
+      "rssMB": 246.86
+    },
+    {
+      "stage": "rust",
+      "count": 10000,
+      "writeMs": 2452,
+      "reopenMs": 1.5,
+      "exactMs": 0.092,
+      "keywordMs": 0.12,
+      "rssMB": 247.04
+    },
+    {
+      "stage": "rust-cold",
+      "count": 10000,
+      "coldOpenMs": 7.13,
+      "rssMB": 238.53
+    },
+    {
+      "stage": "rust-load",
+      "count": 15000,
+      "rssMB": 228.97
+    },
+    {
+      "stage": "rust-load",
+      "count": 20000,
+      "rssMB": 231.03
+    },
+    {
+      "stage": "rust-load",
+      "count": 25000,
+      "rssMB": 231.28
+    },
+    {
+      "stage": "rust-load",
+      "count": 30000,
+      "rssMB": 231.54
+    },
+    {
+      "stage": "rust-load",
+      "count": 35000,
+      "rssMB": 221.79
+    },
+    {
+      "stage": "rust-load",
+      "count": 40000,
+      "rssMB": 221.45
+    },
+    {
+      "stage": "rust-load",
+      "count": 45000,
+      "rssMB": 221.15
+    },
+    {
+      "stage": "rust-load",
+      "count": 50000,
+      "rssMB": 221.54
+    },
+    {
+      "stage": "rust-load",
+      "count": 55000,
+      "rssMB": 221.58
+    },
+    {
+      "stage": "rust-load",
+      "count": 60000,
+      "rssMB": 221.71
+    },
+    {
+      "stage": "rust-load",
+      "count": 65000,
+      "rssMB": 219.97
+    },
+    {
+      "stage": "rust-load",
+      "count": 70000,
+      "rssMB": 221.46
+    },
+    {
+      "stage": "rust-load",
+      "count": 75000,
+      "rssMB": 221.46
+    },
+    {
+      "stage": "rust-load",
+      "count": 80000,
+      "rssMB": 220.33
+    },
+    {
+      "stage": "rust-load",
+      "count": 85000,
+      "rssMB": 220.25
+    },
+    {
+      "stage": "rust-load",
+      "count": 90000,
+      "rssMB": 219.91
+    },
+    {
+      "stage": "rust-load",
+      "count": 95000,
+      "rssMB": 219.77
+    },
+    {
+      "stage": "rust-load",
+      "count": 100000,
+      "rssMB": 219.87
+    },
+    {
+      "stage": "rust",
+      "count": 100000,
+      "writeMs": 27269,
+      "reopenMs": 3.23,
+      "exactMs": 0.101,
+      "keywordMs": 0.151,
+      "rssMB": 220.73
+    },
+    {
+      "stage": "rust-cold",
+      "count": 100000,
+      "coldOpenMs": 1.7,
+      "rssMB": 238.17
+    },
+    {
+      "stage": "rust-closed",
+      "rssMB": 238.7
+    },
+    {
+      "stage": "done",
+      "rssMB": 238.7
+    }
+  ]
+}

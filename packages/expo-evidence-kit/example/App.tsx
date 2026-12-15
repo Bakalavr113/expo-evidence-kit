@@ -1,6 +1,5 @@
 import type { Citation } from 'expo-evidence-kit';
-import { sources, change, openLibrary, librarySearch } from './library';
-import type { SQLiteIndex, LibraryRow } from './sqliteAdapter';
+import { sources, change, openLibrary, librarySearch, type Library } from './library';
 import { useEffect, useRef, useState } from 'react';
 import {
   View,
@@ -55,8 +54,8 @@ function Library({
   compare: () => void;
 }) {
   const insets = useSafeAreaInsets();
-  const ref = useRef<SQLiteIndex | null>(null);
-  const [removed, setRemoved] = useState<LibraryRow[]>([]);
+  const ref = useRef<Library | null>(null);
+  const [removed, setRemoved] = useState<Pick<Citation, 'id' | 'revision'>[]>([]);
   const [generation, refresh] = useState(0);
   const [searching, setSearching] = useState(false);
   const [hits, setHits] = useState<Citation[]>([]);
@@ -165,9 +164,9 @@ function Library({
         </View>
         {editing ? (
           <View style={{ gap: 18 }}>
-            <Text style={s.heading}>{title(editing.code)}</Text>
+            <Text style={s.heading}>{title(editing.id)}</Text>
             <Text style={s.caption}>
-              {workspace} / {editing.code} / Revision {editing.revision}
+              {workspace} / {editing.code || editing.id} / Revision {editing.revision}
             </Text>
             <TextInput
               accessibilityLabel="Section text"
@@ -193,7 +192,7 @@ function Library({
                 accessibilityRole="button"
                 onPress={() =>
                   Alert.alert(
-                    'Delete ' + editing.code + '?',
+                    'Delete ' + (editing.code || editing.id) + '?',
                     'This removes the source from ' +
                       workspace +
                       ' searches. You can restore the sample later.',
@@ -313,11 +312,11 @@ function Library({
                 style={({ pressed }) => [s.card, i === 0 && s.hero, pressed && { opacity: 0.8 }]}>
                 <View style={s.row}>
                   <Text style={[s.kicker, { color: i === 0 ? '#c5f8ff' : green }]}>
-                    {hit.code} · REV {hit.revision}
+                    {hit.code || hit.id} · REV {hit.revision}
                   </Text>
                   <Text style={{ fontSize: 20, color: i === 0 ? 'white' : green }}>↗</Text>
                 </View>
-                <Text style={[s.title, i === 0 && { color: 'white' }]}>{title(hit.code)}</Text>
+                <Text style={[s.title, i === 0 && { color: 'white' }]}>{title(hit.id)}</Text>
                 <Text numberOfLines={3} style={[s.body, i === 0 && { color: '#edf6ff' }]}>
                   {hit.quote}
                 </Text>

@@ -247,3 +247,158 @@ fn vector_backfill_is_atomic_and_durable() {
     );
     ws.set_vectors(&[update]).unwrap();
 }
+
+#[test]
+fn backfill_filters_history_and_rolls_back_invalid_batches() {
+    let root = Root::new("backfill");
+    let mut store = open(
+        &root,
+        "hotel",
+        WorkspaceConfig {
+            embedding_model: Some("fixture".into()),
+            dimension: Some(2),
+            ..config()
+        },
+    );
+    store
+        .apply(&[
+            whole("a", 1, "stale", &[], None, None),
+            whole("a", 2, "now", &[], None, None),
+            whole("a", 3, "later", &[], Some("2027-01-01"), None),
+            whole("b", 1, "old", &[], None, None),
+            Change::Remove {
+                id: "b".into(),
+                revision: 2,
+                effective_from: None,
+            },
+            whole("c", 1, "yes", &[], None, Some(vec![0., 1.])),
+        ])
+        .unwrap();
+    let valid = VectorUpdate {
+        document: "a".into(),
+        revision: 2,
+        anchor: "body".into(),
+        start: 0,
+        end: 3,
+        vector: vec![1., 0.],
+    };
+    for vector in [vec![0., 0.], vec![f32::NAN, 0.], vec![1.]] {
+        assert!(matches!(
+            store.set_vectors(&[
+                valid.clone(),
+                VectorUpdate {
+                    vector,
+                    ..valid.clone()
+                }
+            ]),
+            Err(StoreError::Invalid(_))
+        ));
+    }
+    let conflict = VectorUpdate {
+        document: "c".into(),
+        revision: 1,
+        ..valid.clone()
+    };
+    assert_eq!(
+        store.set_vectors(&[valid, conflict]),
+        Err(StoreError::Conflict { index: 1 })
+    );
+    assert!(store.missing_vectors(0).unwrap().is_empty());
+    let missing = store.missing_vectors(10).unwrap();
+    assert_eq!(missing.len(), 1);
+    assert_eq!(missing[0].quote, "now");
+}
+
+#[test]
+fn first_open_cleans_only_its_locked_stage_and_rejects_truncation() {
+    let root = Root::new("first-open");
+    let dir = root.0.join("evidence-v2");
+    let stage = dir.join("61.staging");
+    let other = dir.join("62.staging");
+    std::fs::create_dir_all(&stage).unwrap();
+    std::fs::create_dir_all(&other).unwrap();
+    std::fs::write(stage.join("workspace.sqlite"), []).unwrap();
+    let options = OpenOptions {
+        root: root.0.clone(),
+        workspace: "a".into(),
+        config: config(),
+    };
+    let first = Workspace::open(options.clone()).unwrap();
+    assert!(!stage.exists() && other.exists());
+    std::fs::create_dir(&stage).unwrap();
+    assert_eq!(
+        Workspace::open(options.clone()).unwrap_err(),
+        StoreError::Busy
+    );
+    assert!(stage.exists());
+    drop(first);
+    drop(Workspace::open(options.clone()).unwrap());
+    assert!(!stage.exists());
+    let db = dir.join("61.sqlite");
+    for bytes in [&b""[..], b"SQLite format 3"] {
+        std::fs::write(&db, bytes).unwrap();
+        assert_eq!(
+            Workspace::open(options.clone()).unwrap_err(),
+            StoreError::Corrupt
+        );
+        assert_eq!(std::fs::read(&db).unwrap(), bytes);
+    }
+}
+
+#[test]
+fn enable_embeddings_once_and_backfill_after_reopen() {
+    let root = Root::new("enable");
+    let mut ws = open(&root, "hotel", config());
+    ws.apply(&[whole("a", 1, "hello", &["INV-1"], None, None)])
+        .unwrap();
+    drop(ws);
+    let with_model = WorkspaceConfig {
+        embedding_model: Some("fixture".into()),
+        dimension: Some(2),
+        ..config()
+    };
+    let reopen = |config| {
+        Workspace::open(OpenOptions {
+            root: root.0.clone(),
+            workspace: "hotel".into(),
+            config,
+        })
+    };
+    let mismatch = WorkspaceConfig {
+        analyzer: Analyzer::Ukrainian,
+        ..with_model.clone()
+    };
+    assert_eq!(reopen(mismatch).unwrap_err(), StoreError::ConfigMismatch);
+    drop(reopen(config()).unwrap());
+    let mut ws = reopen(with_model.clone()).unwrap();
+    let [chunk]: [ChunkRef; 1] = ws.missing_vectors(10).unwrap().try_into().unwrap();
+    ws.set_vectors(&[VectorUpdate {
+        document: chunk.document,
+        revision: chunk.revision,
+        anchor: chunk.anchor,
+        start: chunk.start,
+        end: chunk.end,
+        vector: vec![0., 1.],
+    }])
+    .unwrap();
+    drop(ws);
+    for other in [
+        config(),
+        WorkspaceConfig {
+            dimension: Some(3),
+            ..with_model.clone()
+        },
+        WorkspaceConfig {
+            embedding_model: Some("changed".into()),
+            ..with_model.clone()
+        },
+    ] {
+        assert_eq!(reopen(other).unwrap_err(), StoreError::ConfigMismatch);
+    }
+    let ws = reopen(with_model).unwrap();
+    assert!(ws.missing_vectors(10).unwrap().is_empty());
+    assert!(matches!(
+        ws.query(&query()).unwrap(),
+        Answer::Supported { .. }
+    ));
+}

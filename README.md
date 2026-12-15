@@ -36,11 +36,11 @@ try {
 
 Use `await index.lookupInvoice({ query: 'When is INV-418 due?' })` for one invoice. It extracts a standalone uppercase `INV-` followed by ASCII digits and ignores surrounding prose. Leading zeros matter. Repeated copies of the same code are fine. Missing codes, multiple distinct valid codes or multiple active records with that code return `insufficient_evidence`. Only exact metadata counts. Use `search` for keyword matching.
 
-All query words must match. BM25 ranks eligible sections before the result limit. The optional code filter uses exact equality. Each result quotes one complete section and includes the workspace, ID, revision, anchor and UTF-8 byte range. Opening a workspace invalidates the previous handle. Documents and deletion revisions persist in local files. The app rebuilds postings on open.
+All query words must match. BM25 ranks eligible sections before the result limit. The optional code filter uses exact equality. Each result quotes one complete section and includes the workspace, ID, revision, anchor and UTF-8 byte range. Opening a workspace invalidates the previous handle. SQLite persists revisions, tombstones and FTS5 postings in a separate database per workspace.
 
-The separate [Expo SQLite storage experiment](docs/VALIDATION.md#e05-storage-comparison) indexed 100,000 short synthetic invoices on Android and iOS virtual devices. The standard library screen still uses Rust and local JSON files. No user data is migrated.
+The separate [Expo SQLite storage experiment](docs/VALIDATION.md#e05-storage-comparison) indexed 100,000 short synthetic invoices on Android and iOS virtual devices. The library screen uses the Rust SQLite store. On first open it imports an existing v1 JSON workspace and archives the original directory. See the [migration notes](packages/expo-evidence-kit/README.md#storage-and-migration).
 
-[Workspace memory tests](docs/VALIDATION.md#workspace-memory) cover 10,000 short synthetic documents on both mobile simulators. Await writes sequentially. A full queue returns `BUSY` and an oversized index returns `INDEX_LIMIT`. See [module limits](packages/expo-evidence-kit/README.md#memory-and-unicode).
+[Workspace memory tests](docs/VALIDATION.md#workspace-memory) cover 10,000 short synthetic documents on both mobile simulators. Await writes sequentially. A full queue returns `BUSY`. See [module limits](packages/expo-evidence-kit/README.md#memory-and-unicode).
 
 [![Animated comparison of Rust and TypeScript search on macOS, followed by iOS and Android integration checks](docs/demo/comparison.gif)](https://raw.githubusercontent.com/Bakalavr113/expo-evidence-kit/main/docs/demo/comparison.mp4)
 

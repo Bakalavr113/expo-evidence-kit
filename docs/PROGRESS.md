@@ -1,5 +1,17 @@
 # Progress · 15 December 2026
 
+## T2 · Native SQLite migration · 15 December 2026
+
+Branched from T1 at 8480672. Separate commits corrected the SIGKILL child and implemented atomic vector backfill. T2 moved native JSON requests to evidence-store, removed the memory cap and made the demo call native search directly. The migration archives originals and reports omitted codes. New databases use the same staged creation path. Existing model-free workspaces can enable embeddings once. See decisions 024 and 025.
+
+Both original migration tests passed with ignores still present. Only their ignore attributes were removed. Regression coverage includes archive recovery, lock ownership, invalid batches, model upgrades, metadata lookup plans and mixed-case demo input. The public Rust backfill call borrows a slice of updates, like a read-only TypeScript array. Returning an error before commit drops the transaction and rolls back its writes.
+
+On macOS 26.6.2 arm64 with Rust 1.100.1, workspace tests passed with 69 tests and three later tasks ignored. Formatting, strict Clippy, locked tests and the release semantic example passed. Hybrid Hit@1 stayed 41/53 with zero workspace leaks or ineligible citations. The Expo build, lint, 18 Jest tests and example typecheck passed. Release Rust builds covered three iOS and three Android targets. The first Xcode build exhausted free space. Retrying with the existing DerivedData cache after clearing rebuildable artifacts succeeded.
+
+Both virtual devices reached 100,000 rows. See [E05 and read benchmarks](VALIDATION.md#t2-sqlite-workspace--15-december-2026).
+
+Next is migration review before merge, followed by T4. T4 specifies an explicit pattern migration. T5 now includes date-aware compaction. Until then revision history grows. The example's separate E05 adapter data is outside the v1 JSON migration. Physical device validation remains T7.
+
 ## T1 · SQLite store and exact codes · 15 December 2026
 
 Implemented the standalone v2 store on feature/t1-store. The four T1 acceptance tests passed before and after removing only their ignore attributes. Four additional tests cover contention and configuration, eligibility counts and required codes, validation and FTS triggers, and recovery after killing a confirmed writer. See decision 023 and the [Criterion results](VALIDATION.md#t1-sqlite-store).

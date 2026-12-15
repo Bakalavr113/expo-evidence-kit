@@ -4,6 +4,7 @@
 //! Dates are ISO 8601 calendar dates (`YYYY-MM-DD`) supplied by the host. The
 //! store never reads the system clock, so results stay deterministic.
 mod database;
+pub mod legacy;
 mod query;
 mod vectors;
 mod write;
@@ -199,6 +200,7 @@ pub struct ChunkRef {
 pub struct Workspace {
     name: String,
     config: WorkspaceConfig,
+    skipped_codes: usize,
     writer: rusqlite::Connection,
     reader: rusqlite::Connection,
     // Drop last, after SQLite closes both connections.

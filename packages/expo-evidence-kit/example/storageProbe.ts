@@ -1,5 +1,5 @@
 import { openDatabaseAsync } from 'expo-sqlite';
-import { EvidenceError, openEvidenceKit, residentMB } from 'expo-evidence-kit';
+import { openEvidenceKit, residentMB } from 'expo-evidence-kit';
 import cases from '../../../fixtures/cases.json';
 import { sqliteAdapter, type SQLiteIndex } from './sqliteAdapter';
 
@@ -87,9 +87,35 @@ export async function storageProbe(signal: AbortSignal, report: (text: string) =
   const check = () => {
     if (signal.aborted) throw Error('Stopped');
   };
-  await fixture();
-  await sample('fixture');
+  // Optional QA mode. Relaunch the app at each checkpoint to time a fresh process.
+  const cold = process.env.EXPO_PUBLIC_E05_COLD === '1';
+  const checkpoint = async (count?: number, writeMs = 0) => {
+    const db = await openDatabaseAsync('e05-report.db', { useNewConnection: true });
+    try {
+      await db.execAsync('CREATE TABLE IF NOT EXISTS report (samples TEXT NOT NULL)');
+      if (count !== undefined) {
+        await db.runAsync('INSERT INTO report VALUES (?)', [
+          JSON.stringify({ count, writeMs, samples }),
+        ]);
+        return;
+      }
+      const last = await db.getFirstAsync<{ samples: string }>(
+        'SELECT samples FROM report ORDER BY rowid DESC LIMIT 1'
+      );
+      if (last)
+        return JSON.parse(last.samples) as { count: number; writeMs: number; samples: string[] };
+    } finally {
+      await db.closeAsync();
+    }
+  };
+  const saved = cold ? await checkpoint() : undefined;
+  if (saved) samples.push(...saved.samples);
+  else {
+    await fixture();
+    await sample('fixture');
+  }
   for (const kind of ['sqlite', 'rust'] as const) {
+    if (saved && kind === 'sqlite') continue;
     const workspace = '__storage_probe';
     const open = async () => {
       if (kind === 'sqlite') {
@@ -117,11 +143,16 @@ export async function storageProbe(signal: AbortSignal, report: (text: string) =
         close: db.close,
       };
     };
+    const opening = performance.now();
     let db = await open();
-    let count = 0;
-    let writeMs = 0;
+    const coldOpenMs = +(performance.now() - opening).toFixed(2);
+    let count = saved?.count ?? 0;
+    let writeMs = saved?.writeMs ?? 0;
     try {
-      if (await db.exact(0)) throw Error('Use a clean QA install');
+      if (saved) {
+        if (!(await db.exact(count - 1))) throw Error('Missing checkpoint');
+        await sample('rust-cold', { count, coldOpenMs });
+      } else if (await db.exact(0)) throw Error('Use a clean QA install');
       while (count < 100000) {
         check();
         const start = performance.now();
@@ -150,11 +181,13 @@ export async function storageProbe(signal: AbortSignal, report: (text: string) =
           keywordMs,
           bytes,
         });
+        if (cold && kind === 'rust') {
+          await db.close();
+          await checkpoint(count, writeMs);
+          await sample('relaunch', { count });
+          return;
+        }
       }
-    } catch (error) {
-      if (kind !== 'rust' || !(error instanceof EvidenceError) || error.code !== 'INDEX_LIMIT')
-        throw error;
-      await sample('INDEX_LIMIT', { completedBatches: count / 100 });
     } finally {
       await db.close();
     }

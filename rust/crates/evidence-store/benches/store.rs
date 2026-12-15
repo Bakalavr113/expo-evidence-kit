@@ -48,6 +48,11 @@ fn store(c: &mut Criterion) {
         group.bench_function(BenchmarkId::new("exact", n), |b| {
             b.iter(|| ws.query(&q).unwrap())
         });
+        let id = (n / 2).to_string();
+        assert!(ws.read_row(&id).unwrap().is_some());
+        group.bench_function(BenchmarkId::new("read_row", n), |b| {
+            b.iter(|| ws.read_row(&id).unwrap())
+        });
         let mut iteration = 0;
         group.bench_function(BenchmarkId::new("apply100", n), |b| {
             b.iter_batched(

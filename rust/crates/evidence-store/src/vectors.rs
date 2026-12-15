@@ -17,9 +17,9 @@ impl Workspace {
     pub fn missing_vectors(&self, limit: usize) -> Result<Vec<ChunkRef>, StoreError> {
         let mut stmt = self.reader.prepare_cached(
             "SELECT document,revision,anchor,start,end,quote FROM chunks c
- WHERE vector IS NULL AND revision=(
- SELECT max(revision) FROM revisions WHERE document=c.document AND effective_from IS NULL)
- ORDER BY document,revision,ordinal LIMIT ?",
+             WHERE vector IS NULL AND revision=(
+                 SELECT max(revision) FROM revisions WHERE document=c.document AND effective_from IS NULL)
+             ORDER BY document,revision,ordinal LIMIT ?",
         )?;
         let rows = stmt.query_map([i64::try_from(limit).unwrap_or(i64::MAX)], |row| {
             Ok(ChunkRef {
@@ -37,8 +37,11 @@ impl Workspace {
     /// Resolve every address before writing. Equal normalized bytes are a retry.
     pub fn set_vectors(&mut self, updates: &[VectorUpdate]) -> Result<(), StoreError> {
         let mut pending = BTreeMap::new();
-        let mut lookup=self.reader.prepare_cached(
- "SELECT rowid,vector FROM chunks WHERE document=? AND revision=? AND anchor=? AND start=? AND end=? ORDER BY ordinal LIMIT 2")?;
+        let mut lookup = self.reader.prepare_cached(
+            "SELECT rowid,vector FROM chunks
+             WHERE document=? AND revision=? AND anchor=? AND start=? AND end=?
+             ORDER BY ordinal LIMIT 2",
+        )?;
         for (index, u) in updates.iter().enumerate() {
             let invalid = || StoreError::Invalid(format!("unknown or ambiguous chunk at {index}"));
             if u.revision > i64::MAX as u64 || u.start >= u.end || u.end > i64::MAX as usize {

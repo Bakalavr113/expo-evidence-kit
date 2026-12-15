@@ -1,8 +1,13 @@
-import { openDatabaseAsync } from 'expo-sqlite';
-import { openEvidenceKit, rankEvidence, type Citation } from 'expo-evidence-kit';
-import { sqliteAdapter, type SQLiteIndex, type LibraryRow } from './sqliteAdapter';
+import {
+  openEvidenceKit,
+  type Citation,
+  type EvidenceIndex,
+  type StoredRow,
+} from 'expo-evidence-kit';
 
-const open = sqliteAdapter((file) => openDatabaseAsync(file, { useNewConnection: true }), true);
+type Revision = Pick<Citation, 'id' | 'revision'>;
+export type Library = EvidenceIndex & { removed: Map<string, Revision> };
+
 export const sources = [
   [
     'INV-418',
@@ -23,101 +28,99 @@ export const sources = [
 ];
 const ids = sources.map(([code]) => code);
 
-export function original(workspace: string, id: string, revision: number): LibraryRow {
+function original(workspace: string, id: string, revision: number) {
   const [code, anchor, body] = sources.find(([key]) => key === id)!;
   return {
     id,
-    code,
+    code: code.startsWith('INV-') ? code : '',
     revision,
     anchor,
-    quote: workspace === 'Restaurant' ? body.replace('30 days', '90 days') : body,
+    text: workspace === 'Restaurant' ? body.replace('30 days', '90 days') : body,
   };
 }
 
-// One-time import of the four demo IDs only. Never overwrite an existing tombstone.
-export async function openLibrary(workspace: string) {
-  const db = await open(workspace);
+// Read the four demo IDs once to seed missing documents and retain tombstones.
+export async function openLibrary(workspace: string): Promise<Library> {
+  const db = await openEvidenceKit({ workspace });
+  const removed = new Map<string, Revision>();
   try {
-    const rows = await db.rows(ids);
-    if (rows.length !== ids.length) {
-      const legacy = await openEvidenceKit({ workspace });
-      try {
-        const seed: LibraryRow[] = [];
-        for (const id of ids) {
-          const row = await legacy.read(id);
-          if (!row) seed.push(original(workspace, id, 1));
-          else
-            seed.push({
-              id,
-              revision: row.revision,
-              anchor: row.section?.anchor ?? null,
-              quote: row.section?.text ?? null,
-              code: row.section?.code ?? null,
-            });
-        }
-        await db.seed(seed);
-      } finally {
-        await legacy.close();
-      }
+    for (const id of ids) {
+      const row = await db.read(id);
+      if (!row) await db.upsert(original(workspace, id, 1));
+      else if (!row.section) removed.set(id, { id, revision: row.revision });
     }
-    return db;
+    return { ...db, removed };
   } catch (error) {
     await db.close();
     throw error;
   }
 }
 
+function display(workspace: string, row: StoredRow | null): Citation[] {
+  if (!row?.section) return [];
+  const {
+    id,
+    revision,
+    section: { text, anchor, code },
+  } = row;
+  return [
+    {
+      workspace,
+      id,
+      revision,
+      anchor,
+      code,
+      quote: text,
+      start: 0,
+      end: new TextEncoder().encode(text).length,
+    },
+  ];
+}
+
 export async function librarySearch(
-  db: SQLiteIndex,
+  db: Library,
   workspace: string,
   input: string,
   signal: AbortSignal
 ) {
   const query = input.trim();
-  const invoice = /INV-/i.test(query);
-  let matches: { id: string; revision: number }[];
-  if (!query) matches = [];
-  else if (invoice) {
-    const result = await db.search(query.replace(/inv-/gi, 'INV-'));
-    matches = result.status === 'supported' ? [result] : [];
-  } else if (ids.includes(query.toUpperCase())) {
-    matches = await db.rows([query.toUpperCase()]);
-  } else matches = await db.keywords(query);
-  const rows = await db.rows(ids);
-  const removed = rows.filter((row) => row.quote === null);
-  const active = rows.flatMap(({ id, revision, code, quote, anchor }) =>
-    quote && anchor && code ? [{ id, revision, section: { code, anchor, text: quote } }] : []
-  );
-  if (!query) matches = ids.flatMap((id) => active.filter((r) => r.id === id));
-  const keyword = matches.map(({ id, revision }, i) => ({
-    id,
-    revision,
-    workspace,
-    score: matches.length - i,
-  }));
-  const { hits } = await rankEvidence({ workspace, active, keyword, signal });
-  return { hits, removed };
+  const demoId = ids.find((id) => id.toLowerCase() === query.toLowerCase());
+  let hits: Citation[];
+  if (!query) {
+    const rows = await Promise.all(ids.map((id) => db.read(id)));
+    hits = rows.flatMap((row) => display(workspace, row));
+  } else if (/INV-/i.test(query)) {
+    hits = (await db.lookupInvoice({ query: query.replace(/inv-/gi, 'INV-'), signal })).hits;
+  } else if (demoId) {
+    hits = display(workspace, await db.read(demoId));
+  } else {
+    hits = (await db.search({ query, signal })).hits;
+  }
+  return { hits, removed: [...db.removed.values()] };
 }
 
 export async function change(
-  db: SQLiteIndex,
+  db: Library,
   workspace: string,
-  item: Pick<Citation, 'id' | 'revision'>,
+  item: Revision,
   text: string | null | undefined
 ) {
-  const [current] = await db.rows([item.id]);
+  const current = await db.read(item.id);
   if (!current || current.revision !== item.revision)
     throw Error('Source changed. Reopen this workspace.');
   const revision = current.revision + 1;
+  const id = item.id;
   if (text === undefined) {
-    if (current.quote !== null) throw Error('Source is active');
-    await db.save(original(workspace, item.id, revision));
-  } else if (current.quote === null) throw Error('Source deleted');
-  else if (text === null)
-    await db.save({ id: item.id, revision, code: null, anchor: null, quote: null });
-  else {
+    if (current.section) throw Error('Source is active');
+    await db.upsert(original(workspace, id, revision));
+    db.removed.delete(id);
+  } else if (!current.section) throw Error('Source deleted');
+  else if (text === null) {
+    await db.remove({ id, revision });
+    db.removed.set(id, { id, revision });
+  } else {
     if (!text.trim() || new TextEncoder().encode(text.trim()).length > 16384)
       throw Error('Enter a nonempty section up to 16 KB.');
-    await db.save({ ...current, revision, quote: text.trim() });
+    await db.upsert({ ...current.section, id, revision, text: text.trim() });
   }
 }

@@ -146,3 +146,21 @@ Hold an exclusive standard-library lock on a sibling file until both SQLite conn
 Resolve one distinct literal as in the existing invoice lookup. Repeated mentions of the same code are harmless. Count each matching historical document once when its effective revision is deleted or no longer carries the code. Future-only matches do not contribute. Required codes must coexist on the same eligible revision. Validate vectors and retain normalized bytes atomically so accepting a chunk never discards the embedding. Tile loading and scoring remain T5.
 
 The original crash test launches its child with `--ignored`, which filters out the writer after enabling the test. Preserve the acceptance body and cover this gap with a separate test that requires a first commit before SIGKILL. This also distinguishes a recovered commit from an empty workspace.
+
+## 024 · Migrate one workspace at a time and retain the original
+
+The v2 sidecar lock serializes opens. If present, the v1 writer lock must also be available. Stream JSON files into one transaction in a temporary directory on the same filesystem. A rollback journal keeps the staged database self-contained. Close it before publishing by rename, reopen in WAL mode and archive the v1 directory only after both connections succeed. Staging requires enough disk for both layouts. The first open can be slow and runs on the native queue.
+
+A migration count in meta also marks a committed import. If the process stops between publication and the archive rename, the next open finishes the rename without importing twice. Never replace an existing archive. A failed import keeps the source and removes SQLite files created for the attempt. The lock file can remain. Fresh databases use the same staged creation path so an interrupted first open cannot publish an empty file. On each open remove only this workspace’s stale `<hex>.staging` directory under the lock. Open the final path without SQLite's create flag and reject existing truncated headers as corrupt.
+
+The v1 adapter validates file names, sizes and required row fields, including an explicit null for tombstones. A nonmatching code is the one recoverable field. Preserve the section, omit the code and report a count. SHA-256 over the serialized section gives migration and subsequent JSON writes the same content identity. The optional JSON migration operation returns the persisted count without changing existing replies.
+
+## 025 · Fill vectors separately and keep the JSON search contract
+
+A host can attach an embedding after an upsert with no revision change. Resolve document, revision, anchor and byte range under the exclusive workspace lock, reject ambiguous addresses, and compare normalized little-endian bytes. Retry of equal bytes succeeds. A missing address, invalid vector or conflicting value rejects the entire batch. The conditional SQLite update also guards against overwriting a populated column. The current backfill queue has no date argument and uses the undated eligibility rule. A model-free workspace may add its first model and dimension in a single transaction if every other setting matches. Changing or dropping either later would invalidate stored embeddings and is rejected.
+
+The existing search operation keeps AND keyword semantics with FTS5 ranking over matched rows and exact metadata filters. The separate invoice operation uses the store's literal lookup. Hybrid OR retrieval remains T5. The example uses native search directly. It reads the four known demo IDs for seeding and displaying the unfiltered library. PO and OPS labels are document IDs until configurable native patterns land. The standalone host-ranking API remains compatible. The previous memory admission estimate no longer applies.
+
+A first E05 run showed lookup time growing with the corpus. SQLite's query plan for the reverse join from a citation to its codes built an automatic partial covering index. Add a persistent index on (document, revision) at open, including on T1 databases. This trades an additional index write per code for bounded retrieval of citation metadata.
+
+The approved durability fix supersedes the test workaround in decision 023. The child now runs with --include-ignored and the parent requires a recovered commit across the 20 rounds. Keep the two-document recovery test for batch atomicity.

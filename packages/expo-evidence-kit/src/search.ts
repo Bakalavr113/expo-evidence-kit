@@ -25,6 +25,8 @@ export type StoredRow = {
   section: { code: string; anchor: string; text: string } | null;
 };
 export interface EvidenceIndex {
+  /** Imported v1 sections retained without a nonmatching code. */
+  migrationSkippedCodes(): Promise<number>;
   read(id: string): Promise<StoredRow | null>;
   upsert(document: EvidenceDocument): Promise<void>;
   remove(document: Pick<EvidenceDocument, 'id' | 'revision'>): Promise<void>;
@@ -92,6 +94,9 @@ export async function openEvidenceKit({
     });
   }
   return {
+    migrationSkippedCodes() {
+      return run<number>({ op: 'migration' });
+    },
     read(id) {
       if (!id || id.length > 96) return Promise.reject(new EvidenceError('INVALID_DOCUMENT'));
       return run<StoredRow | null>({ op: 'read', id });

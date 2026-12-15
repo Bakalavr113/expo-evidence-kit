@@ -67,6 +67,7 @@ CREATE TABLE codes (
   PRIMARY KEY (code, document, revision),
   FOREIGN KEY (document, revision) REFERENCES revisions ON DELETE CASCADE
 ) STRICT, WITHOUT ROWID;
+CREATE INDEX codes_by_revision ON codes(document, revision);
 
 CREATE VIRTUAL TABLE chunk_terms USING fts5(
   terms, content='chunks', content_rowid='rowid', tokenize='unicode61 remove_diacritics 0'
@@ -138,9 +139,11 @@ The FFI exposes two calls, so the reranker can run in any runtime (ONNX Runtime 
 
 `query_id` binds `verify` to the candidate set returned by `query` in the same workspace generation. A workspace switch or write invalidates it and returns `Closed` or `Stale`.
 
-The defaults come from decision 021: `multilingual-reranker-small`, score threshold calibrated on the semantic fixture. `bge-reranker-v2-m3` with a margin gate is the quality reference. Thresholds are stored in `meta` together with both model IDs. A model change requires recalibration, and `open` rejects a mismatched configuration.
+The defaults come from decision 021: `multilingual-reranker-small`, score threshold calibrated on the semantic fixture. `bge-reranker-v2-m3` with a margin gate is the quality reference. Thresholds are stored in `meta` together with both model IDs. A workspace with no embedding configuration may enable one model and positive dimension together at open. All other configuration must match. Once enabled, model replacement, removal and dimension changes fail with `ConfigMismatch`. Changing an existing model requires a separate migration and recalibration.
 
 ## Migration from evidence-v1
+
+Fresh creation and migration both build a complete database in `evidence-v2/<hex>.staging` and rename the closed file into place. Remove a stale stage for this workspace only after taking its lock. An existing truncated file is corrupt and must stay untouched.
 
 On `open`, if `evidence-v2/<hex>.sqlite` is absent and `evidence-v1/<hex>/` exists:
 
@@ -148,7 +151,9 @@ On `open`, if `evidence-v2/<hex>.sqlite` is absent and `evidence-v1/<hex>/` exis
 2. Write `meta.schema_version = 2`, then rename the JSON directory to `<hex>.migrated-v1`. Never delete it automatically.
 3. Expose `missing_vectors(limit) -> Vec<ChunkRef>` so the host can embed the imported chunks later. Until then, those chunks take part only in keyword and code search.
 
-A corrupt v1 row aborts the migration with `Corrupt` and leaves both directories untouched.
+If a nonempty v1 code does not match the configured pattern, retain the text without the code and persist the number of such rows in `meta.migration_skipped_codes`. A corrupt row aborts the migration with `Corrupt`. The source stays intact and no v2 database or SQLite sidecars remain.
+
+`set_vectors(&[VectorUpdate])` fills existing chunks by document, revision, anchor and UTF-8 byte range. Validate the entire batch before one write transaction. Unknown or ambiguous addresses fail. Equal normalized bytes are idempotent and a different vector conflicts. The current undated `missing_vectors` excludes dated revisions, superseded rows and deletions.
 
 ## Concurrency and lifecycle
 

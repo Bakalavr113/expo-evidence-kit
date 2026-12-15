@@ -9,6 +9,7 @@ publish = false
 crate-type = ["rlib", "staticlib", "cdylib"]
 
 [dependencies]
+evidence-store = { path = "../evidence-store" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 evidence-core = { path = "../evidence-core" }
@@ -20,3 +21,6 @@ bindgen = ["uniffi/cli"]
 [[bin]]
 name = "evidence-bindgen"
 required-features = ["bindgen"]
+
+[dev-dependencies]
+rusqlite = { version = "0.37", features = ["bundled"] }

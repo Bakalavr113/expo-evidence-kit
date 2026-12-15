@@ -83,12 +83,12 @@ test('rejects oversized payloads and limits outstanding writes before native dis
   await index.close();
 });
 
-test('opts into Ukrainian analysis and reports native index limits without retrying', async () => {
+test('opts into Ukrainian analysis and reports native write conflicts without retrying', async () => {
   const index = await openEvidenceKit({ workspace: 'hotel', ukrainian: true });
   expect(mockRequest).toHaveBeenLastCalledWith({ op: 'open', workspace: 'hotel', ukrainian: true });
-  mockRequest.mockResolvedValueOnce('{"error":"INDEX_LIMIT"}');
+  mockRequest.mockResolvedValueOnce('{"error":"CONFLICT"}');
   await expect(index.upsert({ id: 'a', revision: 1, text: 'три дні' })).rejects.toMatchObject({
-    code: 'INDEX_LIMIT',
+    code: 'CONFLICT',
   });
   await index.close();
   expect(mockRequest).toHaveBeenCalledTimes(3);
@@ -131,4 +131,13 @@ test('rank bounds and cancellation protect the native snapshot', async () => {
   mockRequest.mockResolvedValueOnce('{"value":{"status":"insufficient_evidence","hits":[]}}');
   await rankEvidence(input);
   expect(mockRequest).toHaveBeenCalledWith({ ...input, op: 'rank', limit: 5 });
+});
+
+test('migration count is scoped to the current workspace handle', async () => {
+  const index = await openEvidenceKit({ workspace: 'hotel' });
+  mockRequest.mockResolvedValueOnce('{"value":2}');
+  await expect(index.migrationSkippedCodes()).resolves.toBe(2);
+  expect(mockRequest).toHaveBeenLastCalledWith({ op: 'migration', handle: 1 });
+  await index.close();
+  await expect(index.migrationSkippedCodes()).rejects.toMatchObject({ code: 'CLOSED' });
 });

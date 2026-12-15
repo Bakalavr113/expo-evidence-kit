@@ -55,7 +55,7 @@ struct Chunk<'a> {
     terms: String,
     vector: Option<Vec<u8>>,
 }
-struct Revision<'a> {
+pub(crate) struct Revision<'a> {
     id: &'a str,
     revision: u64,
     date: Option<&'a str>,
@@ -72,7 +72,7 @@ impl WorkspaceConfig {
         normalize(v).map_err(|_| StoreError::Invalid("vector".into()))
     }
 
-    fn prepare<'a>(&self, change: &'a Change) -> Result<Revision<'a>, StoreError> {
+    pub(crate) fn prepare<'a>(&self, change: &'a Change) -> Result<Revision<'a>, StoreError> {
         let (id, revision, date) = match change {
             Change::Remove {
                 id,
@@ -156,7 +156,7 @@ impl WorkspaceConfig {
 }
 
 impl Revision<'_> {
-    fn insert(&self, tx: &Transaction<'_>, index: usize) -> Result<(), StoreError> {
+    pub(crate) fn insert(&self, tx: &Transaction<'_>, index: usize) -> Result<(), StoreError> {
         let current = tx
             .prepare_cached(
                 "SELECT revision, hash, effective_from FROM revisions

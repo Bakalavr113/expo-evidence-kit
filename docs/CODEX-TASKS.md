@@ -67,6 +67,7 @@ Each brief below is self-contained and can be pasted as a task. Work them in ord
 
 **Scope.**
 - Delete `LexicalIndex::invoice` and the hard-coded `"INV-"` from `crates/evidence-core/src/lexical.rs`, `example/sqliteAdapter.ts` and `example/library.ts`. All exact lookups go through `WorkspaceConfig::code_pattern`.
+- Provide an explicit code-pattern migration for existing workspaces. Open with the stored pattern, then call `change_code_pattern(new_pattern)` under the exclusive lock. In one transaction validate the new pattern, retain matching codes, remove only nonmatching code postings across all revisions and update `meta.code_pattern`. Return the number of removed postings. Preserve text, vectors, revisions and tombstones. Update the live configuration only after commit. Reopen with the new pattern. A plain mismatched open must still return `ConfigMismatch`. Test INV- to PO-, rollback, reopen, old code rejection and a new PO- write. Hosts must resupply previously omitted codes with a higher revision.
 - Reject Unicode lookalikes and fullwidth digits; codes are byte-exact ASCII per the pattern.
 
 **Enable and pass.** `tests/contract.rs`: `exact_codes_are_byte_exact_and_unambiguous`. Add a second pattern (`PO-`, alphanumeric) with its own test.
@@ -77,6 +78,7 @@ Each brief below is self-contained and can be pasted as a task. Work them in ord
 
 **Scope.**
 - Store chunk vectors as little-endian `f32` BLOBs in the same transaction as their revision. Reject a dimension or model that differs from `meta`.
+- Implement `Workspace::compact(as_of)` in one transaction. Keep the revision in effect on the cutoff date (including tombstones) and every future revision that can still become eligible. Remove unreachable history, cascade deletions to chunks, codes and FTS postings, and update tiles after commit. Test eligibility on and after the cutoff, future changes, deletion, stale retries and reopen.
 - Load tiles in a background task on open. Keyword and code queries must not wait for it. Semantic queries wait, or return `Busy` when the caller does not want to wait.
 - The tile scan filters by the eligible (document, revision) set for the query date before scoring.
 - Run the keyword channel as FTS5 `MATCH` over Rust-analyzed terms joined with **OR**, ranked by `bm25()`, top 50. Record a decision that supersedes the AND rule of decision 014 for this channel.

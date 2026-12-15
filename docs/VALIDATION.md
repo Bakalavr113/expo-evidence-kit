@@ -374,7 +374,7 @@ Passed 47 workspace tests in each of debug and release, formatting, Clippy with 
 
 15 December 2026 on macOS arm64. Expo SQLite 58.0.19, React Native 0.88.1, Release builds. [Probe source](../packages/expo-evidence-kit/example/storageProbe.ts) and [raw samples](../research/e05-storage.json). Each platform ran the shared 13 steps and checked FTS after replacement and deletion. The corpus then grew from 1k to 100k short synthetic invoices with one distinct searchable contract term and invoice code per row. SQLite ran first, then Rust in the same process using a separate store.
 
-Writes are cumulative wall time including data generation. SQLite commits 100 records per statement under WAL. The current Rust path crosses the bridge, writes and syncs one JSON file per document. Reopen is one close followed by a timed open with warm filesystem caches. Query columns are means of 20 sequential requests for distinct recent rows, including the bridge. The keyword is selective. Frequent words and long sections can cost far more. SQLite size is page count times page size, excluding sidecars. RSS samples cover the whole process. They can miss transient peaks and cannot isolate either engine or prove leak freedom.
+Writes are cumulative wall time including data generation. SQLite commits 100 records per statement under WAL. The original Rust path crossed the bridge and synced one JSON file per document. Reopen is one close followed by a timed open with warm filesystem caches. Query columns are means of 20 sequential requests for distinct recent rows, including the bridge. The keyword is selective. Frequent words and long sections can cost far more. SQLite size is page count times page size, excluding sidecars. RSS samples cover the whole process. They can miss transient peaks and cannot isolate either engine or prove leak freedom.
 
 | Device | Store | Rows | Writes ms | Reopen ms | Exact ms | Keyword ms | RSS MB |
 |---|---|---:|---:|---:|---:|---:|---:|
@@ -392,3 +392,30 @@ Writes are cumulative wall time including data generation. SQLite commits 100 re
 Both the Pixel 8 Pro API 35 emulator and iPhone 17 Pro iOS 26.5 simulator reached 100,000 SQLite rows in 15,810,560 logical bytes. Both Rust runs completed 228 groups of 100 writes before INDEX_LIMIT in the next group. The exact cutoff is workload dependent. These are single runs with concurrent host activity. The Android run preceded the final outstanding-queue caps and metrics export. The iOS run includes both. Every measured operation was awaited sequentially.
 
 The Node 26.8.2 desktop run also passed 10 reopens at 100k rows and 1,000 replacements followed by 1,000 deletions. Verified each old term, replacement term and invoice code was absent after reopening. Run `node tools/acceptance/stress.mts` to repeat. The acceptance suite exercises rollback of a mixed stale batch and late results after an account switch. Power loss, low-memory hardware and migration from oversized native workspaces remain open.
+
+### T2 SQLite workspace · 15 December 2026
+
+[Release probe samples](../research/e05-store-v2.json) from a disposable Pixel 8 Pro API 35 arm64 emulator and iPhone 17 Pro iOS 26.5 simulator. The same E05 workload ran with `EXPO_PUBLIC_STORAGE_PROBE=1` and `EXPO_PUBLIC_E05_COLD=1`. The reference adapter ran first. Rust made one awaited bridge call and one FULL transaction per document. Writes are cumulative, excluding relaunches. Each stage checked 20 exact and 20 selective keyword lookups before closing. Times are milliseconds. RSS covers the whole app in MB.
+
+| Device | Rows | Writes | Reopen | Cold open | Exact | Keyword | RSS | Cold RSS |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| android | 1000 | 1008 | 1.97 | 20.54 | 0.237 | 0.264 | 194.56 | 143.02 |
+| android | 10000 | 11287 | 1.84 | 12.68 | 0.217 | 0.324 | 164.23 | 142.72 |
+| android | 100000 | 72760 | 1.05 | 2.9 | 0.208 | 0.396 | 169.06 | 147.78 |
+| ios | 1000 | 282 | 1.64 | 2.75 | 0.099 | 0.117 | 252.48 | 237.52 |
+| ios | 10000 | 2452 | 1.5 | 7.13 | 0.092 | 0.12 | 247.04 | 238.53 |
+| ios | 100000 | 27269 | 3.23 | 1.7 | 0.101 | 0.151 | 220.73 | 238.17 |
+
+Reopen uses the same process, comparable to the preceding historical table. Cold open times the first native workspace open in a relaunched app after reading the QA checkpoint. It excludes process startup. OS caches were uncontrolled. Cold RSS was sampled after checking the last invoice. Both backends reached 100k. The previous JSON session stopped around 22.8k. Single runs on shared hardware include concurrent builds and simulator activity. Physical-device latency remains unmeasured for this store.
+
+### T2 citation metadata lookup
+
+A preliminary iOS run at 100k took 10.091 ms per exact lookup including the bridge. SQLite built a temporary index when fetching each result's codes. The new persistent reverse index is covered by an EXPLAIN QUERY PLAN regression test against the actual read statement.
+
+On macOS arm64 with Rust 1.100.1, run `cargo bench --locked -p evidence-store --bench store -- read_row`. Each case reads the middle document from the same synthetic collection as the T1 benchmark, with one chunk and one code per document. Criterion used 20 samples, one second of warmup and three seconds of requested measurement. Central estimates and reported intervals follow.
+
+| Documents | Warm read in µs | Interval in µs |
+|---:|---:|---:|
+| 1,000 | 2.355 | 2.046–2.810 |
+| 10,000 | 3.019 | 2.175–4.484 |
+| 100,000 | 2.558 | 2.461–2.683 |

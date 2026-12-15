@@ -68,18 +68,24 @@ Each document contains one anchored section. Upserts and removals require a nonn
 
 Workspace and document IDs are limited to 96 UTF-8 bytes each. The section limit is 16 KiB, anchor and code limits are 128 bytes each, the query limit is 1 KiB and result limits range from 1 to 25. Use an empty query with an explicit code for exact lookup. Empty unrestricted queries return insufficient evidence. No stemming or model is required. The demo keeps four editable synthetic documents per workspace. The Compare screen benchmarks generated vectors separately.
 
-Storage uses unencrypted JSON files in app storage and rebuilds in-memory postings on open. Treat this as a prototype. Keep sensitive data out of the demo.
+## Storage and migration
+
+The native module uses an unencrypted SQLite database per workspace in `evidence-v2`. Keep sensitive data out of the demo. Choose the Ukrainian analyzer at first open and use the same setting on every reopen. The current native pattern accepts uppercase `INV-` followed by ASCII digits. Omit the code for other documents.
+
+On first open, a v1 workspace is imported in one transaction. Each active section becomes one chunk. Deleted rows retain their revision. A nonempty code outside the configured pattern is omitted while its text stays searchable. Call `await index.migrationSkippedCodes()` for the persisted number of affected rows. The original directory is renamed to `<hex>.migrated-v1` and kept. A corrupt row aborts the import. Repair the source before retrying. The separate Expo SQLite experiment is outside the v1 JSON migration.
 
 ## Memory and Unicode
 
 Enable the optional Ukrainian day-form analyzer with `openEvidenceKit({ workspace: 'hotel', ukrainian: true })`. It matches днів with дні. NFKC and lowercase apply by default to free text. Exact metadata filters and quoted text preserve original bytes.
 
-Await writes sequentially or use a small bounded pool. At 32 pending submissions the wrapper rejects new work with BUSY. Close remains available. INDEX_LIMIT indicates the workspace would exceed the [weighted admission budget](../../docs/DECISIONS.md). A rejected write leaves the previous revision intact. An older oversized workspace can fail to open. Preserve its files and plan migration before adoption. The budget does not guarantee a maximum process footprint.
+Await writes sequentially or use a small bounded pool. At 32 pending submissions the wrapper rejects new work with BUSY. Close remains available. The previous in-memory admission budget is obsolete. A rejected write leaves the previous revision intact.
 
 On a disposable simulator set EXPO_PUBLIC_MEMORY_PROBE=1 before bundling a fresh Release build. The diagnostic replaces the library screen and writes 10,000 synthetic sections to the reserved __synthetic_memory_v1 workspace. Use a fresh app container each time. It runs 150 queries and prints stage samples with the Evidence memory prefix. Unset the variable and force a new JS bundle to restore normal operation.
 
 ## E05 storage QA
 
 The [adapter](example/sqliteAdapter.ts) is scoped to the invoice comparison. Use a clean disposable simulator or emulator. After installing example dependencies, run CocoaPods installation in example/ios and rebuild the native app. Set `EXPO_PUBLIC_STORAGE_PROBE=1` when bundling a Release build. Ensure Metro rebundles when changing the flag. The [probe](example/storageProbe.ts) consumes the repository fixture, then grows the same synthetic collection on each backend. Never run this workload against user files.
+
+For process-cold opens also set `EXPO_PUBLIC_E05_COLD=1`. At each `relaunch` checkpoint (1k, 10k, 100k), terminate and relaunch the app without clearing storage. The next process times its first native workspace open and resumes the run. The OS page cache is uncontrolled. Read the last report row after `done`.
 
 Look for E05 log entries or open the finished app's Documents/SQLite/e05-report.db on the iOS simulator and read `SELECT samples FROM report`. Each line is a JSON object. Use a fresh install for repeats. Unset the variable and rebuild the bundle for normal use. See [measurements](../../docs/VALIDATION.md#e05-storage-comparison).

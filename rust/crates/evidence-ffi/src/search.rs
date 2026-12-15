@@ -1,183 +1,70 @@
 //! One active workspace per module. Only the native wrapper supplies the storage root.
-use evidence_core::lexical::{LexicalIndex, ukrainian_terms};
 use evidence_core::{
     evidence::{Candidate, Outcome, Snapshot},
     store::{DocumentId, WorkspaceId},
 };
-use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
-use std::{
-    collections::BTreeMap,
-    fs::{self, File},
-    io::Write,
-    path::{Path, PathBuf},
-    sync::Mutex,
+use evidence_store::{
+    Analyzer, Answer, CodeBody, CodePattern, OpenOptions, Query, StoreError, Workspace,
+    WorkspaceConfig,
+    legacy::{LegacySection as Section, Row},
 };
-
+use serde::Deserialize;
+use serde_json::{Value, json};
+use std::{collections::BTreeMap, path::Path, sync::Mutex};
+#[cfg(test)]
+use std::{fs, path::PathBuf};
 type Reply = Result<Value, &'static str>;
-const INDEX_LIMIT: usize = 64 * 1024 * 1024;
-const MAX_REVISION: u64 = 9_007_199_254_740_991;
-
-#[derive(Debug, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-struct Section {
-    text: String,
-    anchor: String,
-    code: String,
-}
-
-#[derive(Debug, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-struct Row {
-    id: String,
-    revision: u64,
-    section: Option<Section>,
-}
 
 fn valid(s: &str, max: usize) -> bool {
     !s.trim().is_empty() && s.len() <= max && !s.contains('\0')
 }
-fn key(s: &str) -> String {
-    use std::fmt::Write;
-    let mut name = String::new();
-    for byte in s.bytes() {
-        write!(name, "{byte:02x}").unwrap();
-    }
-    name
-}
-impl Row {
-    fn valid(&self) -> bool {
-        valid(&self.id, 96)
-            && self.revision <= MAX_REVISION
-            && self.section.as_ref().is_none_or(|s| {
-                valid(&s.text, 16384)
-                    && valid(&s.anchor, 128)
-                    && (s.code.is_empty() || (valid(&s.code, 128) && s.code.trim() == s.code))
-            })
-    }
-    // Row metadata, duplicated map keys, text and optional exact-code posting.
-    fn units(&self) -> usize {
-        512 + 2 * self.id.len()
-            + self.section.as_ref().map_or(0, |s| {
-                512 + s.text.len() * 2 + s.anchor.len() + s.code.len() * 2
-            })
-    }
-    fn terms(&self) -> Option<(&str, &str)> {
-        self.section
-            .as_ref()
-            .map(|s| (s.text.as_str(), s.code.as_str()))
+fn error(e: StoreError) -> &'static str {
+    match e {
+        StoreError::Busy => "BUSY",
+        StoreError::Closed => "CLOSED",
+        StoreError::Corrupt => "CORRUPT",
+        StoreError::Io | StoreError::Unimplemented => "IO",
+        StoreError::Stale { .. } => "STALE",
+        StoreError::Conflict { .. } => "CONFLICT",
+        StoreError::Invalid(_) => "INVALID_DOCUMENT",
+        StoreError::ConfigMismatch => "INVALID_WORKSPACE",
     }
 }
 
-struct Workspace {
-    name: String,
-    dir: PathBuf,
-    _lock: File,
-    rows: BTreeMap<String, Row>,
-    index: LexicalIndex,
-    row_units: usize,
-    budget: usize,
-}
-
-impl Workspace {
-    #[cfg(test)]
-    fn open(root: &Path, name: String) -> Result<Self, &'static str> {
-        Self::open_with(root, name, false, INDEX_LIMIT)
+fn open(root: &Path, name: String, ukrainian: bool) -> Result<Workspace, &'static str> {
+    if !valid(&name, 96) {
+        return Err("INVALID_WORKSPACE");
     }
-    fn open_with(
-        root: &Path,
-        name: String,
-        ukrainian: bool,
-        budget: usize,
-    ) -> Result<Self, &'static str> {
-        if !valid(&name, 96) {
-            return Err("INVALID_WORKSPACE");
-        }
-        let dir = root.join("evidence-v1").join(key(&name));
-        fs::create_dir_all(&dir).map_err(|_| "IO")?;
-        let lock = File::create(dir.join("writer")).map_err(|_| "IO")?;
-        lock.try_lock().map_err(|_| "BUSY")?;
-        let mut ws = Self {
-            name,
-            dir,
-            _lock: lock,
-            rows: BTreeMap::new(),
-            index: if ukrainian {
-                LexicalIndex::with_analyzer(ukrainian_terms)
+    Workspace::open(OpenOptions {
+        root: root.into(),
+        workspace: name,
+        config: WorkspaceConfig {
+            analyzer: if ukrainian {
+                Analyzer::Ukrainian
             } else {
-                LexicalIndex::default()
+                Analyzer::Plain
             },
-            row_units: 0,
-            budget,
-        };
-        for entry in fs::read_dir(&ws.dir).map_err(|_| "IO")? {
-            let path = entry.map_err(|_| "IO")?.path();
-            if path.extension().is_none_or(|ext| ext != "json") {
-                continue;
-            }
-            if fs::metadata(&path).map_err(|_| "IO")?.len() > 110000 {
-                return Err("CORRUPT");
-            }
-            let row: Row = serde_json::from_slice(&fs::read(&path).map_err(|_| "IO")?)
-                .map_err(|_| "CORRUPT")?;
-            if !row.valid() || path != ws.path(&row.id) {
-                return Err("CORRUPT");
-            }
-            ws.check_budget(&row)?;
-            ws.install(row);
-        }
-        Ok(ws)
-    }
-    fn path(&self, id: &str) -> PathBuf {
-        self.dir.join(key(id) + ".json")
-    }
-    fn next_row_units(&self, row: &Row) -> usize {
-        self.row_units - self.rows.get(&row.id).map_or(0, Row::units) + row.units()
-    }
-    fn check_budget(&self, row: &Row) -> Result<(), &'static str> {
-        let index_units = self
-            .index
-            .projected_units(self.rows.get(&row.id).and_then(Row::terms), row.terms());
-        if self.next_row_units(row).saturating_add(index_units) > self.budget {
-            return Err("INDEX_LIMIT");
-        }
-        Ok(())
-    }
-    fn install(&mut self, row: Row) {
-        self.row_units = self.next_row_units(&row);
-        self.index.replace(
-            &row.id,
-            self.rows.get(&row.id).and_then(Row::terms),
-            row.terms(),
-        );
-        self.rows.insert(row.id.clone(), row);
-    }
+            code_pattern: Some(CodePattern {
+                prefix: "INV-".into(),
+                body: CodeBody::Digits,
+            }),
+            ..Default::default()
+        },
+    })
+    .map_err(error)
+}
+
+trait JsonApi {
+    fn write(&mut self, row: Row) -> Reply;
+    fn search(&self, query: &str, code: Option<&str>, limit: usize) -> Reply;
+    fn invoice(&self, query: &str) -> Reply;
+    fn citations(&self, ids: Vec<String>) -> Reply;
+}
+
+impl JsonApi for Workspace {
     fn write(&mut self, row: Row) -> Reply {
-        if !row.valid() {
-            return Err("INVALID_DOCUMENT");
-        }
-        if let Some(old) = self.rows.get(&row.id) {
-            if old.revision > row.revision {
-                return Err("STALE");
-            }
-            if old.revision == row.revision {
-                return if old == &row {
-                    Ok(Value::Null)
-                } else {
-                    Err("CONFLICT")
-                };
-            }
-        }
-        self.check_budget(&row)?;
-        // Never expose partial writes. A failed operation leaves postings untouched.
-        let tmp = self.dir.join("pending");
-        let mut file = File::create(&tmp).map_err(|_| "IO")?;
-        let data = serde_json::to_vec(&row).map_err(|_| "IO")?;
-        file.write_all(&data)
-            .and_then(|_| file.sync_all())
-            .map_err(|_| "IO")?;
-        fs::rename(tmp, self.path(&row.id)).map_err(|_| "IO")?;
-        self.install(row);
+        self.apply(&[row.into_change().map_err(error)?])
+            .map_err(error)?;
         Ok(Value::Null)
     }
     fn search(&self, query: &str, code: Option<&str>, limit: usize) -> Reply {
@@ -188,27 +75,37 @@ impl Workspace {
         {
             return Err("INVALID_QUERY");
         }
-        self.citations(self.index.search(query, code, limit))
+        self.citations(self.keyword_ids(query, code, limit).map_err(error)?)
     }
     fn invoice(&self, query: &str) -> Reply {
         if query.len() > 1024 || query.contains('\0') {
             return Err("INVALID_QUERY");
         }
-        self.citations(self.index.invoice(query))
-    }
-    fn citations<'a>(&self, ids: impl IntoIterator<Item = &'a str>) -> Reply {
-        let hits: Vec<_> = ids
-            .into_iter()
-            .map(|id| {
-                let row = &self.rows[id];
-                let s = row
-                    .section
-                    .as_ref()
-                    .expect("only active sections are indexed");
-                json!({"workspace":self.name,"id":id,"revision":row.revision,"anchor":s.anchor,
-                "code":s.code,"quote":s.text,"start":0,"end":s.text.len()})
+        let answer = self
+            .query(&Query {
+                text: query.into(),
+                limit: 1,
+                ..Default::default()
             })
-            .collect();
+            .map_err(error)?;
+        let ids = match answer {
+            Answer::Supported { citations, .. } => {
+                citations.into_iter().map(|c| c.document).collect()
+            }
+            _ => vec![],
+        };
+        self.citations(ids)
+    }
+    fn citations(&self, ids: Vec<String>) -> Reply {
+        let mut hits = Vec::new();
+        for id in ids {
+            let row = self.read_row(&id).map_err(error)?.ok_or("CORRUPT")?;
+            let s = row.section.ok_or("CORRUPT")?;
+            hits.push(
+                json!({"workspace":self.name(),"id":id,"revision":row.revision,"anchor":s.anchor,
+ "code":s.code,"quote":s.text,"start":0,"end":s.text.len()}),
+            );
+        }
         Ok(
             json!({"status":if hits.is_empty(){"insufficient_evidence"}else{"supported"},"hits":hits}),
         )
@@ -297,6 +194,9 @@ enum Request {
         semantic: Option<Vec<Score>>,
         limit: usize,
     },
+    Migration {
+        handle: u64,
+    },
     Read {
         handle: u64,
         id: String,
@@ -341,7 +241,8 @@ impl State {
     fn apply(&mut self, root: &Path, request: Request) -> Reply {
         let token = match &request {
             Request::Open { .. } | Request::Rank { .. } => None,
-            Request::Read { handle, .. }
+            Request::Migration { handle }
+            | Request::Read { handle, .. }
             | Request::Close { handle }
             | Request::Invoice { handle, .. }
             | Request::Search { handle, .. }
@@ -359,11 +260,23 @@ impl State {
                 semantic,
                 limit,
             } => rank(workspace, &active, &keyword, semantic.as_deref(), limit),
+            Request::Migration { .. } => Ok(json!(
+                self.active
+                    .as_ref()
+                    .ok_or("CLOSED")?
+                    .migration_skipped_codes()
+            )),
             Request::Read { id, .. } => {
                 if !valid(&id, 96) {
                     return Err("INVALID_DOCUMENT");
                 }
-                Ok(json!(self.active.as_ref().ok_or("CLOSED")?.rows.get(&id)))
+                Ok(json!(
+                    self.active
+                        .as_ref()
+                        .ok_or("CLOSED")?
+                        .read_row(&id)
+                        .map_err(error)?
+                ))
             }
             Request::Open {
                 workspace,
@@ -371,12 +284,7 @@ impl State {
             } => {
                 self.active = None;
                 self.generation += 1;
-                self.active = Some(Workspace::open_with(
-                    root,
-                    workspace,
-                    ukrainian,
-                    INDEX_LIMIT,
-                )?);
+                self.active = Some(open(root, workspace, ukrainian)?);
                 Ok(json!(self.generation))
             }
             Request::Close { .. } => {
@@ -530,6 +438,51 @@ mod tests {
         );
     }
     #[test]
+    fn legacy_code_omissions_are_visible_to_the_current_handle() {
+        let root = Temp::new("migration-count");
+        let dir = root.0.join("evidence-v1/61");
+        fs::create_dir_all(&dir).unwrap();
+        let mut document = row(1, "original");
+        document.section.as_mut().unwrap().code = "PO-7".into();
+        fs::write(
+            dir.join("7465726d73.json"),
+            serde_json::to_vec(&document).unwrap(),
+        )
+        .unwrap();
+        let mut state = State::default();
+        for handle in 1..=2 {
+            state
+                .apply(
+                    &root.0,
+                    Request::Open {
+                        workspace: "a".into(),
+                        ukrainian: false,
+                    },
+                )
+                .unwrap();
+            assert_eq!(
+                state.apply(&root.0, Request::Migration { handle }).unwrap(),
+                1
+            );
+            assert_eq!(
+                state.apply(&root.0, Request::Migration { handle: handle - 1 }),
+                Err("CLOSED")
+            );
+            let value = state
+                .apply(
+                    &root.0,
+                    Request::Read {
+                        handle,
+                        id: "terms".into(),
+                    },
+                )
+                .unwrap();
+            assert_eq!(value["section"]["code"], "");
+            assert_eq!(value["section"]["text"], "original");
+        }
+    }
+
+    #[test]
     fn native_invoice_fixture() {
         let root = Temp::new("fixture");
         let session = SearchSession::new();
@@ -591,20 +544,24 @@ mod tests {
     #[test]
     fn partial_staging_file_does_not_replace_committed_row() {
         let root = Temp::new("staging");
-        let mut ws = Workspace::open(&root.0, "hotel".into()).unwrap();
-        ws.write(row(1, "original")).unwrap();
-        fs::write(ws.dir.join("pending"), b"{").unwrap();
-        drop(ws);
-        let mut reopened = Workspace::open(&root.0, "hotel".into()).unwrap();
-        assert_eq!(reopened.rows["terms"].revision, 1);
+        let dir = root.0.join("evidence-v1/686f74656c");
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(
+            dir.join("7465726d73.json"),
+            serde_json::to_vec(&row(1, "original")).unwrap(),
+        )
+        .unwrap();
+        fs::write(dir.join("pending"), b"{").unwrap();
+        let mut reopened = open(&root.0, "hotel".into(), false).unwrap();
+        assert_eq!(reopened.read_row("terms").unwrap().unwrap().revision, 1);
         reopened.write(row(2, "replacement")).unwrap();
-        assert_eq!(reopened.rows["terms"].revision, 2);
+        assert_eq!(reopened.read_row("terms").unwrap().unwrap().revision, 2);
     }
 
     #[test]
     fn durable_revisions_and_locks() {
         let root = Temp::new("durable");
-        let open = || Workspace::open(&root.0, "../hotel".into());
+        let open = || super::open(&root.0, "../hotel".into(), false);
         let mut ws = open().unwrap();
         assert!(matches!(open(), Err("BUSY")));
         ws.write(row(1, "30 days")).unwrap();
@@ -659,38 +616,29 @@ mod tests {
         );
     }
     #[test]
-    fn memory_budget_applies_before_commit_and_reopen() {
-        let root = Temp::new("budget");
-        let open = |budget| Workspace::open_with(&root.0, "test".into(), false, budget);
-        let mut ws = open(5000).unwrap();
+    fn large_revision_reopens_and_restores_after_deletion() {
+        let root = Temp::new("large");
+        let mut ws = open(&root.0, "test".into(), false).unwrap();
         ws.write(row(1, "original")).unwrap();
-        let large = "word ".repeat(100);
-        assert_eq!(ws.write(row(2, &large)), Err("INDEX_LIMIT"));
-        assert_eq!(
-            ws.search("original", None, 1).unwrap()["hits"][0]["revision"],
-            1
-        );
+        let large = "word ".repeat(3200);
+        ws.write(row(2, &large)).unwrap();
         drop(ws);
-        assert!(matches!(open(100), Err("INDEX_LIMIT")));
-        let mut ws = open(5000).unwrap();
-        assert_eq!(ws.rows["terms"].revision, 1);
-        for revision in 2..12 {
-            ws.write(row(revision, "changed")).unwrap();
-        }
-        let before = ws.row_units;
+        let mut ws = open(&root.0, "test".into(), false).unwrap();
+        assert_eq!(ws.read_row("terms").unwrap(), Some(row(2, &large)));
         ws.write(Row {
             id: "terms".into(),
-            revision: 12,
+            revision: 3,
             section: None,
         })
         .unwrap();
-        assert!(ws.row_units < before);
-        ws.write(row(13, "restored")).unwrap();
+        assert!(ws.read_row("terms").unwrap().unwrap().section.is_none());
+        ws.write(row(4, "restored")).unwrap();
+        assert_eq!(ws.read_row("terms").unwrap(), Some(row(4, "restored")));
     }
     #[test]
     fn unicode_matching_keeps_byte_ranges_and_exact_metadata() {
         let root = Temp::new("unicode");
-        let mut ws = Workspace::open_with(&root.0, "test".into(), true, INDEX_LIMIT).unwrap();
+        let mut ws = open(&root.0, "test".into(), true).unwrap();
         let text = "Краи\u{306} 3 дні";
         ws.write(row(1, text)).unwrap();
         let result = ws.search("край днів", Some("INV-418"), 1).unwrap();
@@ -704,20 +652,20 @@ mod tests {
     #[test]
     fn failed_write_and_corrupt_file() {
         let root = Temp::new("io");
-        let mut ws = Workspace::open(&root.0, "a".into()).unwrap();
+        let mut ws = open(&root.0, "a".into(), false).unwrap();
         ws.write(row(1, "original")).unwrap();
-        fs::create_dir(ws.dir.join("pending")).unwrap();
+        let path = root.0.join("evidence-v2/61.sqlite");
+        let db = rusqlite::Connection::open(&path).unwrap();
+        db.execute_batch("CREATE TRIGGER fail BEFORE INSERT ON revisions BEGIN SELECT RAISE(ABORT,'write failure'); END;").unwrap();
+        drop(db);
         assert_eq!(ws.write(row(2, "changed")), Err("IO"));
         assert_eq!(
             ws.search("original", None, 1).unwrap()["hits"][0]["revision"],
             1
         );
-        fs::write(ws.path("terms"), b"{").unwrap();
         drop(ws);
-        assert!(matches!(
-            Workspace::open(&root.0, "a".into()),
-            Err("CORRUPT")
-        ));
+        fs::write(path, b"{").unwrap();
+        assert!(matches!(open(&root.0, "a".into(), false), Err("CORRUPT")));
     }
 }
 
@@ -743,7 +691,7 @@ fn memory_profile() {
         );
     }
     let tmp = tests::Temp::new("memory");
-    let open = || Workspace::open(&tmp.0, "profile".into()).unwrap();
+    let open = || self::open(&tmp.0, "profile".into(), false).unwrap();
     let mut ws = open();
     sample("empty");
     let text = "Payment is due in 14 days from receipt of this invoice please include the reference number and contact the supplier for delivery details";
@@ -757,8 +705,7 @@ fn memory_profile() {
                 code: format!("INV-{i}"),
             }),
         };
-        // Prepare the same on-disk fixture without timing ten thousand syncs.
-        fs::write(ws.path(&row.id), serde_json::to_vec(&row).unwrap()).unwrap();
+        ws.write(row).unwrap();
     }
     drop(ws);
     for pass in 1..=3 {
@@ -776,17 +723,18 @@ fn memory_profile() {
         sample("searched");
         if pass == 3 {
             for i in 0..10000 {
-                ws.install(Row {
+                ws.write(Row {
                     id: format!("document-{i:032}"),
                     revision: 2,
                     section: None,
-                });
+                })
+                .unwrap();
             }
             assert_eq!(
                 ws.search("payment", None, 1).unwrap()["status"],
                 "insufficient_evidence"
             );
-            sample("removed-in-memory");
+            sample("removed");
         }
         drop(ws);
         sample("closed");
