@@ -67,3 +67,59 @@ Each platform converts JS numbers to Float before UniFFI serialization. Reject v
 A UniFFI BenchmarkBatch object owns one synthetic VectorStore. Kotlin closes it with use and Swift releases it through ARC. JS keeps one reference batch at a time. The raw vectors occupy 1.536 MB per batch before allocator and index overhead. No vector array crosses the bridge during this workload.
 
 Each engine returns only its five best rows per query per batch. A row outside its local top five already has at least five rows ahead of it globally under the same score and document-ID ordering. Keeping just those local winners therefore preserves exact results. The JS coordinator merges batches, verifies parity and supports cancellation at batch boundaries.
+
+## 011 · Preserve exact scores while reducing scan cost
+
+Make the normalized vector an internal type with a private field. Check finiteness and length during construction. Score eight independent rows together in safe Rust, sharing the query component while retaining the original f64 addition order for each result. A partial batch uses the checked scalar routine. Metadata travels with borrowed rows, so no embedding moves or copies at query time beyond the normalized query itself. An ordered store can reject a tie with the last retained result because it visits smaller IDs first. A future change to traversal order must preserve that tie rule explicitly.
+
+For citations, partition the highest 2 × limit results using the full deterministic order. Sort this prefix first and sort the remainder only if overlap suppression exhausts it. This saves sorting work for small limits but still materializes all candidates. Hybrid search still sorts the full semantic list to assign exact ranks. The local scan is unique and exhaustive after filtering, so only keyword ranks need a map. External fusion keeps its general duplicate handling for both lists.
+
+Keep the exact implementation as a reference. Before considering approximate search or quantization, profile resident memory, recall and full response time on physical devices. Prefer an indexed exact lookup when the request contains a unique structured identifier.
+
+## 012 · Separate mobile scan timing from elapsed time
+
+The coordinator measures one full engine stage in addition to the per-query scan median. A frame listener tracks JS gaps. Wait for a frame when a nominal 60 Hz frame interval has elapsed since the previous callback and at the end of the stage to observe the last gap. A fast batch can share a frame with other batches. An abort wakes the waiter even when the app is backgrounded and frame callbacks stop. Cancellation still lets an in-flight batch finish.
+
+Ship Android consumer shrinker rules with the library so generated Expo projects inherit them. JNA dispatch and UniFFI rely on named symbols, reflected fields and runtime annotations. Preserve JNA and the generated native interfaces and structures, and scope missing desktop-class warnings to the four AWT types referenced by JNA. Keep R8 enabled.
+
+## 013 · Native search lifecycle and packed vector storage
+
+The Expo module owns a UniFFI SearchSession. A mutex serializes access, and opening another account replaces the active workspace. A generation number invalidates old handles. A JavaScript queue checks the generation and abort signal before dispatch and after a reply. This prevents delivery of stale results. A dispatched write may still commit. Closing the workspace releases the file lock and all postings.
+
+The first persistent API uses a single anchored section per document. Validate before staging a write, sync the staged file and rename it before replacing in-memory postings. File names encode UTF-8 bytes as hex. The per-document JSON layout keeps this experiment small. Rebuilding the index on open, incomplete power-loss durability and missing persisted vectors remain tracked in R05.
+
+The separate vector store interleaves eight rows per tile in a contiguous allocation. Compiled arm64 code used fcvtl, fmul.2d and fadd.2d in the scoring loop. Preserve scalar f64 accumulation order per lane. Fill deleted slots with the last live row, update its reverse mapping and shrink sparsely populated buffers. Score ties compare document IDs explicitly because storage order changes.
+
+## 014 · BM25 after exact filters
+
+R01 keeps AND semantics, counts word occurrences and section lengths, and uses BM25 with k1 = 1.2 and b = 0.75. Statistics are local to the active workspace. The optional code filter contributes zero to the score. The free-text field can also match tokens from a document's code. Query terms are unique, equal scores use ascending IDs, and a code-only lookup needs no scoring. Start with the smallest posting list. Keep only the best requested hits while evaluating all candidates.
+
+## 015 · System glass for navigation and controls
+
+Use Expo GlassView for the search field, account control, size selector and floating navigation when both availability checks pass. Use contrasting translucent surfaces elsewhere. Keep the document cards readable without a blur per result. Account for the device insets and reserve scrolling space behind the dock.
+
+## 016 · Unicode search and workspace memory
+
+Apply unicode-normalization NFKC then lowercase to the free text on ingestion and lookup. This handles equivalent encodings with a maintained Unicode implementation. Keep the original text for quotations. The index takes an optional function for token analysis. The Ukrainian option folds a small list of day inflections to день to avoid broad suffix collisions. Exact code metadata is stored and matched byte for byte. Free-text searches also have a separate ASCII-lowercase alias for discoverability. Use the explicit code parameter for mandatory equality.
+
+Share each document identifier across postings and lengths with Arc<str>. Clones share an immutable allocation across threads. Removing the last strong reference releases the ID. The allocator may retain pages for reuse.
+
+The prototype defaults to 67,108,864 weighted units per workspace. Charge 512 per row plus twice the ID bytes. For active sections add 512, twice the text and code bytes and the anchor length. Charge 96 per indexed occurrence and 512 per distinct vocabulary entry. This heuristic accounts for sparsity, B-tree overhead and deletion records. It is an admission policy, not a byte-accurate RSS ceiling. Reject projected overflow before committing or admitting a restored row. A failed open drops the partial index. Serialization, OS caches, Hermes and native allocations consume additional memory. Limit pending JS submissions to 32 and always allow close. Prefer a disk-backed index over raising this budget for large collections.
+
+## 017 · Invoice lookup and the storage comparison
+
+A ranked keyword hit can mention an unrelated invoice. Resolve an invoice against exact active metadata before limiting results. Keep this operation separate from general BM25 search. The Rust index lends the session a document ID with Option<&str>. The session copies the citation into the response before control returns to JavaScript. The caller cannot retain a reference into a changing index.
+
+Keep E05 in a separate workspace database owned by Expo SQLite. Replay the same fixture against each adapter independently. Avoid dual writes or migration of existing JSON data during the comparison. Measure restart costs and memory before selecting a permanent backend. Plan recovery for existing workspaces that exceed the current admission budget before migrating data.
+
+## 018 · E05 reference adapter
+
+Use one Expo SQLite connection at a time, one hex-encoded UTF-8 filename per authorized workspace and a serialized queue. Invalidate old handles when a switch is accepted and discard late replies. Closing remains possible when the queue is full. Limit the queue to 32 operations and outstanding write strings to 2,097,152 UTF-16 code units. This bounds retained inputs. It cannot cap process RSS.
+
+Keep the reference contract at one current invoice per document. A stable integer rowid links the document to an external-content FTS5 index. Bound parameters and literal phrases keep user text out of FTS operators. Resolve invoice codes separately by binary equality, fetching at most two rows to detect ambiguity. Use a single UPSERT statement for up to 100 rows. Triggers ignore identical retries, abort the statement on stale or conflicting revisions and update the token index atomically. Deletion retains only ID and revision. A newer revision can restore it.
+
+SQLite avoids rebuilding all in-memory postings on reopen. Its FTS5 phrase semantics differ from the Rust analyzer and its invoice records lack general section anchors. Keep the two implementations isolated until the E06 comparison and a migration design address these differences.
+
+## 019 · Use the simplest path that meets the evidence contract
+
+The [E06 trials](E06.md) show that indexed SQLite already passes the invoice fixture. The Rust hot index reduced median latency for a ubiquitous term by about 22 ms at 100k documents on the host. Maintaining a second full corpus in RAM for exact codes alone would save only microseconds per lookup here. Prioritize a durable SQLite candidate source and evaluate Rust on bounded candidates for ranking and validation. Compare recall against full ranking before limiting candidates in production. Keep the mobile store unchanged pending migration tests.

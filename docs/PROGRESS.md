@@ -1,8 +1,54 @@
-# Progress · 14 December 2026
+# Progress · 15 December 2026
+
+## E06 · Host comparison · 15 December 2026
+
+[Results, methods and reproduction](E06.md). The published react-native-rag 0.11.0 memory store retained account data with application caching. Rebuilding it from SQLite passed all seven assertions, as did E05 alone. Fresh stores lost prior data at step four. Host measurements cover 30 combinations of engine, size and query with 50 measured calls each. Node 26.8.2, SQLite 3.53.4, arm64 macOS and release Rust. Verified two benchmark runs, 47 workspace tests, formatting and Clippy. No physical phone, native OP-SQLite plugin or semantic model in this comparison.
+
+Next local deliverable is E07 deletion and resume with the offline demo. Complete E04 async rank parity on physical phones and run two independent integration trials before a standalone SDK decision. Keep the existing app data intact while evaluating a SQLite-backed adapter.
+
+## E05 · Expo SQLite reference · 15 December 2026
+
+Completed locally in the example app on macOS arm64 with expo-sqlite 58.0.19. Both Release QA builds ran the shared 13-step fixture and reached 100,000 short invoices on SQLite. The Rust JSON path reached its admission limit on this dataset. [Method and measurements](VALIDATION.md#e05-storage-comparison). The default app still uses the Rust session. No migration or dual writes.
+
+Passed 15 acceptance tests with Node 26.8.2, the Python probe, the desktop 100k stress run, 15 Jest tests, lint, TypeScript checks, package build, 47 Rust tests in debug and release, formatting and Clippy. Restored regular Android and iOS simulator Release builds. Remote CI and physical phones remain unverified.
+
+Next is E06. Run a competing library on the same fixtures, record glue code, setup time, unsupported behavior and latency. E04 full ranking parity on physical devices and the E07 offline lifecycle recording remain open. Before adopting a store, compare equivalent transaction sizes and durability, common terms, long passages, forced termination and low-memory behavior.
+
+## Sprint review · 15 December 2026
+
+E01–E03 complete locally. The native session now runs the shared invoice fixture. The demo uses lookupInvoice for invoice queries and verifies the returned document after edits. [Regression checks](VALIDATION.md#invoice-regression) passed. E04 still needs full ranking parity on physical phones. E07 still needs a recorded offline lifecycle including deletion.
+
+At review time the next local task was E05 in the [original plan](../PLAN.md). Run the same fixture on an isolated Expo SQLite adapter. Compare cold open, writes, query latency and peak process memory with JSON at equal corpus sizes. Include high vocabulary diversity, interrupted writes, stale revisions and switching accounts while a request is pending. Then run E06 before choosing the long-term storage engine.
+
+## Workspace memory and Unicode · 15 December 2026
+
+R02 adds NFKC and an optional Ukrainian day-form analyzer. Exact code metadata stays byte-exact. Shared document IDs reduced the isolated Android Rust test's peak RSS from 56.1 to 35.0 MiB. The native workspace checks a weighted budget before loading or writing a section. JavaScript applies backpressure at 32 pending operations. [Mobile measurements](VALIDATION.md#workspace-memory) include the complete Expo Release processes, with 10,000 synthetic documents and 150 queries each. Physical low-memory devices remain unverified.
+
+44 Rust tests in debug and release, Clippy, formatting, 14 Jest tests, six acceptance tests, the Python probe, lint and TypeScript checks passed. Rebuilt six Rust mobile targets and restored normal Android and iOS Release builds after the separate stress runs.
+
+## Milestone 7.3 · Native keyword search and editable library
+
+The local Expo module exposes openEvidenceKit, upsert, search, remove and close. A native session owns the index until close or account change. Documents and tombstones persist on disk. Queries return owned whole-section citations. The API supports abort signals, required codes and deterministic BM25 ranking. The separate packed vector store uses eight-row contiguous tiles with compiler-generated ARM64 NEON instructions. See [decisions 013–015](DECISIONS.md) and [validation](VALIDATION.md).
+
+The review recorded in [REVIEW-ISSUES.md](REVIEW-ISSUES.md) covered the existing implementation, MIT licensing and future launch criteria. R01 now has a regression test and Criterion results for three corpus sizes. R10 was already resolved. The comparison with react-native-rag remains a documentation review, pending an actual E06 trial.
+
+Release builds ran on iPhone 17 Simulator with iOS 26.5 and Pixel 8 Pro emulator with Android API 35. Verified the iOS library and native glass styling, Android keyword ranking and the separate 10K benchmark. All 25 IDs and scores agreed. The older Android measurements below used a previous implementation.
+
+Local checks passed for 40 Rust tests in debug and release, formatting, Clippy, Python probe, six TypeScript acceptance tests, 12 Jest tests, Expo build, lint and example type checking. Rebuilt native libraries for six mobile targets.
+
+The [final packed store](../research/packed-revisions.json) passed 1,200 paired comparisons after deletion compaction. At 250K, p50 fell from 27.16 to 11.13 ms and p95 from 32.15 to 12.12 ms. A [separate comparison](../research/packed-comparison.json) matched all 400 Node rankings with p50 of 11.06 ms in Rust and 130.95 ms in Node at 250K.
+
+## 14 December 2026
+
+## Performance review and Android release check
+
+Compared with `31b872c` over three pairs of desktop runs. At 250K, Rust p50 fell from 71.85 ms to 25.36 ms and p95 from 73.81 ms to 26.51 ms. All 1,200 ordered top-five comparisons matched exactly. An independent comparison with the optimized Node reference matched 400 lists. [Measurements and reproduction](VALIDATION.md#exact-scan-review) cover citation and hybrid retrieval, the scalar reference and overlap fallback. See [decision 011](DECISIONS.md) and the [Ukrainian guide](GUIDE.uk.md) with a runnable Rust invoice example.
+
+Fixed Android release shrinking for JNA and generated UniFFI bindings. Added total stage time, shared frame waits and cancellation while callbacks are suspended. The [R8 release build](VALIDATION.md#android-release-comparison) passed eight comparisons across all four sizes on the Pixel emulator and recovered after a background cancellation. Rebuilt six Rust mobile targets and verified Swift and Kotlin host bindings. The revised iOS app and physical devices have not been tested.
 
 ## Mobile benchmark playground
 
-The Android debug client completed 1K, 10K, 100K and 250K comparisons and a manual stop. The iOS simulator completed 10K. All seven completed comparisons matched the ordered top-five IDs and scores on five queries. See [recorded data](../research/mobile-debug.json) and [methodology](VALIDATION.md#mobile-comparison). Physical devices and release clients remain untested.
+The original Android debug client completed 1K, 10K, 100K and 250K comparisons and a manual stop. The iOS simulator completed 10K. All seven completed comparisons matched the ordered top-five IDs and scores on five queries. See [recorded data](../research/mobile-debug.json) and [methodology](VALIDATION.md#mobile-comparison).
 
 ## Scale and correctness review
 
@@ -43,7 +89,7 @@ Added the Cargo workspace, evidence-core vector module, typed errors, eight unit
 ## Verified locally
 
 - Apple Silicon macOS, rustc and Cargo 1.100.1, Node 22.13.0, Xcode 26.5, cargo-ndk 4.1.2. Android SDK lists NDK 23.1.7779620, 26.1.10909125, 27.0.12077973 and 27.1.12297006.
-- Python probe passed. Workspace formatting and check, build, 31/31 tests (8 math, 7 store, 13 evidence and 3 FFI) and all-target Clippy with warnings denied passed. All four [host benchmarks](VALIDATION.md) ran.
+- Python probe, six TypeScript acceptance tests, nine Jest tests, Expo build and lint and example type checking passed. Rust formatting, 34/34 tests in both debug and release (8 math, 8 store, 15 evidence and 3 FFI) and all-target, all-feature Clippy with warnings denied passed. All four [host benchmarks](VALIDATION.md) ran.
 - From rust/ the following release library build passed.
 
 ```sh
@@ -54,8 +100,6 @@ cargo build --release --lib \
 
 ## Limitations and next steps
 
-Mobile Rust execution covers cosine similarity and synthetic exact search. Physical devices and app release builds remain unverified. The host dot-product run had substantial outliers. CI now includes the TypeScript acceptance commands alongside Python. Remote CI execution remains unverified.
+The native API currently searches whole sections. Hybrid chunk ranking and vector persistence remain separate work. There is one JSON file per document and opening a workspace rebuilds postings. Cancellation suppresses late replies but cannot preempt synchronous native work. No calibrated semantic relevance threshold, physical-device performance run, heap profiler run or remote CI verification yet.
 
-The mutable store still holds one vector per document. Multi-chunk snapshots require host-selected active revisions and borrowed original sections. There is no persistent index, epoch cancellation or semantic abstention threshold.
-
-Next milestone — 7.3. Expose candidate ranking with compact owned records, compare with the Rust acceptance results and measure communication overhead.
+In the engineering backlog, R03 and R04 cover shared owned ranking and a typed UniFFI boundary. R05 covers storage scaling and durability. Keep the fixture contract and account isolation checks throughout.

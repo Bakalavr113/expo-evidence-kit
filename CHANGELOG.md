@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+- Added the E06 reproducible host comparison of Rust lexical retrieval, SQLite FTS5 and react-native-rag metadata lookup.
+
+- Added an isolated Expo SQLite reference adapter with FTS5, atomic invoice batches, indexed codes, durable tombstones, bounded requests and a 100,000-document storage probe.
+
+- Added lookupInvoice to the native session and Expo API. The demo now withholds ambiguous invoice results and verifies the saved revision. Added fixture replay and interrupted-write regression tests.
+
+- Added NFKC text analysis, optional Ukrainian day forms, shared document IDs, workspace admission checks, queue backpressure and a reproducible mobile memory workload.
+- Added persistent native keyword search, revision-scoped citations, exact code filters, workspace invalidation and an editable example library.
+- Ranked lexical matches by BM25 before limiting results and added lexical benchmarks.
+- Packed vector rows into contiguous eight-lane tiles with explicit tie handling, deletion compaction and ARM64 auto-vectorization.
+- Added native Liquid Glass controls on supported iOS devices and a translucent fallback with safe-area-aware navigation.
+
+- Released the project under the MIT License. Third-party notices (Expo template, UniFFI MPL-2.0) are retained.
+- Added a code review issue list (docs/REVIEW-ISSUES.md), a react-native-rag v0.11.0 gap analysis and testable positioning hypotheses in the research notes.
+- Accelerated exact vector scans, citation selection and hybrid fusion. Added paired Rust revision measurements and optimized the TypeScript comparison.
+- Separated total mobile run time from scan latency, reduced unnecessary frame waits and fixed cancellation when frames stop.
+- Added Android R8 consumer rules for JNA and generated UniFFI bindings.
+- Added a runnable Ukrainian invoice example, a Ukrainian guide and regression tests for score parity, overlap fallback, fusion and mobile scheduling.
+
 - Added a standalone Rust workspace with validated dot product, magnitude, cosine similarity and L2 normalization.
 - Added vector unit tests, Criterion benchmarks and a desktop baseline.
 - Added workspace-scoped exact top-K retrieval with revision checks, tombstones and deterministic ties.

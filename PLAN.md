@@ -12,11 +12,11 @@ A mobile engineer maintains an offline field or procurement app. Their users wor
 |---|---|---|
 | E01 | Completed locally. The Python probe and TypeScript adapter runner use synthetic data. The runner reads fixtures/cases.json directly. | Every result compares workspace, expected document, revision, quote and status. |
 | E02 | Completed locally on simulator and emulator. See the [development build log](docs/VALIDATION.md) and [example app](packages/expo-evidence-kit/README.md). | A dev build runs on iOS and Android, with versions recorded. |
-| E03 | Extend the vector foundation in rust/crates/evidence-core. Implement a pure function that collapses duplicate hits and rejects inactive revisions. Write cargo tests first. | Same fixture input always yields the same ordering. No live DB dependency. |
-| E04 | Use UniFFI for generated Swift and Kotlin bindings. Link an iOS XCFramework and Android arm64 shared library. Expose an asynchronous rank call in Expo. | A local release build returns the same IDs as Rust tests on both phones. |
-| E05 | Implement one reference adapter using Expo SQLite FTS5 and an indexed exact code column. Store documents per workspace. | Repeating a write produces no duplicates. All exact lookup cases pass after restart. |
-| E06 | Compare React Native RAG or Narsil on identical fixtures with the same filtering and embedding provider where supported. Record unsupported features explicitly. | Publish a result sheet with setup time, custom glue, failures and latency by query class. |
-| E07 | Build the source viewer, revision switch and no-evidence state. Test in airplane mode after setup. | A 60-second screen recording shows one correction, one account switch and one missing source. |
+| E03 | Complete in evidence-core. Pure ranking collapses duplicate hits and rejects inactive revisions. | Same fixture input always yields the same ordering. No live DB dependency. |
+| E04 | Partial. UniFFI and Expo keyword search build on both platforms. Expose full async ranking and verify Release parity on physical devices. | A local release build returns the same IDs as Rust tests on both phones. |
+| E05 | Complete locally. [Expo SQLite reference](docs/VALIDATION.md#e05-storage-comparison) uses FTS5, an exact code index and separate workspace files. | Repeating a write produces no duplicates. All exact lookup cases pass after restart. |
+| E06 | Local [comparison complete](docs/E06.md) for react-native-rag MemoryVectorStore with synthetic embeddings. Native persistent plugin and developer trials still open. | Publish a result sheet with setup time, custom glue, failures and latency by query class. |
+| E07 | Partial. Demo supports edits, account switching and missing evidence. Add deletion, verify resume and record in airplane mode after setup. | A 60-second screen recording shows one correction, one account switch and one missing source. |
 
 Prerequisites for E02–E04 include a Mac with Xcode, Android Studio and SDK/NDK, Rust via rustup, cargo-ndk and a development client. Begin with arm64 physical phones. Add simulator and emulator targets before beta. See [Expo scaffolding](https://docs.expo.dev/more/create-expo-module/) and [UniFFI](https://github.com/mozilla/uniffi-rs). Keep bindings and generator pinned together.
 

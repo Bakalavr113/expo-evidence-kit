@@ -1,5 +1,9 @@
 # Test plan and experiment record
 
+## E06 host comparison
+
+See the [result sheet](E06.md) for fixture outcomes, installation time, adapter code, query percentiles and limitations.
+
 ## Executed baseline
 
 Run python3 tools/probe.py --scale. [Recorded output](../research/scale.json) on Linux x86_64, Python sqlite3 with SQLite 3.53.1. Temporary on-disk FTS5 table, synthetic one-sentence invoices, one workspace for scale. Five warmups then 100 timed calls per cell. Wall time includes fetching up to five rows. p95 uses nearest rank. Same index grows at each step.
@@ -162,3 +166,138 @@ Both engines use the desktop generator with row seeds 1 through N. Each batch bu
 - **Echo** is the median of 11 small string round trips through Expo. This estimates basic native dispatch overhead only. It excludes UniFFI and does not measure large-payload serialization.
 
 The screen recording was captured on the Pixel emulator and trimmed to 12 seconds at original speed. The 10K repeats vary substantially. Report production performance only after repeated release runs on physical devices with both orders.
+
+## Exact scan review · 14 December 2026
+
+[Paired Rust runs](../research/scan-revisions.json) · [Optimized Rust and Node](../research/scan-comparison.json)
+
+Compared the compiled search benchmark from `31b872c` with the revised code on macOS ARM64 using the same Rust 1.100.1 bench profile. Three pairs ran sequentially in old/new, new/old, old/new order. Each invocation uses the variable-query workload described above. Pool the 300 measured queries per size per implementation and take nearest-rank percentiles. All 1,200 comparisons agreed on all five ordered IDs and numeric scores with zero tolerance. Repeated inputs are intentional. This is a timing comparison on one host, with potential scheduling, clock and cache effects.
+
+| Vectors | Old p50 / p95 ms | Revised p50 / p95 ms | p50 speedup |
+|---:|---:|---:|---:|
+| 1,000 | 0.276 / 0.691 | 0.070 / 0.088 | 3.93× |
+| 10,000 | 2.836 / 2.911 | 0.682 / 0.750 | 4.16× |
+| 100,000 | 28.483 / 28.845 | 10.134 / 10.600 | 2.81× |
+| 250,000 | 71.850 / 73.806 | 25.363 / 26.506 | 2.83× |
+
+The separate Rust and Node run used the same deterministic inputs and 1e-10 absolute score tolerance. Both validate at normalization time and avoid inserting low-scoring rows once the top five are full. All 400 comparisons passed. The numbers in the original [video](demo/comparison.mp4) predate both optimizations.
+
+To compare revisions from the repository root, build the original search benchmark in a temporary directory. The baseline must support `--scale` and use the same generator. The script runs only the supplied executable and the local Cargo benchmark in baseline mode.
+
+```sh
+old=$(mktemp -d)
+git archive 31b872c rust | tar -x -C "$old"
+cargo bench --locked --manifest-path "$old/rust/Cargo.toml" --bench search \
+  --no-run --message-format=json > "$old/build.jsonl"
+python3 - "$old" <<'PY'
+import json, pathlib, shutil, sys
+root = pathlib.Path(sys.argv[1])
+with (root / "build.jsonl").open() as lines:
+    exe, = [m["executable"] for m in map(json.loads, lines)
+            if m.get("executable") and m["target"]["name"] == "search"]
+shutil.copy2(exe, root / "search-31b872c")
+PY
+python3 tools/compare.py --baseline "$old/search-31b872c"
+python3 tools/compare.py
+```
+
+Criterion used 500 documents, two overlapping 384-dimensional chunks per document, a limit of five and 100 keyword candidates for hybrid search. Point estimates for exact citation retrieval fell from 312.98 to 78.61 µs and hybrid retrieval from 433.28 to 147.72 µs. These are Criterion estimates for a fixed query. Reproduce in `rust/` with the first command on the old version and the second on the new version, sharing the same Criterion output directory.
+
+```sh
+cargo bench --locked --bench evidence -- --warm-up-time 1 --measurement-time 2 --sample-size 50 --save-baseline review
+cargo bench --locked --bench evidence -- --warm-up-time 1 --measurement-time 2 --sample-size 50 --baseline review
+```
+
+Regression tests compare batched scores bit for bit with checked scalar accumulation across full groups and every tail length, including extreme finite floats, subnormal inputs, deleted rows, ties, limits and dimensions 1, 3, 8, 383, 384 and 385. Further tests force overlap suppression to exhaust the selected prefix and compare local hybrid results to independent external fusion with stale hits, duplicate votes and required codes. Jest checks deterministic Rust reference IDs, timing over fast batches and cancellation while frame callbacks are suspended.
+
+## Android release comparison
+
+[Eight measured runs](../research/android-release.json) · [250K screen](screenshots/android-release-250000.png) · [Build commands](../packages/expo-evidence-kit/README.md)
+
+Pixel 8 Pro API 35 arm64 emulator on Apple Silicon. Local release APK with Hermes, optimized Rust, R8 and the example's debug signing configuration. These measurements follow the scan and frame scheduling changes. The first release build exposed a JNA dependency on desktop AWT symbols. Adding consumer rules to the module allowed R8 to complete and the app to pass native diagnostics and ranking checks.
+
+The first row includes the first benchmark after launching the app. Each size was exercised in both engine orders. Each stage builds batches of 1,000 vectors as in the original [mobile comparison](#mobile-comparison). All eight runs checked all 25 final IDs and scores within 1e-10. Elapsed time spans setup, generation, warmups, all five queries, transport, progress callbacks, merging and frame waits, excluding initial diagnostics, final parity checks and display. The scan column reports the median of the five accumulated query times. These two columns time different workloads.
+
+| Vectors | First | Scan Rust / Hermes, ms | Elapsed Rust / Hermes, ms |
+|---:|---|---:|---:|
+| 10,000 | Rust | 4.30 / 55.06 | 331.8 / 785.9 |
+| 10,000 | JS | 0.79 / 38.85 | 50.0 / 560.2 |
+| 1,000 | Rust | 0.15 / 3.30 | 12.2 / 60.5 |
+| 1,000 | JS | 0.07 / 3.39 | 5.1 / 56.9 |
+| 100,000 | Rust | 9.86 / 352.86 | 353.1 / 5547.8 |
+| 100,000 | JS | 9.05 / 335.68 | 332.5 / 5077.4 |
+| 250,000 | Rust | 24.00 / 855.01 | 815.0 / 12960.4 |
+| 250,000 | JS | 23.37 / 862.96 | 848.5 / 12885.0 |
+
+During the two 250K Rust stages there were zero JS callback gaps over 33⅓ ms. Hermes stages had 30 and 23 such gaps. The original debug run and these release runs differ in build mode, algorithm and scheduling. Use the paired desktop results to isolate the Rust scan changes. A full-size resident index, embedding inference, storage and physical hardware remain unmeasured.
+
+Separately, backgrounding during another 250K run stopped it at 42 percent. The foreground screen showed Stopped and a new 1K run passed. These interaction checks are outside the eight measured runs.
+
+## Search API and lexical ranking · 15 December 2026
+
+The original R01 regression returned a before z at limit one. The new test exercises frequency, length, exact-code filtering, updates and stable ties. Run in rust/ with the following command.
+
+```sh
+cargo bench --locked --bench lexical -- --warm-up-time 0.3 --measurement-time 1 --sample-size 10
+```
+
+| Sections | Common word | Same word with unique exact code |
+|---:|---:|---:|
+| 1,000 | 95.41 µs | 323 ns |
+| 10,000 | 1.48 ms | 409 ns |
+| 100,000 | 19.77 ms | 463 ns |
+
+Criterion point estimates on macOS ARM64. Every synthetic section contains payment. Only one matches INV-418. Timings cover a warm in-memory lookup at limit five. File I/O, native dispatch, JSON conversion and display are excluded.
+
+The [intermediate packed scan](../research/packed-preview.json) compared the first eight-lane tiled layout with the prior optimized binary saved as final. All 1,200 paired lists and scores matched. At 250K the p50 went from 25.198 to 10.764 ms. The subsequent swap-on-delete change has correctness tests. The timing file predates that change.
+
+Rust tests exercise repeated close and reopen, conflicting writes, durable tombstones, failed writes, corrupt files, exclusive locks, 1,000 vector replacements and release of the final allocation. Jest checks generation invalidation, cancellation and repeated close. These exercise specific retention paths. No full heap leak analysis has been performed.
+
+In the initial Android release library smoke check the query Київ matched the team note and INV-418 excluded INV-4180. Editing hotel terms to 21 days persisted revision 2 across a process restart. Restaurant terms remained 90 days. This check preceded the glass restyle.
+
+The [final packed store](../research/packed-revisions.json) passed 1,200 paired comparisons after deletion compaction. At 250K, p50 fell from 27.16 to 11.13 ms and p95 from 32.15 to 12.12 ms. A [separate comparison](../research/packed-comparison.json) matched all 400 Node rankings with p50 of 11.06 ms in Rust and 130.95 ms in Node at 250K.
+
+Release smoke checks on iPhone 17 Simulator (iOS 26.5) and Pixel 8 Pro emulator (API 35) verified library rendering. On Android the query payment ranked INV-4180 before INV-418. The Compare tab completed 10K with all 25 matches. See the [screenshots](../README.md).
+
+## Workspace memory
+
+[Measurements from 15 December 2026](../research/workspace-memory.json) use 10,000 short synthetic sections with shared payment text, distinct long IDs and distinct invoice codes, three open/close cycles and 50 top-five queries per cycle. The test corpus has a small shared vocabulary. Longer inputs and diverse vocabularies have different costs.
+
+| Release workload | Observation |
+|---|---|
+| Isolated Rust test on Pixel 8 Pro API 35 arm64 emulator | VmHWM fell from 57,476 to 35,840 KiB, a 37.6% reduction. Both runs prepared files directly, opened three times, then simulated removal in memory on the final pass. |
+| Expo app on the same Android emulator | RSS started at 143.8 MB, reached a sampled maximum of 219.3 MB during import, then measured 192.7, 195.5 and 190.1 MB after each close. The final dumpsys PSS was 85,960 KiB. |
+| Expo app on iPhone 17 Simulator, iOS 26.5 | Host ps sampled 300 times with 100 ms sleeps through about 7,000 writes. The largest observed value was 230,624 KiB. The app reported 163.4 MB after all three passes. There is no full-run peak measurement for iOS. |
+
+The dedicated Expo screen uses the actual public API, sequential writes, Hermes, native dispatch and storage. It excludes the separate synthetic vector comparison. RSS includes shared pages and reusable allocations. A stable series of close samples is insufficient to rule out leaks. These runs cannot establish physical device termination thresholds. Profile under memory pressure on the lowest supported hardware before release.
+
+Use a clean disposable emulator with the [module instructions](../packages/expo-evidence-kit/README.md#memory-and-unicode). For the standalone Android test, build the evidence-ffi test executable using cargo ndk with arm64-v8a, API 24, test --release --locked -p evidence-ffi --lib --no-run. Push the resulting test executable to /data/local/tmp and run it with TMPDIR=/data/local/tmp and arguments memory_profile --ignored --nocapture. The Linux equivalent is cargo test --release -p evidence-ffi memory_profile -- --ignored --nocapture. The before run used the R01 index with a String copy per posting. The after run includes Unicode analysis, accounting and shared IDs.
+
+## Invoice regression
+
+15 December 2026 on macOS. The Rust SearchSession test native_invoice_fixture replays all 13 steps from fixtures/cases.json against temporary storage. Both fixture query operations use invoice lookup. It checks the workspace, ID, revision and quote for supported results and an empty hit list for missing evidence across replacement, reopen, deletion and account changes. Separate tests cover text-only mentions, near IDs, malformed Unicode boundaries, conflicting records and an abandoned staging file. The staging test simulates an incomplete write before rename. Power loss during filesystem flush remains untested.
+
+Passed 47 workspace tests in each of debug and release, formatting, Clippy with all features and warnings denied, Python probe, six TypeScript acceptance tests, 15 Jest tests, lint, package build and example type checking. Rebuilt six Rust mobile targets, Android arm64 Release APK and iOS arm64 simulator Release app. Jest mocks the Expo bridge. The new lookup path still needs runtime verification on both phones.
+
+## E05 storage comparison
+
+15 December 2026 on macOS arm64. Expo SQLite 58.0.19, React Native 0.88.1, Release builds. [Probe source](../packages/expo-evidence-kit/example/storageProbe.ts) and [raw samples](../research/e05-storage.json). Each platform ran the shared 13 steps and checked FTS after replacement and deletion. The corpus then grew from 1k to 100k short synthetic invoices with one distinct searchable contract term and invoice code per row. SQLite ran first, then Rust in the same process using a separate store.
+
+Writes are cumulative wall time including data generation. SQLite commits 100 records per statement under WAL. The current Rust path crosses the bridge, writes and syncs one JSON file per document. Reopen is one close followed by a timed open with warm filesystem caches. Query columns are means of 20 sequential requests for distinct recent rows, including the bridge. The keyword is selective. Frequent words and long sections can cost far more. SQLite size is page count times page size, excluding sidecars. RSS samples cover the whole process. They can miss transient peaks and cannot isolate either engine or prove leak freedom.
+
+| Device | Store | Rows | Writes ms | Reopen ms | Exact ms | Keyword ms | RSS MB |
+|---|---|---:|---:|---:|---:|---:|---:|
+| android | SQLite | 1000 | 145 | 5.07 | 1.034 | 1 | 166.22 |
+| android | SQLite | 10000 | 1323 | 1.85 | 0.779 | 1.51 | 169.18 |
+| android | SQLite | 100000 | 8767 | 1.1 | 0.321 | 0.496 | 174.36 |
+| android | Rust JSON | 1000 | 4615 | 68.78 | 0.336 | 0.266 | 164.15 |
+| android | Rust JSON | 10000 | 32656 | 1562.55 | 0.348 | 0.304 | 147.48 |
+| ios | SQLite | 1000 | 13 | 0.78 | 0.139 | 0.177 | 241.86 |
+| ios | SQLite | 10000 | 166 | 0.98 | 0.156 | 0.158 | 246.91 |
+| ios | SQLite | 100000 | 1707 | 1.05 | 0.119 | 0.159 | 267.6 |
+| ios | Rust JSON | 1000 | 5674 | 70.08 | 0.067 | 0.066 | 269.7 |
+| ios | Rust JSON | 10000 | 48402 | 1357.91 | 0.052 | 0.055 | 237.8 |
+
+Both the Pixel 8 Pro API 35 emulator and iPhone 17 Pro iOS 26.5 simulator reached 100,000 SQLite rows in 15,810,560 logical bytes. Both Rust runs completed 228 groups of 100 writes before INDEX_LIMIT in the next group. The exact cutoff is workload dependent. These are single runs with concurrent host activity. The Android run preceded the final outstanding-queue caps and metrics export. The iOS run includes both. Every measured operation was awaited sequentially.
+
+The Node 26.8.2 desktop run also passed 10 reopens at 100k rows and 1,000 replacements followed by 1,000 deletions. Verified each old term, replacement term and invoice code was absent after reopening. Run `node tools/acceptance/stress.mts` to repeat. The acceptance suite exercises rollback of a mixed stale batch and late results after an account switch. Power loss, low-memory hardware and migration from oversized native workspaces remain open.

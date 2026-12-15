@@ -4,13 +4,56 @@
 
 An independent Rust retrieval engine and Expo development module for apps that search changing offline documents.
 
-When invoice `INV-418` changes from 30 days to 14 days, the app should show the new clause, keep another account's terms separate, and stop showing the clause after deletion. The [acceptance suite](fixtures/cases.json) exercises that sequence against a desktop SQLite reference.
+[Українською · призначення, запуск, архітектура та результати](docs/GUIDE.uk.md)
 
-**Development status** · The iOS and Android playground compares exact top-five search in Rust and TypeScript on the same synthetic data. Hybrid ranking and citations run in the standalone Rust core. The full retrieval API, model inference and npm distribution are still pending.
+When invoice `INV-418` changes from 30 days to 14 days, the app should show the new clause, keep another account's terms separate, and stop showing the clause after deletion. The [acceptance suite](fixtures/cases.json) exercises that sequence against a desktop reference, Rust sessions and the Expo SQLite QA adapter.
+
+**Development status** · The example opens a local library. Edit a section, search for `payment` or `Київ`, switch accounts and reopen the app. **Compare** runs a separate exact vector benchmark in Rust and TypeScript. Hybrid retrieval remains in the standalone Rust core. Model inference and npm distribution are pending.
+
+| iPhone 17 · Library | Pixel 8 Pro · Search | Pixel 8 Pro · Compare |
+|:--:|:--:|:--:|
+| <img src="docs/screenshots/ios-library.png" width="245" alt="Editable library with floating glass controls on iOS"> | <img src="docs/screenshots/android-library.png" width="245" alt="Two payment clauses ordered by BM25 on Android"> | <img src="docs/screenshots/android-compare.png" width="245" alt="Ten thousand generated vectors with all top five scores and IDs matched on Android"> |
+
+### Search your own sections
+
+Use the local module in a [native development build](packages/expo-evidence-kit/README.md).
+
+```ts
+import { openEvidenceKit } from 'expo-evidence-kit';
+
+const index = await openEvidenceKit({ workspace: 'hotel' });
+try {
+  await index.upsert({
+    id: 'terms', revision: 2, code: 'INV-418', anchor: 'p2',
+    text: 'Payment is due in 14 days.',
+  });
+  const result = await index.search({ query: 'payment', code: 'INV-418', limit: 5 });
+  console.log(result.status, result.hits[0]?.quote);
+} finally {
+  await index.close();
+}
+```
+
+Use `await index.lookupInvoice({ query: 'When is INV-418 due?' })` for one invoice. It extracts a standalone uppercase `INV-` followed by ASCII digits and ignores surrounding prose. Leading zeros matter. Repeated copies of the same code are fine. Missing codes, multiple distinct valid codes or multiple active records with that code return `insufficient_evidence`. Only exact metadata counts. Use `search` for keyword matching.
+
+All query words must match. BM25 ranks eligible sections before the result limit. The optional code filter uses exact equality. Each result quotes one complete section and includes the workspace, ID, revision, anchor and UTF-8 byte range. Opening a workspace invalidates the previous handle. Documents and deletion revisions persist in local files. The app rebuilds postings on open.
+
+The separate [Expo SQLite storage experiment](docs/VALIDATION.md#e05-storage-comparison) indexed 100,000 short synthetic invoices on Android and iOS virtual devices. The standard library screen still uses Rust and local JSON files. No user data is migrated.
+
+[Workspace memory tests](docs/VALIDATION.md#workspace-memory) cover 10,000 short synthetic documents on both mobile simulators. Await writes sequentially. A full queue returns `BUSY` and an oversized index returns `INDEX_LIMIT`. See [module limits](packages/expo-evidence-kit/README.md#memory-and-unicode).
 
 [![Animated comparison of Rust and TypeScript search on macOS, followed by iOS and Android integration checks](docs/demo/comparison.gif)](https://raw.githubusercontent.com/StasReeco/expo-evidence-kit/main/docs/demo/comparison.mp4)
 
-[Watch the 21-second MP4](https://raw.githubusercontent.com/StasReeco/expo-evidence-kit/main/docs/demo/comparison.mp4) · [Benchmark data](research/vector-scale.json) · [Run the playground](packages/expo-evidence-kit/README.md)
+[Watch the original 21-second MP4](https://raw.githubusercontent.com/StasReeco/expo-evidence-kit/main/docs/demo/comparison.mp4) · [Data shown in the video](research/vector-scale.json) · [Updated measurements](#exact-top-five-search-on-apple-silicon) · [Run the playground](packages/expo-evidence-kit/README.md)
+
+### Try a cited result locally
+
+```sh
+cd rust
+cargo run --locked -p evidence-core --example invoice
+```
+
+The [Rust example](rust/crates/evidence-core/examples/invoice.rs) uses synthetic keyword hits and vectors. A higher-scoring stale result is discarded. The current Ukrainian clause points to revision 2, section p2, bytes 12..58. The similar code `INV-4180` has no eligible source in this snapshot.
 
 ## On-device comparison playground
 
@@ -18,9 +61,11 @@ When invoice `INV-418` changes from 30 days to 14 days, the app should show the 
 |:--:|:--:|
 | <img src="docs/demo/mobile.gif" width="240" alt="Pixel emulator switching from one thousand to ten thousand vectors and comparing both scans"> | <img src="docs/screenshots/ios-benchmark.png" width="240" alt="iPhone simulator with matching top-five IDs and scores"> |
 
-Choose **1K, 10K, 100K or 250K** vectors in the [playground](packages/expo-evidence-kit/README.md). Each engine searches five queries. Timings appear only when all 25 result IDs and scores agree. The screen also shows JS frame gaps, sampled process memory and the Expo echo round trip.
+Open **Compare** and choose **1K, 10K, 100K or 250K** vectors in the [playground](packages/expo-evidence-kit/README.md). Each engine searches five queries. Timings appear only when all 25 result IDs and scores agree. The current screen separates median scan latency from total run time, including setup, warmups, transport, merging and frame waits. It also shows JS frame gaps, sampled process memory and the Expo echo round trip.
 
-The [250K Pixel run](docs/screenshots/android-250000.png) processed 250 batches of 1,000 vectors. These are **debug emulator checks** with optimized Rust. Recording, run order and simulator load affect results. Use the [raw mobile runs](research/mobile-debug.json) and [methodology](docs/VALIDATION.md#mobile-comparison) to interpret them separately from the desktop benchmark.
+The [250K Pixel run](docs/screenshots/android-250000.png) processed 250 batches of 1,000 vectors. The video and screenshots above show **debug emulator checks before the scan optimizations**. Recording, run order and simulator load affect results. See the [original runs](research/mobile-debug.json) and [methodology](docs/VALIDATION.md#mobile-comparison).
+
+The [earlier Android release build](docs/screenshots/android-release-250000.png) passed [eight emulator comparisons](docs/VALIDATION.md#android-release-comparison), two per size. At 250K, total time across preparation, warmups, five queries and merging was **0.81–0.85 s for Rust and 12.88–12.96 s for Hermes**. This measures a batched synthetic workload on an emulator. Physical phone latency remains unmeasured.
 
 ## Architecture
 
@@ -37,7 +82,10 @@ flowchart TD
     G -->|"synthetic benchmark batches"| K["evidence-core · exact vector store"]
     K --> H
     A --> L["TypeScript · Hermes reference scan"]
-    G -. "planned ranking API" .-> I["evidence-core · snapshot and ranking"]
+    G -->|"search session"| S["Native workspace · persistent sections and tombstones"]
+    S --> T["Keyword postings · exact code filter · BM25"]
+    T --> J
+    G -. "planned hybrid API" .-> I["evidence-core · snapshot and ranking"]
     I --> H
     I --> J["Scoped citations · document, revision, anchor, UTF-8 byte range"]
 ```
@@ -63,16 +111,18 @@ The [iPhone simulator](docs/screenshots/ios-rust.png) and [Pixel emulator](docs/
 
 ## Exact top-five search on Apple Silicon
 
-All **400 query runs** returned the same five IDs in order, with absolute score differences at most 1e-10. Each size used the same deterministic set of 100 distinct queries, following five warmups. Latencies are milliseconds per search.
+In [three paired runs](research/packed-revisions.json), the packed Rust store reduced 250K median latency from 27.16 ms to 11.13 ms compared with the previous eight-row implementation. All 1,200 ordered top-five lists and scores matched exactly. See the [earlier validation runs](docs/VALIDATION.md#exact-scan-review) for the original baseline.
+
+The table shows a [separate comparison with optimized TypeScript](research/packed-comparison.json). All **400 query runs** returned the same five IDs in order, with absolute score differences at most 1e-10. Each size used the same deterministic set of 100 distinct queries, following five warmups. Latencies are milliseconds per search.
 
 | Synthetic vectors | Rust p50 | Rust p95 | TypeScript / Node p50 | TypeScript / Node p95 |
 |---:|---:|---:|---:|---:|
-| 1,000 | 0.29 | 0.31 | 0.60 | 0.64 |
-| 10,000 | 2.91 | 2.98 | 6.14 | 6.36 |
-| 100,000 | 29.19 | 30.98 | 61.13 | 66.23 |
-| 250,000 | 73.38 | 74.59 | 152.19 | 163.25 |
+| 1,000 | 0.054 | 0.146 | 0.504 | 0.550 |
+| 10,000 | 0.471 | 1.018 | 4.889 | 5.255 |
+| 100,000 | 4.577 | 4.963 | 49.875 | 54.306 |
+| 250,000 | 11.060 | 11.891 | 130.945 | 146.245 |
 
-At 250,000 vectors the Node median was **2.07×** the Rust median in this run. Both implementations normalize 384-dimensional float32 inputs and use bounded sorted selection. Rust scans an ordered map and Node scans an ordered array. The numbers cover warm desktop search and exclude ingestion, embedding generation and the mobile bridge. They cannot predict Hermes or phone latency.
+At 250,000 vectors the Node median was **11.84×** the Rust median in this run. Both implementations normalize 384-dimensional float32 inputs and use bounded sorted selection. Rust scans contiguous tiles and Node scans an ordered array. The numbers cover warm desktop search and exclude ingestion, embedding generation and the mobile bridge. They cannot predict Hermes or phone latency.
 
 ### Reproduce the comparison
 
@@ -87,6 +137,8 @@ The comparison runs optimized Rust and Node sequentially, checks every result an
 
 ## Run the tests
 
+Use Node 26.8.2 for the complete acceptance suite. Node 22.13.0 lacks FTS5 in its bundled SQLite and skips the adapter tests. CI requires FTS5. For the separate desktop stress test run `node tools/acceptance/stress.mts` with Node 26.8.2.
+
 ```sh
 python3 tools/probe.py
 (cd tools/acceptance && npm ci --ignore-scripts && npm run check && npm test)
@@ -98,8 +150,10 @@ cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
 
 For native wrapper tests and device setup see the [module README](packages/expo-evidence-kit/README.md). For Swift and Kotlin host tests see [binding verification](docs/VALIDATION.md#e04-part-1--binding-smoke-tests).
 
+[E06 comparison](docs/E06.md) covers Rust and SQLite keyword latency, exact filters and react-native-rag workspace persistence.
+
 ## Project notes
 
 [Implementation plan](PLAN.md) · [Research](docs/RESEARCH.md) · [Release gates](docs/RELEASE.md) · [Changelog](CHANGELOG.md)
 
-Use synthetic fixtures only. Keep real documents, model weights and signing files outside the repository. No project license has been selected. Third-party notices remain in effect.
+Use synthetic fixtures only. Keep real documents, model weights and signing files outside the repository. Released under the [MIT License](LICENSE). Third-party notices remain in effect, including the Expo template notice and the MPL-2.0 license of UniFFI.
