@@ -1,5 +1,13 @@
 # Progress · 15 December 2026
 
+## T3 · Typed UniFFI boundary · 15 December 2026
+
+Branched from local `feature/t4-code-patterns`. Generated Swift and Kotlin bindings with UniFFI 0.29.4. Expo async methods own one typed workspace per module. The JS queue keeps its cancellation and account-switch behavior. Single writes delegate to atomic batches. Keyword and exact queries apply dates before selecting citations. See decision 027.
+
+On macOS arm64, formatting, both workspace test runs (77 passed, two later tests ignored), strict Clippy including locked all-features and the release semantic example passed. Hybrid Hit@1 was 41/53 with zero workspace leaks or ineligible citations. The Expo build, lint, 23 Jest tests, package and example typechecks, desktop typecheck and 16 acceptance tests passed. Both binding smoke tests and six mobile Rust targets passed. The two Release examples completed their native fixtures and [100k E05 probes](VALIDATION.md#t3-typed-batches). Cumulative writes took 9.069 s on Android and 8.500 s on iOS. Cold opens were slower than T2 on both devices.
+
+Next is T5 hybrid retrieval and compaction. The verification interface forwards the existing store error until T6. Repeat measurements on physical devices in T7.
+
 ## T4 · Configurable exact codes · 15 December 2026
 
 Started from T2 at 94bd835. The store owns literal matching and explicit pattern changes. The Expo API accepts a pattern at open and preserves invoice defaults. The separate SQLite comparison accepts a pattern per open. The example adds Purchasing without changing existing workspaces. Decision 026 records migration trade-offs.

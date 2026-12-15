@@ -1,5 +1,5 @@
-import native from './ExpoEvidenceKitModule';
-import type { CodePattern } from './codePattern';
+import native, { type Reply } from './ExpoEvidenceKitModule';
+import { type CodePattern, defaultCodePattern } from './codePattern';
 
 export type { CodePattern } from './codePattern';
 export { defaultCodePattern } from './codePattern';
@@ -7,6 +7,7 @@ export { defaultCodePattern } from './codePattern';
 export type EvidenceDocument = {
   id: string;
   revision: number;
+  effectiveFrom?: string;
   text: string;
   code?: string;
   anchor?: string;
@@ -21,8 +22,19 @@ export type Citation = {
   start: number;
   end: number;
 };
-export type SearchResult = { status: 'supported' | 'insufficient_evidence'; hits: Citation[] };
-export type SearchOptions = { query: string; code?: string; limit?: number; signal?: AbortSignal };
+export type Change =
+  | ({ type: 'upsert' } & EvidenceDocument)
+  | ({ type: 'remove' } & Pick<EvidenceDocument, 'id' | 'revision' | 'effectiveFrom'>);
+export type SearchResult =
+  | { status: 'supported' | 'insufficient_evidence'; hits: Citation[] }
+  | { status: 'candidates'; queryId: number; hits: Citation[] };
+export type SearchOptions = {
+  query: string;
+  asOf?: string;
+  code?: string;
+  limit?: number;
+  signal?: AbortSignal;
+};
 export type StoredRow = {
   id: string;
   revision: number;
@@ -32,21 +44,30 @@ export interface EvidenceIndex {
   /** Imported v1 sections retained without a nonmatching code. */
   migrationSkippedCodes(): Promise<number>;
   read(id: string): Promise<StoredRow | null>;
+  apply(changes: readonly Change[]): Promise<void>;
+  verify(queryId: number, scores: readonly number[]): Promise<SearchResult>;
   upsert(document: EvidenceDocument): Promise<void>;
-  remove(document: Pick<EvidenceDocument, 'id' | 'revision'>): Promise<void>;
+  remove(document: Pick<EvidenceDocument, 'id' | 'revision' | 'effectiveFrom'>): Promise<void>;
   search(options: SearchOptions): Promise<SearchResult>;
   /** Return one unambiguous active document matching the workspace pattern. */
-  lookupCode(options: Pick<SearchOptions, 'query' | 'signal'>): Promise<SearchResult>;
+  lookupCode(options: Pick<SearchOptions, 'query' | 'signal' | 'asOf'>): Promise<SearchResult>;
   /** Remove nonmatching code postings atomically. Returns the removed posting count. */
   changeCodePattern(pattern: CodePattern): Promise<number>;
   /** Compatibility alias for lookupCode. */
-  lookupInvoice(options: Pick<SearchOptions, 'query' | 'signal'>): Promise<SearchResult>;
+  lookupInvoice(options: Pick<SearchOptions, 'query' | 'signal' | 'asOf'>): Promise<SearchResult>;
   close(): Promise<void>;
 }
 
 export class EvidenceError extends Error {
-  constructor(public readonly code: string) {
-    super(code);
+  constructor(
+    public readonly code: string,
+    public readonly index?: number
+  ) {
+    super(
+      code === 'INVALID_CODE_PREFIX'
+        ? 'Code prefix must contain one or more ASCII letters, digits, hyphens or underscores'
+        : code
+    );
   }
 }
 
@@ -65,10 +86,16 @@ function enqueue<T>(job: () => Promise<T>): Promise<T> {
   );
   return result;
 }
-async function request<T>(body: object): Promise<T> {
-  const reply = JSON.parse(await native.searchRequest(JSON.stringify(body)));
-  if (reply.error) throw new EvidenceError(reply.error);
+async function request<T>(result: Reply<T>): Promise<T> {
+  const reply = await result;
+  if ('error' in reply) throw new EvidenceError(reply.error, reply.index);
   return reply.value;
+}
+function patternArgs({ prefix, body }: CodePattern): [string, boolean] {
+  if (!/^[A-Za-z0-9_-]+$/.test(prefix)) throw new EvidenceError('INVALID_CODE_PREFIX');
+  if (!['digits', 'alphanumeric', 'alnum'].includes(body))
+    throw new EvidenceError('INVALID_REQUEST');
+  return [prefix, body !== 'digits'];
 }
 
 // One active account. Invalidate old results immediately, including in-flight searches.
@@ -85,73 +112,87 @@ export async function openEvidenceKit({
 }): Promise<EvidenceIndex> {
   if (pending >= maxPending) throw new EvidenceError('BUSY');
   if (workspace.length > 96) throw new EvidenceError('INVALID_WORKSPACE');
-  const pattern = codePattern === undefined ? undefined : { ...codePattern };
+  const pattern = patternArgs(codePattern ?? defaultCodePattern);
   const epoch = ++generation;
-  const handle = await enqueue(() =>
-    request<number>({
-      op: 'open',
-      workspace,
-      ...(ukrainian ? { ukrainian: true } : {}),
-      ...(pattern && { codePattern: pattern }),
-    })
-  );
+  const handle = await enqueue(() => request(native.openIndex(workspace, ukrainian, ...pattern)));
   let closed = false;
   function check(signal?: AbortSignal) {
     if (closed || epoch !== generation) throw new EvidenceError('CLOSED');
     if (signal?.aborted) throw new EvidenceError('CANCELLED');
   }
   check();
-  function run<T>(body: object, signal?: AbortSignal) {
+  function run<T>(send: () => Reply<T>, signal?: AbortSignal) {
     if (pending >= maxPending) return Promise.reject(new EvidenceError('BUSY'));
     return enqueue(async () => {
       check(signal);
-      const value = await request<T>({ ...body, handle });
+      const value = await request(send());
       check(signal);
       return value;
     });
   }
+
+  async function apply(changes: readonly Change[]) {
+    if (changes.length > 100) throw new EvidenceError('INVALID_REQUEST');
+    const batch = changes.map((change, index) => {
+      const { id, revision, effectiveFrom } = change;
+      if (!Number.isSafeInteger(revision) || revision < 0)
+        throw new EvidenceError('INVALID_REVISION', index);
+      if (id.length > 96 || (effectiveFrom !== undefined && effectiveFrom.length !== 10))
+        throw new EvidenceError('INVALID_DOCUMENT', index);
+      if (change.type === 'remove') return { id, revision, section: null, effectiveFrom };
+      if (change.type !== 'upsert') throw new EvidenceError('INVALID_DOCUMENT', index);
+      const { text, anchor = 'body', code = '' } = change;
+      if (text.length > 16384 || anchor.length > 128 || code.length > 128)
+        throw new EvidenceError('INVALID_DOCUMENT', index);
+      return { id, revision, section: { text, anchor, code }, effectiveFrom };
+    });
+    await run(() => native.applyChanges(handle, batch));
+  }
+  function search({ query, code, limit = 5, signal, asOf }: SearchOptions, exact = false) {
+    if (
+      query.length > 1024 ||
+      (code?.length ?? 0) > 128 ||
+      !Number.isInteger(limit) ||
+      limit < 1 ||
+      limit > 25 ||
+      (asOf !== undefined && asOf.length !== 10)
+    )
+      return Promise.reject(new EvidenceError('INVALID_QUERY'));
+    return run(() => native.queryIndex(handle, { query, code, limit, asOf, exact }), signal);
+  }
+  const lookupCode = ({ query, signal, asOf }: Pick<SearchOptions, 'query' | 'signal' | 'asOf'>) =>
+    search({ query, signal, asOf, limit: 1 }, true);
   return {
-    migrationSkippedCodes() {
-      return run<number>({ op: 'migration' });
+    apply,
+    upsert: (document) => apply([{ ...document, type: 'upsert' }]),
+    remove: (document) => apply([{ ...document, type: 'remove' }]),
+    search: (options) => search(options),
+    lookupCode,
+    lookupInvoice: lookupCode,
+    async verify(queryId, scores) {
+      if (
+        !Number.isSafeInteger(queryId) ||
+        queryId < 0 ||
+        scores.length > 25 ||
+        !scores.every(Number.isFinite)
+      )
+        throw new EvidenceError('INVALID_QUERY');
+      const copy = [...scores];
+      return run(() => native.verify(handle, queryId, copy));
     },
+    migrationSkippedCodes: () => run(() => native.migrationSkippedCodes(handle)),
     read(id) {
       if (!id || id.length > 96) return Promise.reject(new EvidenceError('INVALID_DOCUMENT'));
-      return run<StoredRow | null>({ op: 'read', id });
+      return run(() => native.readRow(handle, id));
     },
-    async upsert({ id, revision, text, code = '', anchor = 'body' }) {
-      if (!Number.isSafeInteger(revision) || revision < 0)
-        throw new EvidenceError('INVALID_REVISION');
-      // Cheap UTF-16 bounds before retaining payloads in the queue. Rust checks UTF-8 bytes.
-      if (id.length > 96 || text.length > 16384 || anchor.length > 128 || code.length > 128)
-        throw new EvidenceError('INVALID_DOCUMENT');
-      await run({ op: 'upsert', id, revision, section: { text, code, anchor } });
-    },
-    async remove({ id, revision }) {
-      if (!Number.isSafeInteger(revision) || revision < 0)
-        throw new EvidenceError('INVALID_REVISION');
-      if (id.length > 96) throw new EvidenceError('INVALID_DOCUMENT');
-      await run({ op: 'remove', id, revision });
-    },
-    search({ query, code, limit = 5, signal }) {
-      if (query.length > 1024 || (code?.length ?? 0) > 128)
-        return Promise.reject(new EvidenceError('INVALID_QUERY'));
-      return run<SearchResult>({ op: 'search', query, code, limit }, signal);
-    },
-    changeCodePattern(pattern) {
-      return run<number>({ op: 'changeCodePattern', codePattern: { ...pattern } });
-    },
-    lookupCode({ query, signal }) {
-      if (query.length > 1024) return Promise.reject(new EvidenceError('INVALID_QUERY'));
-      return run<SearchResult>({ op: 'lookupCode', query }, signal);
-    },
-    lookupInvoice({ query, signal }) {
-      if (query.length > 1024) return Promise.reject(new EvidenceError('INVALID_QUERY'));
-      return run<SearchResult>({ op: 'invoice', query }, signal);
+    async changeCodePattern(pattern) {
+      const args = patternArgs(pattern);
+      return run(() => native.changeCodePattern(handle, ...args));
     },
     async close() {
       if (closed || epoch !== generation) return;
       closed = true;
-      await enqueue(() => request({ op: 'close', handle }));
+      await enqueue(() => request(native.closeIndex(handle)));
     },
   };
 }
@@ -212,13 +253,13 @@ export async function rankEvidence({
     if (epoch !== generation || signal?.aborted) throw new EvidenceError('CANCELLED');
   }
   check();
-  const body = JSON.stringify({ op: 'rank', workspace, active, keyword, semantic, limit });
-  if (body.length > 512 * 1024) throw new EvidenceError('INVALID_REQUEST');
+  const rows = active.map((row) => ({ ...row, section: row.section && { ...row.section } }));
+  const keywords = keyword.map((c) => ({ ...c }));
+  const semantics = semantic?.map((c) => ({ ...c })) ?? null;
   return enqueue(async () => {
     check();
-    const reply = JSON.parse(await native.searchRequest(body));
+    const value = await request(native.rankSnapshot(workspace, rows, keywords, semantics, limit));
     check();
-    if (reply.error) throw new EvidenceError(reply.error);
-    return reply.value;
+    return value;
   });
 }

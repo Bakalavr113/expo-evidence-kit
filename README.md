@@ -6,7 +6,7 @@ An independent Rust retrieval engine and Expo development module for apps that s
 
 [Українською · призначення, запуск, архітектура та результати](docs/GUIDE.uk.md)
 
-When invoice `INV-418` changes from 30 days to 14 days, the app should show the new clause, keep another account's terms separate, and stop showing the clause after deletion. The [acceptance suite](fixtures/cases.json) exercises that sequence against a desktop reference, Rust sessions and the Expo SQLite QA adapter.
+When invoice `INV-418` changes from 30 days to 14 days, the app should show the new clause, keep another account's terms separate, and stop showing the clause after deletion. The [acceptance suite](fixtures/cases.json) exercises that sequence against a desktop reference, typed Rust workspaces and the Expo SQLite QA adapter.
 
 **Development status** · The example opens a local library. Edit a section, search for `payment` or `Київ`, switch accounts and reopen the app. **Compare** runs a separate exact vector benchmark in Rust and TypeScript. Hybrid retrieval remains in the standalone Rust core. Model inference and npm distribution are pending.
 
@@ -40,7 +40,7 @@ All query words must match. BM25 ranks eligible sections before the result limit
 
 The separate [Expo SQLite storage experiment](docs/VALIDATION.md#e05-storage-comparison) indexed 100,000 short synthetic invoices on Android and iOS virtual devices. The library screen uses the Rust SQLite store. On first open it imports an existing v1 JSON workspace and archives the original directory. See the [migration notes](packages/expo-evidence-kit/README.md#storage-and-migration).
 
-[Workspace memory tests](docs/VALIDATION.md#workspace-memory) cover 10,000 short synthetic documents on both mobile simulators. Await writes sequentially. A full queue returns `BUSY`. See [module limits](packages/expo-evidence-kit/README.md#memory-and-unicode).
+[Workspace memory tests](docs/VALIDATION.md#workspace-memory) cover 10,000 short synthetic documents on both mobile simulators. Use [atomic batches](packages/expo-evidence-kit/README.md#batches-and-dates) of up to 100 changes and await each batch. A full queue returns `BUSY`. See [module limits](packages/expo-evidence-kit/README.md#memory-and-unicode).
 
 [![Animated comparison of Rust and TypeScript search on macOS, followed by iOS and Android integration checks](docs/demo/comparison.gif)](https://raw.githubusercontent.com/Bakalavr113/expo-evidence-kit/main/docs/demo/comparison.mp4)
 
@@ -82,7 +82,7 @@ flowchart TD
     G -->|"synthetic benchmark batches"| K["evidence-core · exact vector store"]
     K --> H
     A --> L["TypeScript · Hermes reference scan"]
-    G -->|"search session"| S["Native workspace · persistent sections and tombstones"]
+    G -->|"typed workspace"| S["Native workspace · persistent sections and tombstones"]
     S --> T["Keyword postings · exact code filter · BM25"]
     T --> J
     G -. "planned hybrid API" .-> I["evidence-core · snapshot and ranking"]

@@ -70,7 +70,7 @@ Workspace and document IDs are limited to 96 UTF-8 bytes each. The section limit
 
 ## Code patterns
 
-Omitting `codePattern` keeps the default `INV-` plus ASCII digits. `lookupInvoice` remains an alias for `lookupCode`. A prefix can contain ASCII letters, digits, hyphens and underscores. The body must contain one or more ASCII digits (`digits`) or letters and digits (`alphanumeric`, also accepted as `alnum`). Exact lookup preserves case and leading zeros.
+Omitting `codePattern` keeps the default `INV-` plus ASCII digits. `lookupInvoice` remains an alias for `lookupCode`. An empty prefix fails with `INVALID_CODE_PREFIX`. A prefix can contain ASCII letters, digits, hyphens and underscores. The body must contain one or more ASCII digits (`digits`) or letters and digits (`alphanumeric`, also accepted as `alnum`). Exact lookup preserves case and leading zeros.
 
 ```ts
 const codePattern = { prefix: 'PO-', body: 'alphanumeric' } as const;
@@ -84,9 +84,26 @@ try {
 }
 ```
 
-To migrate an existing invoice workspace, open it with its current settings and call `const removed = await index.changeCodePattern(codePattern)`. This removes every incompatible code posting, including those on historical revisions. It returns the number removed and preserves the documents and their vectors. Reopen with the new pattern. A mismatched open fails with `INVALID_WORKSPACE`. Changing back does not restore discarded codes. Supply them again with a higher revision.
+To migrate an existing invoice workspace, open it with its current settings and call `const removed = await index.changeCodePattern(codePattern)`. This removes every incompatible code posting, including those on historical revisions. It returns the number removed and preserves the documents and their vectors. Reopen with the new pattern. A mismatched configuration fails with `CONFIG_MISMATCH`. An invalid workspace name returns `INVALID_WORKSPACE`. Changing back does not restore discarded codes. Supply them again with a higher revision.
 
 Switch the example from Hotel to Restaurant to Purchasing. Try `PO-A7` or `Where is PO-127?`. Only the demo accepts mixed-case prefixes. For a repeatable native check, set `EXPO_PUBLIC_CODE_PROBE=1` when bundling a fresh Release example on a disposable device. Clear the variable and rebundle for normal use.
+
+## Batches and dates
+
+```ts
+await index.apply([
+  { type: 'upsert', id: 'terms', revision: 2, text: 'Payment due in 14 days.',
+    code: 'INV-418', effectiveFrom: '2026-02-01' },
+  { type: 'remove', id: 'old', revision: 3 },
+]);
+const result = await index.search({ query: 'payment', asOf: '2026-02-01' });
+```
+
+Each call sends up to 100 changes in one native call and one SQLite transaction. Larger batches fail with `INVALID_REQUEST`. A failure rolls back the entire batch. For validation, stale revision and conflict errors, `EvidenceError.index` identifies the zero-based change. Single `upsert` and `remove` calls use the same path.
+
+Use YYYY-MM-DD for optional `effectiveFrom` on writes and `asOf` on search or exact lookup. The highest eligible revision wins, including deletions. Omitting `asOf` selects only undated revisions, as does `read`.
+
+Treat `candidates` hits as unverified. The interface accepts `index.verify(result.queryId, scores)` in citation order for that status. Candidate retrieval is scheduled for T5 and the verification gate for T6. Until then the store returns `UNIMPLEMENTED` for verification.
 
 ## Storage and migration
 
@@ -104,7 +121,7 @@ On a disposable simulator set EXPO_PUBLIC_MEMORY_PROBE=1 before bundling a fresh
 
 ## E05 storage QA
 
-The [adapter](example/sqliteAdapter.ts) is scoped to the invoice comparison. Use a clean disposable simulator or emulator. After installing example dependencies, run CocoaPods installation in example/ios and rebuild the native app. Set `EXPO_PUBLIC_STORAGE_PROBE=1` when bundling a Release build. Ensure Metro rebundles when changing the flag. The [probe](example/storageProbe.ts) consumes the repository fixture, then grows the same synthetic collection on each backend. Never run this workload against user files.
+The [adapter](example/sqliteAdapter.ts) is scoped to the invoice comparison. Use a clean disposable simulator or emulator. After installing example dependencies, run CocoaPods installation in example/ios and rebuild the native app. Set `EXPO_PUBLIC_STORAGE_PROBE=1` when bundling a Release build. Ensure Metro rebundles when changing the flag. The [probe](example/storageProbe.ts) runs the repository fixture on both backends, then uses 100 rows per call to grow the same synthetic collection on each backend. Never run this workload against user files.
 
 For process-cold opens also set `EXPO_PUBLIC_E05_COLD=1`. At each `relaunch` checkpoint (1k, 10k, 100k), terminate and relaunch the app without clearing storage. The next process times its first native workspace open and resumes the run. The OS page cache is uncontrolled. Read the last report row after `done`.
 

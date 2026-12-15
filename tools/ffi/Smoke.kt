@@ -1,5 +1,5 @@
-import expo.modules.evidencekit.rust.SimilarityException
-import expo.modules.evidencekit.rust.cosineSimilarity
+import expo.modules.evidencekit.rust.*
+import kotlin.io.path.createTempDirectory
 import kotlin.math.abs
 
 fun main() {
@@ -12,4 +12,22 @@ fun main() {
         check(e.left == 1uL && e.right == 2uL)
     }
     println("Kotlin passed: cosine = $score, dimension mismatch = (1, 2)")
+
+    val root = createTempDirectory().toFile()
+    try {
+        openWorkspace(root.path, "smoke", false, Pattern("PO-", true)).use { db ->
+            fun change(id: String, text: String) =
+                Change(StoredRow(id, 1uL, Section(text, "page", "PO-A1")), null)
+            db.apply(listOf(change("a", "Due")))
+            try {
+                db.apply(listOf(change("b", "Later"), change("a", "Changed")))
+                error("Expected conflict")
+            } catch (e: StoreException.Conflict) { check(e.index == 1u) }
+            check(db.read("b") == null)
+            val answer = db.query(Query("PO-A1", null, 1u, null, true))
+            check(answer is Answer.Supported && answer.hits.single().quote == "Due")
+            db.shutdown()
+        }
+    } finally { root.deleteRecursively() }
+    println("Kotlin typed workspace passed")
 }

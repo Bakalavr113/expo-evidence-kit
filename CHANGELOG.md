@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Replaced JSON search requests with a typed UniFFI workspace on iOS and Android. Added atomic `apply` for up to 100 changes, indexed errors, effective dates, `asOf` and the candidates and verification interface. Verification awaits T6.
+- Exposed `CONFIG_MISMATCH` separately from invalid workspace names and rejected empty code prefixes. Added native fixture checks and batched 100k E05 measurements on both virtual devices.
+
 - Added per-workspace `codePattern`, `lookupCode` and atomic `changeCodePattern` with a removed-posting count. Existing invoice apps keep their default. The Purchasing example demonstrates alphanumeric purchase orders.
 
 - Switched the native search session and demo library to the SQLite workspace store. Existing v1 JSON rows migrate on first open. Original directories remain archived. Nonmatching codes are omitted and counted by `migrationSkippedCodes()`.

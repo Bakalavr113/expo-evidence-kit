@@ -331,7 +331,6 @@ dependencies = [
  "evidence-core",
  "evidence-store",
  "rusqlite",
- "serde",
  "serde_json",
  "uniffi",
 ]

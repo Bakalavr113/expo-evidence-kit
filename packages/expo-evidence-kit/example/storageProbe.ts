@@ -6,6 +6,45 @@ import { sqliteAdapter, type SQLiteIndex } from './sqliteAdapter';
 const sqlite = sqliteAdapter((file) => openDatabaseAsync(file, { useNewConnection: true }));
 
 // QA builds only. Use a fresh disposable emulator for each run.
+async function nativeFixture() {
+  let index: Awaited<ReturnType<typeof openEvidenceKit>> | undefined;
+  let workspace = '';
+  let checks = 0;
+  try {
+    for (const step of cases.steps) {
+      if (!index || workspace !== step.workspace || step.op === 'reopen') {
+        await index?.close();
+        workspace = step.workspace;
+        index = await openEvidenceKit({ workspace });
+      }
+      if (step.op === 'reopen') continue;
+      if (step.op === 'upsert')
+        await index.upsert({
+          id: step.id!,
+          revision: step.revision!,
+          text: step.quote!,
+          code: step.code!,
+        });
+      else if (step.op === 'remove') await index.remove({ id: step.id!, revision: step.revision! });
+      else {
+        const result = await index.lookupCode({ query: step.query! });
+        const hit = result.hits[0];
+        const actual =
+          result.status === 'supported' ? [hit.id, hit.revision, hit.quote] : result.status;
+        if (
+          (hit && hit.workspace !== workspace) ||
+          JSON.stringify(actual) !== JSON.stringify(step.expected)
+        )
+          throw Error('Native fixture failed at ' + checks);
+        checks++;
+      }
+    }
+    if (checks !== 7) throw Error('Missing native checks');
+  } finally {
+    await index?.close();
+  }
+}
+
 async function fixture() {
   let index: SQLiteIndex | undefined;
   let workspace = '';
@@ -112,7 +151,8 @@ export async function storageProbe(signal: AbortSignal, report: (text: string) =
   if (saved) samples.push(...saved.samples);
   else {
     await fixture();
-    await sample('fixture');
+    await nativeFixture();
+    await sample('fixture', { nativeChecks: 7 });
   }
   for (const kind of ['sqlite', 'rust'] as const) {
     if (saved && kind === 'sqlite') continue;
@@ -130,14 +170,15 @@ export async function storageProbe(signal: AbortSignal, report: (text: string) =
       }
       const db = await openEvidenceKit({ workspace });
       return {
-        load: async (i: number) => {
-          for (let j = i; j < i + 100; j++) {
-            const { quote, ...doc } = row(j);
-            await db.upsert({ ...doc, text: quote });
-          }
-        },
+        load: (i: number) =>
+          db.apply(
+            Array.from({ length: 100 }, (_, j) => {
+              const { quote, ...doc } = row(i + j);
+              return { ...doc, type: 'upsert' as const, text: quote };
+            })
+          ),
         exact: async (i: number) =>
-          (await db.lookupInvoice({ query: row(i).code })).status === 'supported',
+          (await db.lookupInvoice({ query: row(i).code })).hits[0]?.id === row(i).id,
         words: async (i: number) => (await db.search({ query: 'contract' + i })).hits[0]?.id,
         bytes: async () => undefined,
         close: db.close,
@@ -150,7 +191,8 @@ export async function storageProbe(signal: AbortSignal, report: (text: string) =
     let writeMs = saved?.writeMs ?? 0;
     try {
       if (saved) {
-        if (!(await db.exact(count - 1))) throw Error('Missing checkpoint');
+        if (!(await db.exact(count - 1)) || (await db.words(count - 1)) !== row(count - 1).id)
+          throw Error('Missing checkpoint');
         await sample('rust-cold', { count, coldOpenMs });
       } else if (await db.exact(0)) throw Error('Use a clean QA install');
       while (count < 100000) {

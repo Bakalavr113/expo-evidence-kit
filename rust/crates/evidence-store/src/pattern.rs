@@ -13,6 +13,9 @@ impl CodePattern {
     }
 
     pub(crate) fn encoded(&self) -> Result<String, StoreError> {
+        if self.prefix.is_empty() {
+            return Err(StoreError::Invalid("code prefix must not be empty".into()));
+        }
         if !self
             .prefix
             .bytes()
@@ -65,4 +68,16 @@ impl Workspace {
         self.config.code_pattern = Some(new_pattern);
         Ok(removed)
     }
+}
+
+#[test]
+fn rejects_empty_prefix() {
+    let pattern = CodePattern {
+        prefix: String::new(),
+        body: CodeBody::Digits,
+    };
+    let error = pattern.encoded().unwrap_err();
+    assert!(
+        matches!(error, StoreError::Invalid(message) if message == "code prefix must not be empty")
+    );
 }

@@ -210,6 +210,8 @@ Installed and launched both clients against local Metro. The app compared the pl
 
 ## E04 part 1 · Binding smoke tests
 
+T3 reran `tools/test-bindings.sh` with UniFFI 0.29.4. Swift and Kotlin both passed cosine similarity and dimension errors, plus a typed workspace test. A conflict at index 1 rolled back the first insertion and the original PO-A1 citation remained readable.
+
 On Apple Silicon macOS with Rust 1.100.1, Xcode 26.5, Java 21 and Gradle 9.4.1, run the following from the root. Set GRADLE_HOME to the unpacked distribution. The test reuses its Kotlin 2.3.0 compiler and JNA 5.17.0 jars. No global Kotlin installation is required.
 
 ```sh
@@ -418,6 +420,21 @@ The Node 26.8.2 desktop run also passed 10 reopens at 100k rows and 1,000 replac
 | ios | 100000 | 27269 | 3.23 | 1.7 | 0.101 | 0.151 | 220.73 | 238.17 |
 
 Reopen uses the same process, comparable to the preceding historical table. Cold open times the first native workspace open in a relaunched app after reading the QA checkpoint. It excludes process startup. OS caches were uncontrolled. Cold RSS was sampled after checking the last invoice. Both backends reached 100k. The previous JSON session stopped around 22.8k. Single runs on shared hardware include concurrent builds and simulator activity. Physical-device latency remains unmeasured for this store.
+
+### T3 typed batches
+
+[Release probe samples](../research/e05-typed-batches.json) use the T2 virtual device profiles, flags and synthetic collection above. Both examples passed all seven native fixture checks and the SQLite comparison fixture. Each Rust call now sends 100 changes in one transaction. Cumulative write time includes generating rows and excludes checkpoint work. Each same-process reopen checked 20 exact and 20 keyword results against expected IDs. Each fresh process checked the final ID through both paths before cold RSS sampling. Times are milliseconds and RSS is whole-process MB.
+
+| Device | Rows | Writes | Reopen | Cold open | Exact | Keyword | RSS | Cold RSS |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| android | 1000 | 102 | 1.61 | 48.23 | 0.447 | 0.794 | 196.07 | 155.41 |
+| android | 10000 | 1226 | 1.33 | 45.6 | 1.029 | 1.563 | 225.04 | 155.97 |
+| android | 100000 | 9069 | 1.9 | 54.03 | 0.345 | 0.557 | 175.05 | 162.2 |
+| ios | 1000 | 57 | 2.39 | 3.15 | 0.118 | 0.201 | 255.36 | 237.4 |
+| ios | 10000 | 594 | 1.23 | 6.59 | 0.102 | 0.124 | 232.08 | 238.9 |
+| ios | 100000 | 8500 | 1.77 | 6.62 | 0.117 | 0.184 | 223.13 | 239.08 |
+
+At 100k, Android write time fell from 72,760 to 9,069 ms (8.0× speedup) and iOS from 27,269 to 8,500 ms (3.2×). Android cold open rose from 2.90 to 54.03 ms and iOS from 1.70 to 6.62 ms. These are single runs with uncontrolled page caches and concurrent host activity. The comparison changes both transport and transaction count, so it cannot isolate the cost of either change. Repeat on physical devices before drawing latency conclusions.
 
 ### T2 citation metadata lookup
 

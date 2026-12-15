@@ -2,35 +2,39 @@ import { openEvidenceKit, rankEvidence } from '../search';
 
 const mockRequest = jest.fn();
 jest.mock('expo', () => ({
-  requireNativeModule: () => ({ searchRequest: (body: string) => mockRequest(JSON.parse(body)) }),
+  requireNativeModule: () =>
+    new Proxy(
+      {},
+      {
+        get:
+          (_, name) =>
+          (...args: unknown[]) =>
+            mockRequest(name, ...args),
+      }
+    ),
 }));
 
 beforeEach(() => {
-  mockRequest.mockReset().mockResolvedValue('{"value":1}');
+  mockRequest.mockReset().mockResolvedValue({ value: 1 });
 });
 
 test('scopes writes and exact metadata queries to the native handle', async () => {
   const index = await openEvidenceKit({ workspace: 'hotel' });
   await index.upsert({ id: 'doc', revision: 2, text: 'Київ' });
-  expect(mockRequest).toHaveBeenLastCalledWith({
-    op: 'upsert',
-    handle: 1,
-    id: 'doc',
-    revision: 2,
-    section: { anchor: 'body', code: '', text: 'Київ' },
-  });
+  expect(mockRequest).toHaveBeenLastCalledWith('applyChanges', 1, [
+    { id: 'doc', revision: 2, section: { anchor: 'body', code: '', text: 'Київ' } },
+  ]);
   await index.search({ query: '', code: 'INV-418' });
-  expect(mockRequest).toHaveBeenLastCalledWith({
-    op: 'search',
-    handle: 1,
+  expect(mockRequest).toHaveBeenLastCalledWith('queryIndex', 1, {
     query: '',
     code: 'INV-418',
     limit: 5,
+    exact: false,
   });
   await expect(
     index.remove({ id: 'doc', revision: Number.MAX_SAFE_INTEGER + 1 })
   ).rejects.toMatchObject({ code: 'INVALID_REVISION' });
-  mockRequest.mockResolvedValueOnce('{"error":"STALE"}');
+  mockRequest.mockResolvedValueOnce({ error: 'STALE' });
   await expect(index.remove({ id: 'doc', revision: 1 })).rejects.toMatchObject({ code: 'STALE' });
   await index.close();
   await index.close();
@@ -40,21 +44,21 @@ test('scopes writes and exact metadata queries to the native handle', async () =
 
 test('account changes discard late native results and stale cleanup', async () => {
   const index = await openEvidenceKit({ workspace: 'hotel' });
-  let finish!: (value: string) => void;
+  let finish!: (value: unknown) => void;
   mockRequest.mockImplementationOnce(
     () =>
-      new Promise<string>((resolve) => {
+      new Promise<unknown>((resolve) => {
         finish = resolve;
       })
   );
   const pending = index.search({ query: 'pay' });
   await Promise.resolve();
   const next = openEvidenceKit({ workspace: 'restaurant' });
-  finish('{"value":{"hits":[]}}');
+  finish({ value: { hits: [] } });
   await expect(pending).rejects.toMatchObject({ code: 'CLOSED' });
   const other = await next;
   await index.close();
-  expect(mockRequest).toHaveBeenLastCalledWith({ op: 'open', workspace: 'restaurant' });
+  expect(mockRequest).toHaveBeenLastCalledWith('openIndex', 'restaurant', false, 'INV-', false);
   await other.close();
 });
 
@@ -85,8 +89,8 @@ test('rejects oversized payloads and limits outstanding writes before native dis
 
 test('opts into Ukrainian analysis and reports native write conflicts without retrying', async () => {
   const index = await openEvidenceKit({ workspace: 'hotel', ukrainian: true });
-  expect(mockRequest).toHaveBeenLastCalledWith({ op: 'open', workspace: 'hotel', ukrainian: true });
-  mockRequest.mockResolvedValueOnce('{"error":"CONFLICT"}');
+  expect(mockRequest).toHaveBeenLastCalledWith('openIndex', 'hotel', true, 'INV-', false);
+  mockRequest.mockResolvedValueOnce({ error: 'CONFLICT' });
   await expect(index.upsert({ id: 'a', revision: 1, text: 'три дні' })).rejects.toMatchObject({
     code: 'CONFLICT',
   });
@@ -97,10 +101,10 @@ test('opts into Ukrainian analysis and reports native write conflicts without re
 test('invoice lookup uses the scoped native path and respects cancellation', async () => {
   const index = await openEvidenceKit({ workspace: 'hotel' });
   const result = { status: 'insufficient_evidence', hits: [] };
-  mockRequest.mockResolvedValueOnce(JSON.stringify({ value: result }));
+  mockRequest.mockResolvedValueOnce({ value: result });
   const query = 'Коли оплатити INV-418?';
   await expect(index.lookupInvoice({ query })).resolves.toEqual(result);
-  expect(mockRequest).toHaveBeenLastCalledWith({ op: 'invoice', handle: 1, query });
+  expect(mockRequest).toHaveBeenLastCalledWith('queryIndex', 1, { query, limit: 1, exact: true });
   const controller = new AbortController();
   controller.abort();
   await expect(index.lookupInvoice({ query, signal: controller.signal })).rejects.toMatchObject({
@@ -128,16 +132,23 @@ test('rank bounds and cancellation protect the native snapshot', async () => {
   controller.abort();
   await expect(pending).rejects.toMatchObject({ code: 'CANCELLED' });
   expect(mockRequest).not.toHaveBeenCalled();
-  mockRequest.mockResolvedValueOnce('{"value":{"status":"insufficient_evidence","hits":[]}}');
+  mockRequest.mockResolvedValueOnce({ value: { status: 'insufficient_evidence', hits: [] } });
   await rankEvidence(input);
-  expect(mockRequest).toHaveBeenCalledWith({ ...input, op: 'rank', limit: 5 });
+  expect(mockRequest).toHaveBeenCalledWith(
+    'rankSnapshot',
+    'hotel',
+    input.active,
+    input.keyword,
+    null,
+    5
+  );
 });
 
 test('migration count is scoped to the current workspace handle', async () => {
   const index = await openEvidenceKit({ workspace: 'hotel' });
-  mockRequest.mockResolvedValueOnce('{"value":2}');
+  mockRequest.mockResolvedValueOnce({ value: 2 });
   await expect(index.migrationSkippedCodes()).resolves.toBe(2);
-  expect(mockRequest).toHaveBeenLastCalledWith({ op: 'migration', handle: 1 });
+  expect(mockRequest).toHaveBeenLastCalledWith('migrationSkippedCodes', 1);
   await index.close();
   await expect(index.migrationSkippedCodes()).rejects.toMatchObject({ code: 'CLOSED' });
 });
@@ -145,21 +156,70 @@ test('migration count is scoped to the current workspace handle', async () => {
 test('opens, looks up and changes patterns on the current native handle', async () => {
   const codePattern = { prefix: 'PO-', body: 'alphanumeric' } as const;
   const index = await openEvidenceKit({ workspace: 'orders', codePattern });
-  expect(mockRequest).toHaveBeenLastCalledWith({ op: 'open', workspace: 'orders', codePattern });
+  expect(mockRequest).toHaveBeenLastCalledWith('openIndex', 'orders', false, 'PO-', true);
   await index.lookupCode({ query: 'Where is PO-A7?' });
-  expect(mockRequest).toHaveBeenLastCalledWith({
-    op: 'lookupCode',
+  expect(mockRequest).toHaveBeenLastCalledWith('queryIndex', 1, {
     query: 'Where is PO-A7?',
-    handle: 1,
+    limit: 1,
+    exact: true,
   });
   const digits = { prefix: 'PO-', body: 'digits' } as const;
-  mockRequest.mockResolvedValueOnce('{"value":3}');
+  mockRequest.mockResolvedValueOnce({ value: 3 });
   await expect(index.changeCodePattern(digits)).resolves.toBe(3);
-  expect(mockRequest).toHaveBeenLastCalledWith({
-    op: 'changeCodePattern',
-    handle: 1,
-    codePattern: digits,
-  });
+  expect(mockRequest).toHaveBeenLastCalledWith('changeCodePattern', 1, 'PO-', false);
   await index.close();
   await expect(index.changeCodePattern(digits)).rejects.toMatchObject({ code: 'CLOSED' });
+});
+
+test('rejects empty prefixes before dispatch and preserves configuration errors', async () => {
+  const codePattern = { prefix: '', body: 'digits' } as const;
+  await expect(openEvidenceKit({ workspace: 'a', codePattern })).rejects.toThrow(/Code prefix/);
+  expect(mockRequest).not.toHaveBeenCalled();
+  const db = await openEvidenceKit({ workspace: 'a' });
+  await expect(db.changeCodePattern(codePattern)).rejects.toMatchObject({
+    code: 'INVALID_CODE_PREFIX',
+  });
+  mockRequest.mockResolvedValueOnce({ error: 'CONFIG_MISMATCH' });
+  await expect(openEvidenceKit({ workspace: 'a', ukrainian: true })).rejects.toMatchObject({
+    code: 'CONFIG_MISMATCH',
+  });
+});
+
+test('sends one atomic batch and reports indexed failures', async () => {
+  const db = await openEvidenceKit({ workspace: 'a' });
+  const changes = Array.from({ length: 100 }, (_, i) => ({
+    type: 'remove' as const,
+    id: String(i),
+    revision: 1,
+  }));
+  await db.apply(changes);
+  expect(mockRequest).toHaveBeenCalledTimes(2);
+  expect(mockRequest.mock.calls[1][2]).toHaveLength(100);
+  await expect(db.apply([...changes, changes[0]])).rejects.toMatchObject({
+    code: 'INVALID_REQUEST',
+  });
+  await expect(db.apply([changes[0], { ...changes[1], revision: -1 }])).rejects.toMatchObject({
+    code: 'INVALID_REVISION',
+    index: 1,
+  });
+  expect(mockRequest).toHaveBeenCalledTimes(2);
+  mockRequest.mockResolvedValueOnce({ error: 'CONFLICT', index: 99 });
+  await expect(db.apply(changes)).rejects.toMatchObject({ code: 'CONFLICT', index: 99 });
+  await db.close();
+});
+
+test('passes dates and keeps candidates separate until verification', async () => {
+  const db = await openEvidenceKit({ workspace: 'a' });
+  const asOf = '2025-03-01';
+  await db.upsert({ id: 'doc', revision: 2, text: 'Due', effectiveFrom: asOf });
+  expect(mockRequest).toHaveBeenLastCalledWith('applyChanges', 1, [
+    expect.objectContaining({ effectiveFrom: asOf }),
+  ]);
+  const candidates = { status: 'candidates', queryId: 7, hits: [] };
+  mockRequest.mockResolvedValueOnce({ value: candidates });
+  await expect(db.search({ query: 'Due', asOf })).resolves.toEqual(candidates);
+  expect(mockRequest).toHaveBeenLastCalledWith('queryIndex', 1, expect.objectContaining({ asOf }));
+  await db.verify(7, [0.5]);
+  expect(mockRequest).toHaveBeenLastCalledWith('verify', 1, 7, [0.5]);
+  await db.close();
 });

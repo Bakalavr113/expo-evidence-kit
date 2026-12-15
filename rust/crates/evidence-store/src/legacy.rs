@@ -1,4 +1,4 @@
-//! Compatibility with the one-section JSON API until typed bindings replace it.
+//! Compatibility with the one-section API and v1 imports.
 use crate::{Change, ChunkInput, Section, StoreError, Workspace, WorkspaceConfig, database::valid};
 use rusqlite::{OptionalExtension, Transaction, params};
 use serde::{Deserialize, Serialize};
@@ -42,6 +42,9 @@ impl Row {
     }
 
     pub fn into_change(self) -> Result<Change, StoreError> {
+        self.into_change_at(None)
+    }
+    pub fn into_change_at(self, effective_from: Option<String>) -> Result<Change, StoreError> {
         if !self.valid() {
             return Err(StoreError::Invalid("document".into()));
         }
@@ -54,7 +57,7 @@ impl Row {
             return Ok(Change::Remove {
                 id,
                 revision,
-                effective_from: None,
+                effective_from,
             });
         };
         let hash = format!(
@@ -66,7 +69,7 @@ impl Row {
             id,
             revision,
             hash,
-            effective_from: None,
+            effective_from,
             chunks: vec![ChunkInput {
                 anchor: anchor.clone(),
                 start: 0,
@@ -135,20 +138,30 @@ pub(crate) fn import(
 const READ_ROW: &str = "SELECT r.revision,r.hash IS NULL,c.quote,c.anchor,coalesce(k.code,'')
                  FROM revisions r LEFT JOIN chunks c USING(document,revision)
                  LEFT JOIN codes k USING(document,revision)
-                 WHERE r.document=? AND r.effective_from IS NULL
+                 WHERE r.document=? AND (r.effective_from IS NULL OR r.effective_from<=?2)
                  ORDER BY r.revision DESC,c.ordinal,k.code LIMIT 1";
 
+fn check_date(date: Option<&str>) -> Result<(), StoreError> {
+    if !date.is_none_or(crate::write::valid_date) {
+        return Err(StoreError::Invalid("as_of".into()));
+    }
+    Ok(())
+}
 impl Workspace {
     pub fn name(&self) -> &str {
         &self.name
     }
 
-    /// Retain tombstones for the JSON read operation.
+    /// Retain tombstones when reading the latest undated revision.
     pub fn read_row(&self, id: &str) -> Result<Option<Row>, StoreError> {
+        self.read_row_at(id, None)
+    }
+    pub fn read_row_at(&self, id: &str, date: Option<&str>) -> Result<Option<Row>, StoreError> {
+        check_date(date)?;
         Ok(self
             .reader
             .prepare_cached(READ_ROW)?
-            .query_row([id], |r| {
+            .query_row(params![id, date], |r| {
                 let section = if r.get::<_, bool>(1)? {
                     None
                 } else {
@@ -174,6 +187,16 @@ impl Workspace {
         code: Option<&str>,
         limit: usize,
     ) -> Result<Vec<String>, StoreError> {
+        self.keyword_ids_at(text, code, limit, None)
+    }
+    pub fn keyword_ids_at(
+        &self,
+        text: &str,
+        code: Option<&str>,
+        limit: usize,
+        date: Option<&str>,
+    ) -> Result<Vec<String>, StoreError> {
+        check_date(date)?;
         use evidence_core::lexical::{tokens, ukrainian_terms};
         let analyzer = match self.config.analyzer {
             crate::Analyzer::Plain => None,
@@ -187,10 +210,10 @@ impl Workspace {
                 let mut stmt = self.reader.prepare_cached(
                     "SELECT document FROM codes k WHERE code=? AND revision=(
                         SELECT max(revision) FROM revisions
-                        WHERE document=k.document AND effective_from IS NULL
-                    ) ORDER BY document LIMIT ?",
+                        WHERE document=k.document AND (effective_from IS NULL OR effective_from<=?3)
+                    ) ORDER BY document LIMIT ?2",
                 )?;
-                let rows = stmt.query_map(params![code, limit], |r| r.get(0))?;
+                let rows = stmt.query_map(params![code, limit, date], |r| r.get(0))?;
                 return Ok(rows.collect::<rusqlite::Result<_>>()?);
             }
             return Ok(vec![]);
@@ -199,7 +222,7 @@ impl Workspace {
                  JOIN chunk_terms ON chunk_terms.rowid=c.rowid
                  WHERE chunk_terms MATCH ?1 AND c.revision=(
                      SELECT max(revision) FROM revisions
-                     WHERE document=c.document AND effective_from IS NULL
+                     WHERE document=c.document AND (effective_from IS NULL OR effective_from<=?4)
                  ) AND (?2 IS NULL OR EXISTS(
                      SELECT 1 FROM codes
                      WHERE code=?2 AND document=c.document AND revision=c.revision
@@ -210,7 +233,7 @@ impl Workspace {
             .collect::<Vec<_>>()
             .join(" AND ");
         let mut stmt = self.reader.prepare_cached(sql)?;
-        let rows = stmt.query_map(params![query, code, limit], |r| r.get(0))?;
+        let rows = stmt.query_map(params![query, code, limit, date], |r| r.get(0))?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 }
@@ -230,7 +253,9 @@ fn read_row_uses_persistent_code_index() {
         .prepare(&format!("EXPLAIN QUERY PLAN {READ_ROW}"))
         .unwrap();
     let plan = explain
-        .query_map(["terms"], |row| row.get::<_, String>(3))
+        .query_map(params!["terms", Option::<String>::None], |row| {
+            row.get::<_, String>(3)
+        })
         .unwrap()
         .collect::<rusqlite::Result<Vec<_>>>()
         .unwrap()

@@ -201,8 +201,15 @@ impl Revision<'_> {
 impl Workspace {
     /// Validate before taking the write lock. Dropping an uncommitted transaction rolls it back.
     pub fn apply(&mut self, changes: &[Change]) -> Result<(), StoreError> {
+        self.apply_indexed(changes).map_err(|(_, e)| e)
+    }
+    /// Preserve the input position for adapters without parsing error messages.
+    pub fn apply_indexed(&mut self, changes: &[Change]) -> Result<(), (Option<usize>, StoreError)> {
         if changes.len() > 100 {
-            return Err(StoreError::Invalid("batch exceeds 100 changes".into()));
+            return Err((
+                None,
+                StoreError::Invalid("batch exceeds 100 changes".into()),
+            ));
         }
         let rows = changes
             .iter()
@@ -210,16 +217,17 @@ impl Workspace {
             .map(|(i, c)| {
                 self.config
                     .prepare(c)
-                    .map_err(|e| StoreError::Invalid(format!("change {i}: {e}")))
+                    .map_err(|e| (Some(i), StoreError::Invalid(format!("change {i}: {e}"))))
             })
             .collect::<Result<Vec<_>, _>>()?;
         let tx = self
             .writer
-            .transaction_with_behavior(TransactionBehavior::Immediate)?;
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|e| (None, e.into()))?;
         for (index, row) in rows.iter().enumerate() {
-            row.insert(&tx, index)?;
+            row.insert(&tx, index).map_err(|e| (Some(index), e))?;
         }
-        tx.commit()?;
+        tx.commit().map_err(|e| (None, e.into()))?;
         Ok(())
     }
 }
