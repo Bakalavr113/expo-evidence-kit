@@ -25,7 +25,7 @@ impl Workspace {
         self.apply(vec![batch(row)])
     }
     fn read_row(&self, id: &str) -> Result<Option<Row>, StoreError> {
-        Ok(self.read(id.into())?.map(Into::into))
+        Ok(self.read(id.into(), None)?.map(Into::into))
     }
     fn search(
         &self,
@@ -264,7 +264,12 @@ fn legacy_code_omissions_are_visible_to_the_current_handle() {
     for _ in 0..2 {
         let db = open(&root.0, "a".into(), false).unwrap();
         assert_eq!(db.migration_skipped_codes(), Ok(1));
-        let s = db.read("terms".into()).unwrap().unwrap().section.unwrap();
+        let s = db
+            .read("terms".into(), None)
+            .unwrap()
+            .unwrap()
+            .section
+            .unwrap();
         assert_eq!(s.code, "");
         assert_eq!(s.text, "original");
     }
@@ -273,7 +278,7 @@ fn legacy_code_omissions_are_visible_to_the_current_handle() {
 fn change_pattern_and_close() {
     let root = Temp::new("pattern");
     let db = open(&root.0, "shop".into(), false).unwrap();
-    assert_eq!(db.read("terms".into()), Ok(None));
+    assert_eq!(db.read("terms".into(), None), Ok(None));
     db.write(row(1, "Due")).unwrap();
     let pattern = |prefix: &str| Pattern {
         prefix: prefix.into(),
@@ -290,7 +295,7 @@ fn change_pattern_and_close() {
     db.write(po).unwrap();
     db.shutdown().unwrap();
     db.shutdown().unwrap();
-    assert_eq!(db.read("terms".into()), Err(StoreError::Closed));
+    assert_eq!(db.read("terms".into(), None), Err(StoreError::Closed));
     assert!(matches!(
         open(&root.0, "shop".into(), false),
         Err(StoreError::ConfigMismatch)
@@ -327,7 +332,7 @@ fn atomic_batches_and_dates() {
         db.apply(vec![batch(row(1, "early")), batch(row(1, "late"))]),
         Err(StoreError::Conflict { index: 1 })
     );
-    assert_eq!(db.read("terms".into()), Ok(None));
+    assert_eq!(db.read("terms".into(), None), Ok(None));
     let dated = |date: &str| Change {
         effective_from: Some(date.into()),
         ..batch(row(2, "late"))
@@ -336,7 +341,7 @@ fn atomic_batches_and_dates() {
         db.apply(vec![batch(row(1, "early")), dated("2025-02-29")]),
         Err(StoreError::InvalidDocument { index: Some(1) })
     );
-    assert_eq!(db.read("terms".into()), Ok(None));
+    assert_eq!(db.read("terms".into(), None), Ok(None));
     db.apply(vec![batch(row(1, "early")), dated("2025-03-01")])
         .unwrap();
     for text in ["late", "", "INV-418"] {
@@ -502,4 +507,54 @@ fn dated_deletion_hides_both_exact_and_keyword_matches() {
             Answer::InsufficientEvidence { .. }
         ));
     }
+}
+
+#[test]
+fn reads_follow_the_date_and_refusals_report_only_known_counts() {
+    let root = Temp::new("dated-read");
+    let db = open(&root.0, "shop".into(), false).unwrap();
+    let mut other = row(1, "Old");
+    other.id = "moved".into();
+    other.section.as_mut().unwrap().code = "INV-9".into();
+    let mut recoded = row(2, "New");
+    recoded.id = "moved".into();
+    recoded.section.as_mut().unwrap().code = "INV-10".into();
+    db.apply(vec![
+        Change {
+            effective_from: Some("2027-01-01".into()),
+            ..batch(row(1, "scheduled"))
+        },
+        batch(other),
+        batch(recoded),
+    ])
+    .unwrap();
+    let read = |date: Option<&str>| db.read("terms".into(), date.map(Into::into));
+    assert_eq!(read(None), Ok(None));
+    assert_eq!(read(Some("2026-12-31")), Ok(None));
+    for date in ["2027-01-01", "2027-06-01"] {
+        assert_eq!(read(Some(date)).unwrap().unwrap().revision, 1);
+    }
+    assert_eq!(read(Some("2027-02-30")), Err(StoreError::InvalidQuery));
+
+    let mut gone = row(2, "");
+    gone.section = None;
+    db.write(gone).unwrap();
+    let ask = |text: &str, exact| {
+        db.query(Query {
+            text: text.into(),
+            limit: 1,
+            exact,
+            as_of: Some("2027-06-01".into()),
+            ..Default::default()
+        })
+        .unwrap()
+    };
+    let counts = |deleted, superseded| Answer::InsufficientEvidence {
+        excluded_deleted: deleted,
+        excluded_superseded: superseded,
+    };
+    assert_eq!(ask("INV-418", true), counts(Some(1), Some(0)));
+    assert_eq!(ask("INV-9", true), counts(Some(0), Some(1)));
+    // Keyword search does not count exclusions, so it must not claim zero.
+    assert_eq!(ask("scheduled", false), counts(None, None));
 }

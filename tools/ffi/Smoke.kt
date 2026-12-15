@@ -23,7 +23,7 @@ fun main() {
                 db.apply(listOf(change("b", "Later"), change("a", "Changed")))
                 error("Expected conflict")
             } catch (e: StoreException.Conflict) { check(e.index == 1u) }
-            check(db.read("b") == null)
+            check(db.read("b", null) == null)
             val answer = db.query(Query("PO-A1", null, 1u, null, true))
             check(answer is Answer.Supported && answer.hits.single().quote == "Due")
             db.shutdown()

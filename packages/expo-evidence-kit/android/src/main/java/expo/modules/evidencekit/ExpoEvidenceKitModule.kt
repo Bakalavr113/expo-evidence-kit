@@ -67,7 +67,12 @@ private fun answer(result: Answer): Payload = when (result) {
   is Answer.Supported -> mapOf("status" to "supported", "hits" to result.hits.map(::citation))
   is Answer.Candidates -> mapOf("status" to "candidates", "queryId" to result.queryId.toDouble(),
                                 "hits" to result.hits.map(::citation))
-  is Answer.InsufficientEvidence -> mapOf("status" to "insufficient_evidence", "hits" to emptyList<Payload>())
+  is Answer.InsufficientEvidence -> buildMap<String, Any?> {
+    put("status", "insufficient_evidence")
+    put("hits", emptyList<Payload>())
+    result.excludedDeleted?.let { put("excludedDeleted", it.toDouble()) }
+    result.excludedSuperseded?.let { put("excludedSuperseded", it.toDouble()) }
+  }
 }
 
 private fun reply(call: () -> Any?): Payload = try {
@@ -103,8 +108,9 @@ class ExpoEvidenceKitModule : Module() {
 
   @Synchronized
   private fun release() {
-    current?.close()
+    val previous = current
     current = null
+    previous?.use { it.shutdown() }
   }
 
   override fun definition() = ModuleDefinition {
@@ -113,8 +119,8 @@ class ExpoEvidenceKitModule : Module() {
     OnDestroy { release() }
     AsyncFunction("openIndex") { name: String, uk: Boolean, prefix: String, alpha: Boolean ->
       synchronized(this@ExpoEvidenceKitModule) {
-        release()
         reply {
+          release()
           val root = requireNotNull(appContext.reactContext).filesDir.absolutePath
           current = openWorkspace(root, name, uk, Pattern(prefix, alpha))
           ++generation
@@ -136,9 +142,9 @@ class ExpoEvidenceKitModule : Module() {
         null
       }
     }
-    AsyncFunction("readRow") { handle: Int, id: String ->
+    AsyncFunction("readRow") { handle: Int, id: String, asOf: String? ->
       runIndex(handle) { db ->
-        db.read(id)?.let { row ->
+        db.read(id, asOf)?.let { row ->
           mapOf("id" to row.id, "revision" to row.revision.toDouble(), "section" to row.section?.let {
             mapOf("text" to it.text, "code" to it.code, "anchor" to it.anchor)
           })

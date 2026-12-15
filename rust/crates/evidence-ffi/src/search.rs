@@ -153,14 +153,20 @@ pub enum Answer {
         hits: Vec<Citation>,
     },
     InsufficientEvidence {
-        excluded_deleted: u64,
-        excluded_superseded: u64,
+        excluded_deleted: Option<u64>,
+        excluded_superseded: Option<u64>,
     },
+}
+fn query_error(e: store::StoreError) -> StoreError {
+    match e {
+        store::StoreError::Invalid(_) => StoreError::InvalidQuery,
+        other => other.into(),
+    }
 }
 fn insufficient() -> Answer {
     Answer::InsufficientEvidence {
-        excluded_deleted: 0,
-        excluded_superseded: 0,
+        excluded_deleted: None,
+        excluded_superseded: None,
     }
 }
 fn convert(a: store::Answer) -> Answer {
@@ -196,8 +202,8 @@ fn convert(a: store::Answer) -> Answer {
             excluded_deleted,
             excluded_superseded,
         } => Answer::InsufficientEvidence {
-            excluded_deleted: excluded_deleted as _,
-            excluded_superseded: excluded_superseded as _,
+            excluded_deleted: Some(excluded_deleted as u64),
+            excluded_superseded: Some(excluded_superseded as u64),
         },
     }
 }
@@ -249,11 +255,15 @@ impl Workspace {
     pub fn change_code_pattern(&self, pattern: Pattern) -> Result<u64, StoreError> {
         self.with(|db| Ok(db.change_code_pattern(pattern.checked()?)? as _))
     }
-    pub fn read(&self, id: String) -> Result<Option<StoredRow>, StoreError> {
+    pub fn read(&self, id: String, as_of: Option<String>) -> Result<Option<StoredRow>, StoreError> {
         if !valid(&id, 96) {
             return Err(StoreError::InvalidDocument { index: None });
         }
-        self.with(|db| Ok(db.read_row(&id)?.map(Into::into)))
+        self.with(|db| {
+            db.read_row_at(&id, as_of.as_deref())
+                .map(|r| r.map(Into::into))
+                .map_err(query_error)
+        })
     }
     pub fn apply(&self, changes: Vec<Change>) -> Result<(), StoreError> {
         if changes.len() > 100 {
@@ -299,10 +309,6 @@ impl Workspace {
         {
             return Err(StoreError::InvalidQuery);
         }
-        let err = |e| match e {
-            store::StoreError::Invalid(_) => StoreError::InvalidQuery,
-            other => other.into(),
-        };
         self.with(|db| {
             let date = as_of.as_deref();
             let ids = if exact {
@@ -313,7 +319,7 @@ impl Workspace {
                         as_of: as_of.clone(),
                         ..Default::default()
                     })
-                    .map_err(err)?
+                    .map_err(query_error)?
                 {
                     store::Answer::Supported { citations, .. } => {
                         citations.into_iter().map(|c| c.document).collect()
@@ -322,7 +328,7 @@ impl Workspace {
                 }
             } else {
                 db.keyword_ids_at(&text, code.as_deref(), limit as _, date)
-                    .map_err(err)?
+                    .map_err(query_error)?
             };
             if ids.is_empty() {
                 return Ok(insufficient());

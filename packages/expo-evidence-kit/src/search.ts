@@ -26,7 +26,13 @@ export type Change =
   | ({ type: 'upsert' } & EvidenceDocument)
   | ({ type: 'remove' } & Pick<EvidenceDocument, 'id' | 'revision' | 'effectiveFrom'>);
 export type SearchResult =
-  | { status: 'supported' | 'insufficient_evidence'; hits: Citation[] }
+  | { status: 'supported'; hits: Citation[] }
+  | {
+      status: 'insufficient_evidence';
+      hits: Citation[];
+      excludedDeleted?: number;
+      excludedSuperseded?: number;
+    }
   | { status: 'candidates'; queryId: number; hits: Citation[] };
 export type SearchOptions = {
   query: string;
@@ -43,7 +49,7 @@ export type StoredRow = {
 export interface EvidenceIndex {
   /** Imported v1 sections retained without a nonmatching code. */
   migrationSkippedCodes(): Promise<number>;
-  read(id: string): Promise<StoredRow | null>;
+  read(id: string, asOf?: string): Promise<StoredRow | null>;
   apply(changes: readonly Change[]): Promise<void>;
   verify(queryId: number, scores: readonly number[]): Promise<SearchResult>;
   upsert(document: EvidenceDocument): Promise<void>;
@@ -72,6 +78,13 @@ export class EvidenceError extends Error {
 }
 
 let generation = 0;
+// Only access the native handle inside queued operations.
+let currentHandle: number | undefined;
+async function releaseCurrent() {
+  const handle = currentHandle;
+  currentHandle = undefined;
+  if (handle !== undefined) await request(native.closeIndex(handle));
+}
 let queue = Promise.resolve();
 let pending = 0;
 const maxPending = 32;
@@ -111,10 +124,21 @@ export async function openEvidenceKit({
   codePattern?: CodePattern;
 }): Promise<EvidenceIndex> {
   if (pending >= maxPending) throw new EvidenceError('BUSY');
-  if (workspace.length > 96) throw new EvidenceError('INVALID_WORKSPACE');
-  const pattern = patternArgs(codePattern ?? defaultCodePattern);
   const epoch = ++generation;
-  const handle = await enqueue(() => request(native.openIndex(workspace, ukrainian, ...pattern)));
+  const config = { ...(codePattern ?? defaultCodePattern) };
+  const handle = await enqueue(async () => {
+    let pattern: [string, boolean];
+    try {
+      if (workspace.length > 96) throw new EvidenceError('INVALID_WORKSPACE');
+      pattern = patternArgs(config);
+    } catch (error) {
+      await releaseCurrent();
+      throw error;
+    }
+    currentHandle = undefined;
+    currentHandle = await request(native.openIndex(workspace, ukrainian, ...pattern));
+    return currentHandle;
+  });
   let closed = false;
   function check(signal?: AbortSignal) {
     if (closed || epoch !== generation) throw new EvidenceError('CLOSED');
@@ -181,9 +205,11 @@ export async function openEvidenceKit({
       return run(() => native.verify(handle, queryId, copy));
     },
     migrationSkippedCodes: () => run(() => native.migrationSkippedCodes(handle)),
-    read(id) {
+    read(id, asOf) {
       if (!id || id.length > 96) return Promise.reject(new EvidenceError('INVALID_DOCUMENT'));
-      return run(() => native.readRow(handle, id));
+      if (asOf !== undefined && asOf.length !== 10)
+        return Promise.reject(new EvidenceError('INVALID_QUERY'));
+      return run(() => native.readRow(handle, id, asOf ?? null));
     },
     async changeCodePattern(pattern) {
       const args = patternArgs(pattern);
@@ -192,7 +218,7 @@ export async function openEvidenceKit({
     async close() {
       if (closed || epoch !== generation) return;
       closed = true;
-      await enqueue(() => request(native.closeIndex(handle)));
+      await enqueue(releaseCurrent);
     },
   };
 }

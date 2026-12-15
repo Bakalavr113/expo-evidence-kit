@@ -101,7 +101,9 @@ const result = await index.search({ query: 'payment', asOf: '2026-02-01' });
 
 Each call sends up to 100 changes in one native call and one SQLite transaction. Larger batches fail with `INVALID_REQUEST`. A failure rolls back the entire batch. For validation, stale revision and conflict errors, `EvidenceError.index` identifies the zero-based change. Single `upsert` and `remove` calls use the same path.
 
-Use YYYY-MM-DD for optional `effectiveFrom` on writes and `asOf` on search or exact lookup. The highest eligible revision wins, including deletions. Omitting `asOf` selects only undated revisions, as does `read`.
+Use YYYY-MM-DD for optional `effectiveFrom` on writes and `asOf` on search or exact lookup. The highest eligible revision wins, including deletions. Omitting `asOf` selects only undated revisions. Pass the date to `read(id, asOf)` as well, otherwise a document whose only revision is dated reads as `null`.
+
+A refused exact lookup reports `excludedDeleted` and `excludedSuperseded`, so the app can say that a source existed but is no longer current. Keyword search leaves both undefined because it does not count them.
 
 Treat `candidates` hits as unverified. The interface accepts `index.verify(result.queryId, scores)` in citation order for that status. Candidate retrieval is scheduled for T5 and the verification gate for T6. Until then the store returns `UNIMPLEMENTED` for verification.
 

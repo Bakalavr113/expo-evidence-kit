@@ -223,3 +223,15 @@ test('passes dates and keeps candidates separate until verification', async () =
   expect(mockRequest).toHaveBeenLastCalledWith('verify', 1, 7, [0.5]);
   await db.close();
 });
+
+test('dated reads and refusal counts pass through unchanged', async () => {
+  const index = await openEvidenceKit({ workspace: 'dated' });
+  mockRequest.mockResolvedValueOnce({ value: null });
+  await index.read('terms', '2027-01-01');
+  expect(mockRequest).toHaveBeenLastCalledWith('readRow', expect.anything(), 'terms', '2027-01-01');
+  await expect(index.read('terms', 'soon')).rejects.toMatchObject({ code: 'INVALID_QUERY' });
+  const refused = { status: 'insufficient_evidence', hits: [], excludedDeleted: 1 };
+  mockRequest.mockResolvedValueOnce({ value: refused });
+  await expect(index.lookupCode({ query: 'INV-1' })).resolves.toEqual(refused);
+  await index.close();
+});

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added an effective date to `read` and optional `excludedDeleted` and `excludedSuperseded` counts to refusals. Keyword search omits the counts because it does not compute them. A failed or repeated open always releases the previous workspace.
 - Replaced JSON search requests with a typed UniFFI workspace on iOS and Android. Added atomic `apply` for up to 100 changes, indexed errors, effective dates, `asOf` and the candidates and verification interface. Verification awaits T6.
 - Exposed `CONFIG_MISMATCH` separately from invalid workspace names and rejected empty code prefixes. Added native fixture checks and batched 100k E05 measurements on both virtual devices.
 

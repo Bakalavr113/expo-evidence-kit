@@ -69,7 +69,11 @@ private func answer(_ result: Answer) -> Payload {
   case .supported(let hits): return ["status": "supported", "hits": hits.map(citation)]
   case .candidates(let id, let hits):
     return ["status": "candidates", "queryId": Double(id), "hits": hits.map(citation)]
-  case .insufficientEvidence: return ["status": "insufficient_evidence", "hits": [Payload]()]
+  case .insufficientEvidence(let deleted, let superseded):
+    var result: Payload = ["status": "insufficient_evidence", "hits": [Payload]()]
+    if let deleted { result["excludedDeleted"] = Double(deleted) }
+    if let superseded { result["excludedSuperseded"] = Double(superseded) }
+    return result
   }
 }
 private func reply(_ call: () throws -> Any) -> Payload {
@@ -106,12 +110,24 @@ private final class Session {
   private var current: Workspace?
   private var generation = 0
 
+  private func release() throws {
+    let previous = current
+    current = nil
+    try previous?.shutdown()
+  }
+
+  func close(_ handle: Int) -> Payload {
+    run(handle) { _ in
+      try release()
+      return NSNull()
+    }
+  }
+
   func open(_ name: String, _ ukrainian: Bool, _ pattern: Pattern) -> Payload {
     lock.lock()
     defer { lock.unlock() }
     return reply {
-      try current?.shutdown()
-      current = nil
+      try release()
       let root = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
                                             appropriateFor: nil, create: true)
       current = try openWorkspace(root: root.path, name: name, ukrainian: ukrainian, pattern: pattern)
@@ -136,10 +152,7 @@ public class ExpoEvidenceKitModule: Module {
       session.open(name, uk, Pattern(prefix: prefix, alphanumeric: alpha))
     }
     AsyncFunction("closeIndex") { [session] (handle: Int) in
-      session.run(handle) { db in
-        try db.shutdown()
-        return NSNull()
-      }
+      session.close(handle)
     }
     AsyncFunction("migrationSkippedCodes") { [session] (handle: Int) in
       session.run(handle) { try Double($0.migrationSkippedCodes()) }
@@ -153,9 +166,9 @@ public class ExpoEvidenceKitModule: Module {
         return NSNull()
       }
     }
-    AsyncFunction("readRow") { [session] (handle: Int, id: String) in
+    AsyncFunction("readRow") { [session] (handle: Int, id: String, asOf: String?) in
       session.run(handle) { db -> Any in
-        guard let row = try db.read(id: id) else { return NSNull() }
+        guard let row = try db.read(id: id, asOf: asOf) else { return NSNull() }
         var result: Payload = ["id": row.id, "revision": Double(row.revision), "section": NSNull()]
         if let s = row.section { result["section"] = ["text": s.text, "code": s.code, "anchor": s.anchor] }
         return result

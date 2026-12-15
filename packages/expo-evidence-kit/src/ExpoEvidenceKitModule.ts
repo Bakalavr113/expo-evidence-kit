@@ -18,7 +18,7 @@ export default requireNativeModule<{
   closeIndex(handle: number): Reply<void>;
   migrationSkippedCodes(handle: number): Reply<number>;
   changeCodePattern(handle: number, prefix: string, alphanumeric: boolean): Reply<number>;
-  readRow(handle: number, id: string): Reply<StoredRow | null>;
+  readRow(handle: number, id: string, asOf: string | null): Reply<StoredRow | null>;
   applyChanges(handle: number, changes: NativeChange[]): Reply<void>;
   queryIndex(handle: number, query: NativeQuery): Reply<SearchResult>;
   verify(handle: number, id: number, scores: number[]): Reply<SearchResult>;

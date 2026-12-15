@@ -22,7 +22,7 @@ do {
     try db.apply(changes: [change("b", "Later"), change("a", "Changed")])
     fatalError("Expected conflict")
 } catch StoreError.Conflict(let index) { precondition(index == 1) }
-let rolledBack = try db.read(id: "b")
+let rolledBack = try db.read(id: "b", asOf: nil)
 precondition(rolledBack == nil)
 let query = Query(text: "PO-A1", code: nil, limit: 1, asOf: nil, exact: true)
 guard case .supported(let hits) = try db.query(query: query), hits.first?.quote == "Due"
