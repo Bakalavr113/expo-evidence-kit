@@ -145,7 +145,7 @@ The FFI exposes two calls, so the reranker can run in any runtime (ONNX Runtime 
 
 `query_id` binds `verify` to the candidate set returned by `query` in the same workspace generation. A workspace switch or write invalidates it and returns `Closed` or `Stale`.
 
-The defaults come from decision 021: `multilingual-reranker-small`, score threshold calibrated on the semantic fixture. `bge-reranker-v2-m3` with a margin gate is the quality reference. Thresholds are stored in `meta` together with both model IDs. A workspace with no embedding configuration may enable one model and positive dimension together at open. All other configuration must match. Once enabled, model replacement, removal and dimension changes fail with `ConfigMismatch`. Changing an existing model requires a separate migration and recalibration.
+The defaults come from decision 021: `multilingual-reranker-small`, score threshold calibrated on the semantic fixture. `bge-reranker-v2-m3` with a margin gate is the quality reference. Thresholds are stored in `meta` together with both model IDs. A workspace with no embedding configuration may enable one model and positive dimension together at open. A workspace without a gate may likewise enable a reranker, kind and threshold together. All other configuration must match. Once enabled, model replacement, removal and dimension changes fail with `ConfigMismatch`. Changing an existing model requires a separate migration and recalibration.
 
 ## Migration from evidence-v1
 

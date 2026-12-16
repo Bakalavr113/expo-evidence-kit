@@ -1,5 +1,15 @@
 # Progress · 16 December 2026
 
+## T6 · Answerability gate · 16 December 2026
+
+On `feature/t6-gate`, `verify` applies the stored gate to issued candidates, keyword `search` returns unverified candidates, and an optional reranker runs on iOS and Android. Only an exact code or an accepted gate is `supported`. See decisions 033 and 034. Both gate acceptance tests passed with only their ignore attributes removed.
+
+The whole fixture ran with the real model on an iPhone 14 Pro, an iOS simulator and an Android emulator: 35 correct citations, no wrong citation, no false support and no leak on each. Scoring takes 112 ms per question on the phone. Loading the model adds about 545 MB of memory, and the runtime adds about 11 to 13 MB to a compressed app. See the [measurements](VALIDATION.md#t6-answerability-gate).
+
+Formatting, 112 workspace tests, strict Clippy, the semantic example, 30 Jest tests, lint, typechecks, both binding smoke tests and six mobile Rust targets passed. One further test needs the 34 MB tokenizer and was run by hand.
+
+Open points: memory on smaller phones, R8, a real embedding model on the device, and the broken certificate of the ONNX Runtime pod server. Next is T7 with a physical Android phone.
+
 ## T5 review fixes · 16 December 2026
 
 A review found false refusals of ordinary text such as ПДВ-20, tie order that depended on insertion, slow eligibility checks, and differences between iOS and Android. All are fixed on `feature/t5-hybrid`, see decision 032 and the [measurements](VALIDATION.md#t5-hybrid-candidates). Fused queries at 100,000 chunks fell from 233 to 46 ms for a common term and from 123 to 6.5 ms for a rare one.

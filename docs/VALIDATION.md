@@ -1,5 +1,37 @@
 # Test plan and experiment record
 
+## T6 answerability gate
+
+16 December 2026 · Release example with `EXPO_PUBLIC_GATE_PROBE=1` and the plugin option `reranker: true`. The [probe](../packages/expo-evidence-kit/example/gateProbe.ts) downloads the pinned int8 multilingual-reranker-small, seeds both fixture workspaces, and runs all 79 questions through hybrid search, the real model and `verify`. Passage and question embeddings are the recorded ones, so the embedding model did not run on the device.
+
+| | iPhone 14 Pro, iOS 27 | iPhone 17 Pro simulator | Pixel 8 Pro emulator |
+| :--- | ---: | ---: | ---: |
+| Correct citations, of 53 answerable | 35 | 35 | 35 |
+| Wrong citations, false support, leaks | 0 | 0 | 0 |
+| Scoring per question, median | 112 ms | 135 ms | 108 ms |
+| Scoring per question, slowest | 139 ms | 239 ms | 226 ms |
+| Load from cache | 0.48 s | 1.04 s | 1.04 s |
+| First open, with a 303 MB download | 11.7 s | 14.0 s | 53.4 s |
+| Resident memory before, loaded, peak | 49, 594, 605 MB | 237, 436, 448 MB | 177, 535, 551 MB |
+| Resident memory after `close()` | 275 MB | 312 MB | 223 MB |
+
+The desktop recording has 34 correct answers for the same gate. Fusion adds one right passage that cosine alone left out of its top five. No score differed from the desktop by 0.00005 or more. On the host, scoring 25 questions one passage at a time changed no score by more than 0.0000014, so the batch does not matter. 18 answerable questions were refused. The fixture is small and synthetic, and 40 of its questions calibrated the threshold, so do not read zero false support as a guarantee.
+
+Loading added 545 MB on the phone, twice the size of the model file. On the host, disabling prepacking, the memory arena or graph optimization did not lower the 447 MB load peak. Each row is one run. Phones with less memory, battery use and heat were not measured.
+
+| App size | Without | With | Added |
+| :--- | ---: | ---: | ---: |
+| iOS app | 35.8 MB | 71.7 MB | 35.9 MB |
+| iOS app, zipped | 10.7 MB | 21.2 MB | 10.5 MB |
+| Android arm64 APK | 26.1 MB | 59.5 MB | 33.5 MB |
+| Android arm64 APK, gzipped | 11.5 MB | 24.2 MB | 12.7 MB |
+
+Zipped sizes approximate the store download. Both builds contain the fixtures. The builds without the reranker also passed the code probe on both virtual devices. Code shrinking with R8 was not tested.
+
+The tokenizer matched Hugging Face `tokenizers` 0.22.1 on all 287 texts in `fixtures/reranker-tokens.json`. Repeat with `EVIDENCE_TOKENIZER=<tokenizer.json> cargo test -p evidence-ffi -- --ignored reference`.
+
+On this day `download.onnxruntime.ai` served a certificate for another name, so CocoaPods could not fetch ONNX Runtime. The iOS builds used the 1.30.0 framework from Microsoft's NuGet package, checked against its published hash, and the Objective-C sources of the same tag. The podspec still names the official pod. The example therefore keeps the option off.
+
 ## T5 hybrid candidates
 
 16 December 2026, macOS arm64, Rust 1.100.1. `cargo bench --locked -p evidence-store --bench store -- fused` in rust/, with 384-component pseudorandom vectors. Every chunk contains the common term and one in a hundred contains the rare one. Times cover eligibility, both channels, fusion and five citation reads. Both versions ran the same benchmark on the same machine within minutes. “Before” is commit a07f856.

@@ -197,7 +197,7 @@ Schema version 3 rebuilds the keyword index from the stored quotes in one transa
 
 ## 030 · Hybrid retrieval uses OR and returns unverified candidates
 
-Supersede decision 014 for the hybrid channel. Natural questions often share only some terms with their source. Quote Rust-analyzed terms individually, join with OR and rank by FTS5 BM25, breaking ties by document then ordinal. Preserve the existing AND mobile search and literal code refusal behavior. Expose hybrid search separately so existing callers cannot silently treat candidates as supported. Fuse up to 50 eligible hits per channel with the same generic reciprocal rank function (k = 60) used by snapshot fusion. It accepts ordered keys, counts each key once per channel and uses key order for tied scores. Decision 032 defines those keys.
+Supersede decision 014 for the hybrid channel. Natural questions often share only some terms with their source. Quote Rust-analyzed terms individually, join with OR and rank by FTS5 BM25, breaking ties by document then ordinal. Preserve the AND matching of the existing mobile search and the literal code refusals. Decision 033 changes the status that search reports. Fuse up to 50 eligible hits per channel with the same generic reciprocal rank function (k = 60) used by snapshot fusion. It accepts ordered keys, counts each key once per channel and uses key order for tied scores. Decision 032 defines those keys.
 
 Use one SQLite eligibility predicate for both channels, as described in decision 032. Resolve eligible chunk row IDs before the scan instead of copying document strings and revisions into tiles. Temporary triggers collect changed vector row IDs transactionally, including cascades. The loader reads 128 rows per page, releasing its SQLite snapshot between pages. Close and checkpoint synchronize with only a page read. The loader packs vectors outside that lock. During loading, writers keep the last committed value or deletion per changed row ID. Replay these changes before the first scan so stale pages and reused IDs cannot undo a write. This costs temporary memory proportional to changed rows. A reverse map supports swap removal. Query IDs combine a workspace generation with a sequence within JavaScript's safe integer range. Writes and reopen advance the generation. Verification rejects stale IDs as closed. A valid ID still returns Unimplemented until the T6 gate can check scores. The original FFI test used the invented ID 1 to exercise the placeholder. It now expects Closed and the fixture replay checks Unimplemented for issued IDs.
 
@@ -215,3 +215,19 @@ A review found that equal fused scores followed chunk row IDs, so two phones wit
 The same list filters both channels before the cutoff. It is kept for the latest date and code filter until the next write, so repeated questions skip the SQL pass. The first question after a write pays for it, about 60 ms at 100,000 chunks on the host. Keyword-only hybrid queries also pay this cost, where a rare word previously took about 4 ms. In return there is one definition of eligibility and one code path. The semantic scan reuses the tile kernel of the core.
 
 Text that only resembles a code is searchable. A query is refused when it names several codes, or when a token starts with the prefix in any case and has no body or one with digits, such as `inv-418`. The earlier rule also refused ПДВ-20 and Expo-2026. A lookalike prefix in another script can now return unverified candidates, never a supported citation.
+
+## 033 · Only an exact code or an accepted gate is supported
+
+Keyword `search` used to report every match as `supported`. Containing the words of a question is not an answer to it, so it now returns `candidates` with a query ID, as hybrid search does. A `code` filter does not change that. Two paths remain: one unambiguous exact code, or scores that pass the workspace gate. This breaks the API before the first release, when it costs least.
+
+`verify` works on the candidates the store issued, never on text from the caller. The store remembers the row IDs of the last 32 queries and forgets them on every write. It cites only the top candidate. A margin gate needs two candidates, so a lone one is refused. Scores that are missing, extra or not finite are an error and never a decision. Without a gate, candidates stay candidates whatever the scores are.
+
+A workspace can enable a gate once, like embeddings. Reranker, kind and threshold are then fixed together, because a threshold has no meaning for another model.
+
+## 034 · The reranker is optional and the tokenizer is shared
+
+The model runs in the official ONNX Runtime 1.30.0 on both platforms, the version that calibrated the gate on the desktop. It stays outside the Rust core and behind a config plugin, because it adds to the app size and most apps may not need it. The module scores on its own queue, so a slow model does not hold up the store.
+
+Token IDs come from one small Rust implementation instead of separate Swift and Kotlin ones. The Hugging Face `tokenizers` crate would add many dependencies for one layout. The parser refuses any other layout. All 287 recorded texts match the reference library. One difference is deliberate: markers such as `<eos>` inside a document stay plain text, so a source cannot end its own passage early.
+
+The quantized model stores int8 weights but computes in floating point. Scores therefore do not depend on the other passages in the batch, and the phones reproduced the desktop scores.
