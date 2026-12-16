@@ -4,8 +4,8 @@ use std::collections::BTreeMap;
 
 const MISSING_VECTORS: &str = "SELECT document,revision,anchor,start,end,quote FROM chunks c
              WHERE vector IS NULL AND revision=(
-                 SELECT max(revision) FROM revisions WHERE document=c.document AND effective_from IS NULL)
-             ORDER BY document,revision,ordinal LIMIT ?";
+                 SELECT max(revision) FROM revisions WHERE document=c.document AND (effective_from IS NULL OR effective_from<=?2))
+             ORDER BY document,revision,ordinal LIMIT ?1";
 
 #[derive(Debug, Clone)]
 pub struct VectorUpdate {
@@ -18,19 +18,30 @@ pub struct VectorUpdate {
 }
 
 impl Workspace {
-    /// Backfill only currently eligible undated chunks, in stable source order.
+    /// Backfill only currently eligible chunks, in stable source order.
     pub fn missing_vectors(&self, limit: usize) -> Result<Vec<ChunkRef>, StoreError> {
+        self.missing_vectors_at(limit, None)
+    }
+    pub fn missing_vectors_at(
+        &self,
+        limit: usize,
+        date: Option<&str>,
+    ) -> Result<Vec<ChunkRef>, StoreError> {
+        self.check_date(date)?;
         let mut stmt = self.reader.prepare_cached(MISSING_VECTORS)?;
-        let rows = stmt.query_map([i64::try_from(limit).unwrap_or(i64::MAX)], |row| {
-            Ok(ChunkRef {
-                document: row.get(0)?,
-                revision: row.get(1)?,
-                anchor: row.get(2)?,
-                start: row.get(3)?,
-                end: row.get(4)?,
-                quote: row.get(5)?,
-            })
-        })?;
+        let rows = stmt.query_map(
+            params![i64::try_from(limit).unwrap_or(i64::MAX), date],
+            |row| {
+                Ok(ChunkRef {
+                    document: row.get(0)?,
+                    revision: row.get(1)?,
+                    anchor: row.get(2)?,
+                    start: row.get(3)?,
+                    end: row.get(4)?,
+                    quote: row.get(5)?,
+                })
+            },
+        )?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
@@ -69,6 +80,7 @@ impl Workspace {
                 pending.insert(id, bytes);
             }
         }
+        drop(lookup);
         let tx = self
             .writer
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -81,7 +93,8 @@ impl Workspace {
                 return Err(StoreError::Busy);
             }
         }
-        tx.commit()?;
+        self.index.commit(tx, self.config.dimension)?;
+        self.invalidate_queries();
         Ok(())
     }
 }
@@ -93,7 +106,7 @@ fn missing_vectors_use_the_partial_index() {
     let plan: Vec<String> = db
         .prepare(&format!("EXPLAIN QUERY PLAN {MISSING_VECTORS}"))
         .unwrap()
-        .query_map([1], |r| r.get(3))
+        .query_map(params![1, None::<String>], |r| r.get(3))
         .unwrap()
         .collect::<Result<_, _>>()
         .unwrap();

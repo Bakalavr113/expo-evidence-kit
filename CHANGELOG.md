@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Added date-aware `missingVectors`, bounded `setVectors` and `hybrid` to Expo. Hybrid retrieval combines OR keywords with optional exact vector search and returns unverified candidates with channel ranks. The answerability gate remains pending.
+
 - **Breaking:** removed `rankEvidence` and the `lookupInvoice` alias before the first release. Use `search` and `lookupCode`.
 - A write that would hide a revision scheduled for a later date now fails with `SCHEDULED_CONFLICT`. Date the change, or pass `supersedeScheduled`.
 - Added `compact(asOf)`, which erases unreachable revisions and their text from disk, and `deleteV1Archive()`. Replaced text leaves the index as soon as no date can reach it, so old revisions no longer affect ranking or speed.

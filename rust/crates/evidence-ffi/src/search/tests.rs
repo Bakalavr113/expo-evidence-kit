@@ -554,3 +554,44 @@ fn reads_follow_the_date_and_refusals_report_only_known_counts() {
     assert_eq!(read(Some("2027-01-01")), Err(StoreError::HistoryCompacted));
     assert_eq!(db.delete_v1_archive(), Ok(false));
 }
+
+#[test]
+fn vectors_round_trip_through_mobile_records() {
+    let root = Temp::new("mobile-vectors");
+    let db = open_vector_workspace(
+        root.0.to_string_lossy().into(),
+        "hotel".into(),
+        false,
+        Pattern {
+            prefix: "INV-".into(),
+            alphanumeric: false,
+        },
+        Some("fixture".into()),
+        Some(2),
+    )
+    .unwrap();
+    db.write(row(1, "payment due")).unwrap();
+    let mut batch = db.missing_vectors(1, None).unwrap();
+    assert_eq!(batch[0].quote, "payment due");
+    batch[0].vector = vec![0., 1.];
+    db.set_vectors(batch).unwrap();
+    assert!(db.missing_vectors(1, None).unwrap().is_empty());
+    let Answer::Candidates { hits, .. } = db
+        .hybrid(
+            Query {
+                text: "payment unrelated".into(),
+                limit: 5,
+                ..Default::default()
+            },
+            Some(vec![0., 1.]),
+            false,
+        )
+        .unwrap()
+    else {
+        panic!()
+    };
+    assert_eq!(
+        (hits[0].keyword_rank, hits[0].semantic_rank),
+        (Some(1), Some(1))
+    );
+}

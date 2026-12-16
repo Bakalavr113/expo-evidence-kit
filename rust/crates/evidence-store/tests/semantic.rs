@@ -12,7 +12,14 @@ const WORKSPACES: [&str; 2] = ["hotel", "restaurant"];
 /// OR keyword channel with the vector channel and may surface different candidates.
 const TOLERANCE: usize = 2;
 
+#[test]
+fn candidates_reach_verify() {
+    replay_candidates(0, true);
+}
 fn replay(gate_index: usize) {
+    replay_candidates(gate_index, false)
+}
+fn replay_candidates(gate_index: usize, candidates_only: bool) {
     let root = Root::new("semantic");
     let semantic = fixture("semantic.json");
     let vectors = fixture("semantic-vectors.json");
@@ -71,6 +78,7 @@ fn replay(gate_index: usize) {
     }
 
     let (mut correct, mut expected_correct) = (0, 0);
+    let mut reached = 0;
     for (case, q) in recorded["cases"]
         .as_array()
         .unwrap()
@@ -107,6 +115,14 @@ fn replay(gate_index: usize) {
                     );
                 }
                 let scores = recorded_scores(case, model, &citations);
+                if candidates_only {
+                    assert_eq!(
+                        store.verify(query_id, &scores),
+                        Err(evidence_store::StoreError::Unimplemented)
+                    );
+                    reached += 1;
+                    continue;
+                }
                 store.verify(query_id, &scores).unwrap()
             }
             other => other,
@@ -135,6 +151,10 @@ fn replay(gate_index: usize) {
         }
         expected_correct +=
             usize::from(expected.is_some() && case["expected"][model]["id"].as_str() == expected);
+    }
+    if candidates_only {
+        assert_eq!(reached, semantic["queries"].as_array().unwrap().len());
+        return;
     }
     assert!(
         correct + TOLERANCE >= expected_correct,

@@ -1,5 +1,17 @@
 # Test plan and experiment record
 
+## T5 hybrid candidates
+
+16 December 2026, macOS arm64 release. Run `cargo bench --locked -p evidence-store --bench store -- fused` in rust/. Each chunk contains “Payment due” and a 384-component all-ones vector. Every chunk matches one of two OR terms and ties on cosine. The timings include eligibility SQL, both top-50 channels, reciprocal rank fusion and five citation reads. These are end-to-end store timings. The existing TypeScript exact scan measures a different workload.
+
+| Chunks | Criterion estimate | Interval |
+| ---: | ---: | ---: |
+| 1,000 | 2.11 ms | 1.97–2.46 ms |
+| 10,000 | 32.84 ms | 30.67–35.01 ms |
+| 100,000 | 344.16 ms | 304.24–393.49 ms |
+
+Built `cargo build --locked --release -p evidence-store --example load --target aarch64-apple-ios-sim` and ran the executable via `xcrun simctl spawn booted` on iOS 26.5. The probe writes 100k synthetic 384-dimensional vectors, closes the workspace and times reopen through worker completion in the same process. One run with varied vectors took 2.689 s. Host `ps` sampling every ~50 ms showed 41,056 KiB RSS immediately after readiness and 15,408 KiB shortly afterwards. The initial constant-vector probe took 336 ms. These are single observations under differing host load. The low RSS readings cannot establish a memory budget. Vector components alone occupy 153.6 MB before row IDs, spare capacity, maps and SQLite. Repeat on device with a memory profiler.
+
 ## Store hardening
 
 16 December 2026 · macOS arm64, Rust 1.100.1. The review measured 1,000 documents with 1, 10 and 100 revisions each. A search for a word present in every document took 1.8, 9.9 and 78.1 ms before the change, as the mean of five calls. Criterion now reports 0.71, 0.73 and 0.86 ms (`cargo bench -p evidence-store --bench store`). The two methods differ, so compare the growth and not the absolute values.

@@ -12,7 +12,18 @@ export type EvidenceDocument = {
   code?: string;
   anchor?: string;
 };
+export type MissingChunk = {
+  id: string;
+  revision: number;
+  anchor: string;
+  start: number;
+  end: number;
+  quote: string;
+};
+export type VectorUpdate = Omit<MissingChunk, 'quote'> & { vector: readonly number[] };
 export type Citation = {
+  keywordRank?: number;
+  semanticRank?: number;
   workspace: string;
   id: string;
   revision: number;
@@ -53,6 +64,11 @@ export type StoredRow = {
   section: { code: string; anchor: string; text: string } | null;
 };
 export interface EvidenceIndex {
+  missingVectors(limit: number, asOf?: string): Promise<MissingChunk[]>;
+  setVectors(updates: readonly VectorUpdate[]): Promise<void>;
+  hybrid(
+    options: SearchOptions & { vector?: readonly number[]; wait?: boolean }
+  ): Promise<SearchResult>;
   /** Imported v1 sections retained without a nonmatching code. */
   migrationSkippedCodes(): Promise<number>;
   read(id: string, asOf?: string): Promise<StoredRow | null>;
@@ -130,14 +146,17 @@ export async function openEvidenceKit({
   workspace,
   ukrainian = false,
   codePattern,
+  embedding,
 }: {
   workspace: string;
   /** Enable conservative matching of Ukrainian day inflections. */
   ukrainian?: boolean;
   /** Defaults to the literal INV- prefix and ASCII digits. */
   codePattern?: CodePattern;
+  embedding?: { model: string; dimension: number };
 }): Promise<EvidenceIndex> {
   if (pending >= maxPending) throw new EvidenceError('BUSY');
+  const vectors = embedding && { ...embedding };
   const epoch = ++generation;
   const config = { ...(codePattern ?? defaultCodePattern) };
   const handle = await enqueue(async () => {
@@ -145,12 +164,24 @@ export async function openEvidenceKit({
     try {
       if (workspace.length > 96) throw new EvidenceError('INVALID_WORKSPACE');
       pattern = patternArgs(config);
+      if (
+        vectors &&
+        (!vectors.model.trim() ||
+          !Number.isSafeInteger(vectors.dimension) ||
+          vectors.dimension < 1 ||
+          vectors.dimension > 2147483647)
+      )
+        throw new EvidenceError('INVALID_REQUEST');
     } catch (error) {
       await releaseCurrent();
       throw error;
     }
     currentHandle = undefined;
-    currentHandle = await request(native.openIndex(workspace, ukrainian, ...pattern));
+    currentHandle = await request(
+      vectors
+        ? native.openVectorIndex(workspace, ukrainian, ...pattern, vectors.model, vectors.dimension)
+        : native.openIndex(workspace, ukrainian, ...pattern)
+    );
     return currentHandle;
   });
   let closed = false;
@@ -205,6 +236,39 @@ export async function openEvidenceKit({
     search({ query, signal, asOf, limit: 1 }, true);
   return {
     apply,
+    async missingVectors(limit, asOf) {
+      if (!Number.isInteger(limit) || limit < 0 || limit > 100)
+        throw new EvidenceError('INVALID_REQUEST');
+      return run(() => native.missingVectors(handle, limit, asOf ?? null));
+    },
+    async setVectors(updates) {
+      if (updates.length > 100) throw new EvidenceError('INVALID_REQUEST');
+      const batch = updates.map(({ id, revision, anchor, start, end, vector }) => {
+        if (
+          ![revision, start, end].every((n) => Number.isSafeInteger(n) && n >= 0) ||
+          vector.length !== vectors?.dimension ||
+          !vector.every(Number.isFinite)
+        )
+          throw new EvidenceError('INVALID_REQUEST');
+        return { id, revision, anchor, start, end, vector: [...vector] };
+      });
+      return run(() => native.setVectors(handle, batch));
+    },
+    async hybrid({ query, code, limit = 5, asOf, signal, vector, wait = true }) {
+      if (
+        !Number.isInteger(limit) ||
+        limit < 1 ||
+        limit > 25 ||
+        query.length > 1024 ||
+        (vector && (vector.length !== vectors?.dimension || !vector.every(Number.isFinite)))
+      )
+        throw new EvidenceError('INVALID_QUERY');
+      const copy = vector ? [...vector] : null;
+      return run(
+        () => native.hybrid(handle, { query, code, limit, asOf, exact: false }, copy, wait),
+        signal
+      );
+    },
     upsert: (document, options) => apply([{ ...document, type: 'upsert' }], options),
     remove: (document, options) => apply([{ ...document, type: 'remove' }], options),
     async compact(asOf) {

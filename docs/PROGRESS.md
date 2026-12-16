@@ -1,5 +1,13 @@
 # Progress · 16 December 2026
 
+## T5 · Hybrid candidates · 16 December 2026
+
+On `feature/t5-hybrid`, Rust loads packed vectors on a worker and updates them after commits. Expo exposes dated backfill and opt-in hybrid search. All 79 semantic cases reached the verification boundary with eligible citations. The two T6 gate tests remain ignored.
+
+macOS arm64, Rust 1.100.1, iOS 26.5 simulator. Formatting, locked workspace tests, strict all-feature Clippy, semantic example (41/53 Hit@1, zero leaks or ineligible citations), Expo lint, 25 Jest tests, example typecheck, six Rust mobile targets, Kotlin debug compilation and the Swift simulator module build passed. See [measurements](VALIDATION.md#t5-hybrid-candidates) and decision 030.
+
+Next implement T6 score verification and stale query rejection. Profile the eligibility SQL and RSS on physical devices before changing the scan. Native wrappers were compiled and the JS boundary was mocked. A full mobile app inference run remains outstanding.
+
 ## Store hardening · 16 December 2026
 
 A review of T1–T4 found that an undated correction cancelled scheduled changes, replaced revisions affected ranking and speed, and words with ʼ or vowel signs matched incorrectly. Branch `fix/store-hardening` fixes these, adds `compact` and archive deletion, and removes `rankEvidence` and `lookupInvoice`. See decisions 028 and 029 and the [measurements](VALIDATION.md#store-hardening).

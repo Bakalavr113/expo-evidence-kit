@@ -8,6 +8,7 @@ mod database;
 pub mod legacy;
 mod pattern;
 mod query;
+mod tiles;
 mod vectors;
 mod write;
 use std::{fmt, path::PathBuf};
@@ -225,12 +226,27 @@ pub struct Workspace {
     archive: PathBuf,
     // Fields drop in order. The read-only connection cannot remove the write-ahead
     // log, so the writer must close after it, and the lock after both.
+    index: tiles::Index,
+    generation: u64,
+    sequence: std::cell::Cell<u32>,
     reader: rusqlite::Connection,
     writer: rusqlite::Connection,
     _lock: std::fs::File,
 }
 
 impl Workspace {
+    // Split the 53 bits of a JS-safe integer between generation and sequence.
+    fn next_generation() -> u64 {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT: AtomicU64 = AtomicU64::new(1);
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    }
+
+    fn invalidate_queries(&mut self) {
+        self.generation = Self::next_generation();
+        self.sequence.set(0);
+    }
+
     /// Apply the configured gate to reranker scores for the candidates of `query_id`.
     pub fn verify(&self, _query_id: u64, _scores: &[f32]) -> Result<Answer, StoreError> {
         Err(StoreError::Unimplemented)

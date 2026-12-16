@@ -27,20 +27,44 @@ impl Workspace {
     }
 
     pub fn query(&self, q: &Query) -> Result<Answer, StoreError> {
+        self.query_with_wait(q, true)
+    }
+    pub fn wait_for_vectors(&self) -> Result<(), StoreError> {
+        self.index.ready(true)
+    }
+    pub fn query_with_wait(&self, q: &Query, wait: bool) -> Result<Answer, StoreError> {
         self.check_date(q.as_of.as_deref())?;
         if q.limit > i64::MAX as usize {
             return Err(StoreError::Invalid("limit".into()));
         }
-        if let Some(v) = &q.vector {
-            self.config.validate_vector(v)?;
-        }
+        let vector = q
+            .vector
+            .as_deref()
+            .map(|v| self.config.validate_vector(v))
+            .transpose()?;
         let empty = Answer::InsufficientEvidence {
             excluded_deleted: 0,
             excluded_superseded: 0,
             ambiguous: 0,
         };
         let Some(code) = self.requested_code(&q.text) else {
-            return Ok(empty);
+            // Do not turn malformed or multiple identifier lookups into partial FTS matches.
+            if let Some(pattern) = &self.config.code_pattern {
+                let prefix = pattern.prefix.to_ascii_lowercase();
+                if code_tokens(&q.text).any(|t| {
+                    pattern.matches(t)
+                        || (prefix.ends_with('-')
+                            && (t.to_ascii_lowercase().contains(&prefix)
+                                || t.split_once('-').is_some_and(|(head, body)| {
+                                    head.chars().count() + 1 == prefix.len()
+                                        && !head.is_ascii()
+                                        && body.chars().any(|c| c.is_numeric())
+                                })))
+                }) {
+                    return Ok(empty);
+                }
+            }
+            return self.hybrid(q, vector.as_deref(), wait, empty);
         };
         let mut matches = self.reader.prepare_cached(MATCHES)?;
         let mut rows = matches.query(params![code, q.as_of])?;
@@ -112,6 +136,103 @@ impl Workspace {
             excluded_deleted: deleted,
             excluded_superseded: superseded,
             ambiguous: if matching > 1 { matching } else { 0 },
+        })
+    }
+    fn hybrid(
+        &self,
+        q: &Query,
+        vector: Option<&[f32]>,
+        wait: bool,
+        empty: Answer,
+    ) -> Result<Answer, StoreError> {
+        use evidence_core::evidence::FusionTrace;
+        use std::collections::BTreeMap;
+        if q.limit == 0 {
+            return Ok(empty);
+        }
+        if vector.is_some() {
+            self.index.ready(wait)?;
+        }
+        let codes =
+            serde_json::to_string(&q.codes).map_err(|_| StoreError::Invalid("codes".into()))?;
+        let scope = "c.revision=(
+            SELECT max(revision) FROM revisions WHERE document=c.document
+            AND (effective_from IS NULL OR effective_from<=?1))
+            AND NOT EXISTS(SELECT 1 FROM json_each(?2) f WHERE NOT EXISTS(
+                SELECT 1 FROM codes k WHERE k.document=c.document
+                AND k.revision=c.revision AND k.code=f.value))";
+        let mut ranks = BTreeMap::<i64, FusionTrace>::new();
+        let terms = self
+            .config
+            .terms(&q.text)
+            .iter()
+            .map(|t| format!("\"{t}\""))
+            .collect::<Vec<_>>()
+            .join(" OR ");
+        if !terms.is_empty() {
+            let mut stmt = self.reader.prepare_cached(&format!(
+                "SELECT c.rowid FROM chunk_terms JOIN chunks c ON c.rowid=chunk_terms.rowid
+                 WHERE chunk_terms MATCH ?3 AND {scope}
+                 ORDER BY bm25(chunk_terms),c.rowid LIMIT 50"
+            ))?;
+            for (i, id) in stmt
+                .query_map(params![q.as_of, codes, terms], |r| r.get(0))?
+                .enumerate()
+            {
+                ranks.entry(id?).or_default().keyword_rank = Some(i + 1);
+            }
+        }
+        if let Some(v) = vector {
+            let eligible = self
+                .reader
+                .prepare_cached(&format!(
+                    "SELECT c.rowid FROM chunks c WHERE c.vector IS NOT NULL AND {scope}"
+                ))?
+                .query_map(params![q.as_of, codes], |r| r.get(0))?
+                .collect::<rusqlite::Result<_>>()?;
+            for (i, id) in self.index.rank(v, &eligible).into_iter().enumerate() {
+                ranks.entry(id).or_default().semantic_rank = Some(i + 1);
+            }
+        }
+        if ranks.is_empty() {
+            return Ok(empty);
+        }
+        let mut hits: Vec<_> = ranks.into_iter().collect();
+        hits.sort_by(|a, b| b.1.score().total_cmp(&a.1.score()));
+        let mut stmt = self.reader.prepare_cached(
+            "SELECT document,revision,anchor,start,end,quote FROM chunks WHERE rowid=?",
+        )?;
+        let citations = hits
+            .into_iter()
+            .take(q.limit.min(5))
+            .map(|(id, t)| {
+                stmt.query_row([id], |r| {
+                    Ok(Citation {
+                        workspace: self.name.clone(),
+                        document: r.get(0)?,
+                        revision: r.get(1)?,
+                        anchor: r.get(2)?,
+                        start: r.get(3)?,
+                        end: r.get(4)?,
+                        quote: r.get(5)?,
+                        keyword_rank: t.keyword_rank,
+                        semantic_rank: t.semantic_rank,
+                    })
+                })
+            })
+            .collect::<rusqlite::Result<_>>()?;
+        let next = self
+            .sequence
+            .get()
+            .checked_add(1)
+            .ok_or(StoreError::Closed)?;
+        if next >= 1 << 21 || self.generation > u32::MAX as u64 {
+            return Err(StoreError::Closed);
+        }
+        self.sequence.set(next);
+        Ok(Answer::Candidates {
+            query_id: (self.generation << 21) | u64::from(next),
+            citations,
         })
     }
 }

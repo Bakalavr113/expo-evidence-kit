@@ -151,6 +151,9 @@ impl Workspace {
         let opened = result?;
         Ok(Self {
             name,
+            generation: Self::next_generation(),
+            sequence: Default::default(),
+            index: crate::tiles::Index::start(&path, &opened.writer, config.dimension)?,
             config,
             reader: opened.reader,
             writer: opened.writer,

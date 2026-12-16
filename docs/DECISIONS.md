@@ -194,3 +194,11 @@ Schema version 3 rebuilds the keyword index from the stored quotes in one transa
 ## 029 · Remove unused public API before the first release
 
 `rankEvidence` ranked rows sent from JavaScript. No app code has used it since native search moved to SQLite, and it let a caller decide which rows were active. `lookupInvoice` duplicated `lookupCode`. Both are removed. Ranking and fusion stay in the core for T5. The in-memory `LexicalIndex` moved to test support, where it serves as an independent reference for the SQLite index.
+
+## 030 · Hybrid retrieval uses OR and returns unverified candidates
+
+Supersede decision 014 for the hybrid channel. Natural questions often share only some terms with their source. Quote Rust-analyzed terms individually, join with OR and rank by FTS5 BM25. Preserve the existing AND mobile search and literal code refusal behavior. Expose hybrid search separately so existing callers cannot silently treat candidates as supported. Fuse up to 50 eligible hits per channel with the core's reciprocal rank score (k = 60), breaking ties by chunk row ID.
+
+Use one SQLite eligibility predicate for both channels. Resolve eligible chunk row IDs before the scan instead of copying document strings and revisions into tiles. This keeps one source of truth for dates and codes at the cost of a query-time set and SQL pass. Temporary triggers collect changed vector row IDs transactionally, including cascades. The first write may join the open worker before commit. Only committed changes reach the packed rows. A reverse map supports swap removal. Query IDs combine a workspace generation with a sequence within JavaScript's safe integer range. Writes and reopen advance the generation. T6 will validate IDs and scores.
+
+Keep the corpus native. The host can supply up to 100 backfill updates at a time through the bridge. No model or inference dependency ships here.

@@ -51,7 +51,8 @@ impl Workspace {
             [as_of],
         )?;
         remember(&tx, as_of)?;
-        tx.commit()?;
+        self.index.commit(tx, self.config.dimension)?;
+        self.invalidate_queries();
         self.compacted_through = Some(as_of.into());
         // Committed pages can still hold the old text until the log is emptied.
         truncate_log(&self.writer)?;

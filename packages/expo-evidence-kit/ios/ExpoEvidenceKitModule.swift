@@ -35,6 +35,19 @@ private func integer(_ value: Double) throws -> UInt64 {
   guard let n = UInt64(exactly: value), n <= 9007199254740991 else { throw StoreError.InvalidRequest }
   return n
 }
+private struct InputVector: Record {
+  @Field var id: String
+  @Field var revision: Double
+  @Field var anchor: String
+  @Field var start: Double
+  @Field var end: Double
+  @Field var vector: [Double]
+
+  func update() throws -> VectorChunk {
+    try VectorChunk(id: id, revision: integer(revision), anchor: anchor, start: integer(start),
+                    end: integer(end), quote: "", vector: vector.map(Float.init))
+  }
+}
 private struct InputQuery: Record {
   @Field var query: String
   @Field var code: String?
@@ -45,8 +58,11 @@ private struct InputQuery: Record {
 
 private typealias Payload = [String: Any]
 private func citation(_ c: Citation) -> Payload {
-  return ["workspace": c.workspace, "id": c.id, "revision": Double(c.revision),
+  var result: Payload = ["workspace": c.workspace, "id": c.id, "revision": Double(c.revision),
     "anchor": c.anchor, "quote": c.quote, "code": c.code, "start": Double(c.start), "end": Double(c.end)]
+  result["keywordRank"] = c.keywordRank.map { Int($0) }
+  result["semanticRank"] = c.semanticRank.map { Int($0) }
+  return result
 }
 private func answer(_ result: Answer) -> Payload {
   switch result {
@@ -111,14 +127,14 @@ private final class Session {
     }
   }
 
-  func open(_ name: String, _ ukrainian: Bool, _ pattern: Pattern) -> Payload {
+  func open(_ name: String, _ ukrainian: Bool, _ pattern: Pattern, model: String? = nil, dimension: UInt32? = nil) -> Payload {
     lock.lock()
     defer { lock.unlock() }
     return reply {
       try release()
       let root = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
                                             appropriateFor: nil, create: true)
-      current = try openWorkspace(root: root.path, name: name, ukrainian: ukrainian, pattern: pattern)
+      current = try openVectorWorkspace(root: root.path, name: name, ukrainian: ukrainian, pattern: pattern, model: model, dimension: dimension)
       generation += 1
       return generation
     }
@@ -136,6 +152,27 @@ public class ExpoEvidenceKitModule: Module {
   public func definition() -> ModuleDefinition {
     Name("ExpoEvidenceKit")
 
+    AsyncFunction("openVectorIndex") { [session] (name: String, uk: Bool, prefix: String, alpha: Bool, model: String, dimension: Int) in
+      session.open(name, uk, Pattern(prefix: prefix, alphanumeric: alpha), model: model, dimension: UInt32(clamping: dimension))
+    }
+    AsyncFunction("missingVectors") { [session] (handle: Int, limit: Int, date: String?) in
+      session.run(handle) { db in
+        try db.missingVectors(limit: UInt32(clamping: limit), asOf: date).map { c -> Payload in
+          ["id": c.id, "revision": Double(c.revision), "anchor": c.anchor,
+           "start": Double(c.start), "end": Double(c.end), "quote": c.quote]
+        }
+      }
+    }
+    AsyncFunction("setVectors") { [session] (handle: Int, updates: [InputVector]) in
+      session.run(handle) { db in
+        try db.setVectors(updates: updates.map { try $0.update() })
+        return NSNull()
+      }
+    }
+    AsyncFunction("hybrid") { [session] (handle: Int, q: InputQuery, vector: [Double]?, wait: Bool) in
+      session.run(handle) { try answer($0.hybrid(query: Query(text: q.query, code: q.code,
+        limit: UInt32(clamping: q.limit), asOf: q.asOf, exact: false), vector: vector?.map(Float.init), wait: wait)) }
+    }
     AsyncFunction("openIndex") { [session] (name: String, uk: Bool, prefix: String, alpha: Bool) in
       session.open(name, uk, Pattern(prefix: prefix, alphanumeric: alpha))
     }

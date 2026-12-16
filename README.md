@@ -8,7 +8,7 @@ An independent Rust retrieval engine and Expo development module for apps that s
 
 When invoice `INV-418` changes from 30 days to 14 days, the app should show the new clause, keep another account's terms separate, and stop showing the clause after deletion. The [acceptance suite](fixtures/cases.json) exercises that sequence against a desktop reference, typed Rust workspaces and the Expo SQLite QA adapter.
 
-**Development status** · The example opens a local library. Edit a section, search for `payment` or `Київ`, switch accounts and reopen the app. **Compare** runs a separate exact vector benchmark in Rust and TypeScript. Hybrid retrieval remains in the standalone Rust core. Model inference and npm distribution are pending.
+**Development status** · The example opens a local library. Edit a section, search for `payment` or `Київ`, switch accounts and reopen the app. **Compare** runs a separate exact vector benchmark in Rust and TypeScript. The Expo API can retrieve unverified hybrid candidates using host-supplied embeddings. Model inference and npm distribution are pending.
 
 | iPhone 17 · Library | Pixel 8 Pro · Search | Pixel 8 Pro · Compare |
 |:--:|:--:|:--:|

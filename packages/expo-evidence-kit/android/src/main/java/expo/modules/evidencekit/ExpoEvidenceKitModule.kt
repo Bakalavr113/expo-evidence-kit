@@ -30,6 +30,18 @@ class InputRow : Record {
   fun row() = StoredRow(id, revision.toULong(), section?.let { Section(it.text, it.anchor, it.code) })
 }
 
+class InputVector : Record {
+  @Field lateinit var id: String
+  @Field var revision: Double = 0.0
+  @Field lateinit var anchor: String
+  @Field var start: Double = 0.0
+  @Field var end: Double = 0.0
+  @Field lateinit var vector: List<Double>
+
+  fun update() = VectorChunk(id, revision.toULong(), anchor, start.toULong(), end.toULong(),
+                             "", vector.map { it.toFloat() })
+}
+
 class InputQuery : Record {
   @Field lateinit var query: String
   @Field var code: String? = null
@@ -43,6 +55,7 @@ private typealias Payload = Map<String, Any?>
 private fun citation(c: Citation): Payload = mapOf(
   "workspace" to c.workspace, "id" to c.id, "revision" to c.revision.toDouble(),
   "anchor" to c.anchor, "quote" to c.quote, "code" to c.code,
+  "keywordRank" to c.keywordRank?.toInt(), "semanticRank" to c.semanticRank?.toInt(),
   "start" to c.start.toDouble(), "end" to c.end.toDouble()
 )
 
@@ -104,6 +117,33 @@ class ExpoEvidenceKitModule : Module() {
     Name("ExpoEvidenceKit")
 
     OnDestroy { release() }
+    AsyncFunction("openVectorIndex") { name: String, uk: Boolean, prefix: String, alpha: Boolean, model: String, dimension: Int ->
+      synchronized(this@ExpoEvidenceKitModule) {
+        reply {
+          release()
+          val root = requireNotNull(appContext.reactContext).filesDir.absolutePath
+          current = openVectorWorkspace(root, name, uk, Pattern(prefix, alpha), model, dimension.toUInt())
+          ++generation
+        }
+      }
+    }
+    AsyncFunction("missingVectors") { handle: Int, limit: Int, date: String? ->
+      runIndex(handle) { db ->
+        db.missingVectors(limit.toUInt(), date).map { c ->
+          mapOf("id" to c.id, "revision" to c.revision.toDouble(), "anchor" to c.anchor,
+                "start" to c.start.toDouble(), "end" to c.end.toDouble(), "quote" to c.quote)
+        }
+      }
+    }
+    AsyncFunction("setVectors") { handle: Int, updates: List<InputVector> ->
+      runIndex(handle) { db -> db.setVectors(updates.map { it.update() }); null }
+    }
+    AsyncFunction("hybrid") { handle: Int, q: InputQuery, vector: List<Double>?, wait: Boolean ->
+      runIndex(handle) { db ->
+        answer(db.hybrid(Query(q.query, q.code, q.limit.toUInt(), q.asOf, false),
+                         vector?.map { it.toFloat() }, wait))
+      }
+    }
     AsyncFunction("openIndex") { name: String, uk: Boolean, prefix: String, alpha: Boolean ->
       synchronized(this@ExpoEvidenceKitModule) {
         reply {

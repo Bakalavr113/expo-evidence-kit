@@ -215,6 +215,27 @@ pub fn open_workspace(
     ukrainian: bool,
     pattern: Pattern,
 ) -> Result<Arc<Workspace>, StoreError> {
+    open_vector_workspace(root, name, ukrainian, pattern, None, None)
+}
+#[derive(uniffi::Record)]
+pub struct VectorChunk {
+    pub id: String,
+    pub revision: u64,
+    pub anchor: String,
+    pub start: u64,
+    pub end: u64,
+    pub quote: String,
+    pub vector: Vec<f32>,
+}
+#[uniffi::export]
+pub fn open_vector_workspace(
+    root: String,
+    name: String,
+    ukrainian: bool,
+    pattern: Pattern,
+    model: Option<String>,
+    dimension: Option<u32>,
+) -> Result<Arc<Workspace>, StoreError> {
     if !valid(&name, 96) {
         return Err(StoreError::InvalidWorkspace);
     }
@@ -222,6 +243,8 @@ pub fn open_workspace(
         root: root.into(),
         workspace: name,
         config: WorkspaceConfig {
+            embedding_model: model,
+            dimension: dimension.map(|d| d as usize),
             analyzer: if ukrainian {
                 Analyzer::Ukrainian
             } else {
@@ -244,6 +267,80 @@ impl Workspace {
 }
 #[uniffi::export]
 impl Workspace {
+    pub fn missing_vectors(
+        &self,
+        limit: u32,
+        as_of: Option<String>,
+    ) -> Result<Vec<VectorChunk>, StoreError> {
+        if limit > 100 {
+            return Err(StoreError::InvalidRequest);
+        }
+        self.with(|db| {
+            Ok(db
+                .missing_vectors_at(limit as _, as_of.as_deref())?
+                .into_iter()
+                .map(|c| VectorChunk {
+                    id: c.document,
+                    revision: c.revision,
+                    anchor: c.anchor,
+                    start: c.start as _,
+                    end: c.end as _,
+                    quote: c.quote,
+                    vector: vec![],
+                })
+                .collect())
+        })
+    }
+    pub fn set_vectors(&self, updates: Vec<VectorChunk>) -> Result<(), StoreError> {
+        if updates.len() > 100 {
+            return Err(StoreError::InvalidRequest);
+        }
+        let updates = updates
+            .into_iter()
+            .map(|u| {
+                Ok(store::VectorUpdate {
+                    document: u.id,
+                    revision: u.revision,
+                    anchor: u.anchor,
+                    start: u.start.try_into().map_err(|_| StoreError::InvalidRequest)?,
+                    end: u.end.try_into().map_err(|_| StoreError::InvalidRequest)?,
+                    vector: u.vector,
+                })
+            })
+            .collect::<Result<Vec<_>, StoreError>>()?;
+        self.with(|db| Ok(db.set_vectors(&updates)?))
+    }
+    pub fn hybrid(
+        &self,
+        query: Query,
+        vector: Option<Vec<f32>>,
+        wait: bool,
+    ) -> Result<Answer, StoreError> {
+        if !(1..=25).contains(&query.limit)
+            || query.text.len() > 1024
+            || query.text.contains('\0')
+            || query
+                .code
+                .as_ref()
+                .is_some_and(|s| !valid(s, 128) || s.trim() != s)
+        {
+            return Err(StoreError::InvalidQuery);
+        }
+        self.with(|db| {
+            db.query_with_wait(
+                &store::Query {
+                    text: query.text,
+                    vector,
+                    codes: query.code.into_iter().collect(),
+                    limit: query.limit as _,
+                    as_of: query.as_of,
+                },
+                wait,
+            )
+            .map(convert)
+            .map_err(query_error)
+        })
+    }
     pub fn shutdown(&self) -> Result<(), StoreError> {
         self.0.lock().map_err(|_| StoreError::Io)?.take();
         Ok(())
@@ -322,6 +419,9 @@ impl Workspace {
             let date = as_of.as_deref();
             if exact {
                 let code = db.requested_code(&text).unwrap_or_default().to_owned();
+                if code.is_empty() {
+                    return Ok(insufficient());
+                }
                 let mut answer = convert(
                     db.query(&store::Query {
                         text,

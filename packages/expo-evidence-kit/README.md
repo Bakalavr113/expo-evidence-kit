@@ -113,7 +113,22 @@ await index.remove({ id: 'terms', revision: 4 }, { supersedeScheduled: true });
 
 When several active documents share a code, `lookupCode` refuses to choose and reports their number in `ambiguousDocuments`.
 
-Treat `candidates` hits as unverified. The interface accepts `index.verify(result.queryId, scores)` in citation order for that status. Candidate retrieval is scheduled for T5 and the verification gate for T6. Until then the store returns `UNIMPLEMENTED` for verification.
+Treat `candidates` hits as unverified. The interface accepts `index.verify(result.queryId, scores)` in citation order for that status. The store returns `UNIMPLEMENTED` for verification until T6.
+
+## Hybrid candidates
+
+Open with `embedding: { model, dimension }` and keep those values fixed on reopen. The host supplies the embedder. Use the same model for passages and queries. Rust normalizes vectors. Backfill at most 100 chunks per call and repeat until the list is empty. Use the target date to include scheduled changes.
+
+```ts
+const chunks = await index.missingVectors(32, asOf);
+const updates = await Promise.all(chunks.map(async chunk => ({
+  ...chunk, vector: await embedPassage(chunk.quote),
+})));
+await index.setVectors(updates);
+const result = await index.hybrid({ query, vector: await embedQuery(query), asOf });
+```
+
+Omit `vector` for OR keyword candidates. Use `wait: false` to receive `BUSY` while the vector index loads. An unambiguous exact code can still return a supported citation. Otherwise inspect `keywordRank` and `semanticRank` on up to five candidates. Keep the existing `search` method for AND keyword search.
 
 ## Storage and migration
 

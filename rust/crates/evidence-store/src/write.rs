@@ -310,7 +310,10 @@ impl Workspace {
             row.insert(&tx, index, options, self.compacted_through.as_deref())
                 .map_err(|e| (Some(index), e))?;
         }
-        tx.commit().map_err(|e| (None, e.into()))?;
+        self.index
+            .commit(tx, self.config.dimension)
+            .map_err(|e| (None, e))?;
+        self.invalidate_queries();
         Ok(())
     }
 }

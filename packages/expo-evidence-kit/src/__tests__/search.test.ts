@@ -21,9 +21,12 @@ beforeEach(() => {
 test('scopes writes and exact metadata queries to the native handle', async () => {
   const index = await openEvidenceKit({ workspace: 'hotel' });
   await index.upsert({ id: 'doc', revision: 2, text: 'Київ' });
-  expect(mockRequest).toHaveBeenLastCalledWith('applyChanges', 1, [
-    { id: 'doc', revision: 2, section: { anchor: 'body', code: '', text: 'Київ' } },
-  ], false);
+  expect(mockRequest).toHaveBeenLastCalledWith(
+    'applyChanges',
+    1,
+    [{ id: 'doc', revision: 2, section: { anchor: 'body', code: '', text: 'Київ' } }],
+    false
+  );
   await index.search({ query: '', code: 'INV-418' });
   expect(mockRequest).toHaveBeenLastCalledWith('queryIndex', 1, {
     query: '',
@@ -185,9 +188,12 @@ test('passes dates and keeps candidates separate until verification', async () =
   const db = await openEvidenceKit({ workspace: 'a' });
   const asOf = '2025-03-01';
   await db.upsert({ id: 'doc', revision: 2, text: 'Due', effectiveFrom: asOf });
-  expect(mockRequest).toHaveBeenLastCalledWith('applyChanges', 1, [
-    expect.objectContaining({ effectiveFrom: asOf }),
-  ], false);
+  expect(mockRequest).toHaveBeenLastCalledWith(
+    'applyChanges',
+    1,
+    [expect.objectContaining({ effectiveFrom: asOf })],
+    false
+  );
   const candidates = { status: 'candidates', queryId: 7, hits: [] };
   mockRequest.mockResolvedValueOnce({ value: candidates });
   await expect(db.search({ query: 'Due', asOf })).resolves.toEqual(candidates);
@@ -225,4 +231,39 @@ test('writes can cancel a schedule, and history can be erased', async () => {
   mockRequest.mockResolvedValueOnce({ value: true });
   await expect(index.deleteV1Archive()).resolves.toBe(true);
   await index.close();
+});
+
+test('backfills dated chunks and snapshots vector inputs', async () => {
+  const index = await openEvidenceKit({
+    workspace: 'hotel',
+    embedding: { model: 'test', dimension: 2 },
+  });
+  expect(mockRequest).toHaveBeenLastCalledWith(
+    'openVectorIndex',
+    'hotel',
+    false,
+    'INV-',
+    false,
+    'test',
+    2
+  );
+  await index.missingVectors(2, '2026-03-01');
+  expect(mockRequest).toHaveBeenLastCalledWith('missingVectors', 1, 2, '2026-03-01');
+  const vector = [1, 0];
+  const chunk = { id: 'a', revision: 2, anchor: 'body', start: 0, end: 3 };
+  const pending = index.setVectors([{ ...chunk, vector }]);
+  vector[0] = 0;
+  await pending;
+  expect(mockRequest).toHaveBeenLastCalledWith('setVectors', 1, [{ ...chunk, vector: [1, 0] }]);
+  await index.hybrid({ query: 'due', vector: [0, 1], wait: false });
+  expect(mockRequest).toHaveBeenLastCalledWith(
+    'hybrid',
+    1,
+    expect.objectContaining({ query: 'due' }),
+    [0, 1],
+    false
+  );
+  await expect(index.hybrid({ query: 'due', vector: [0] })).rejects.toMatchObject({
+    code: 'INVALID_QUERY',
+  });
 });

@@ -92,5 +92,54 @@ fn store(c: &mut Criterion) {
     }
     group.finish();
 }
-criterion_group!(benches, store);
+fn fused(c: &mut Criterion) {
+    let mut group = c.benchmark_group("fused");
+    group
+        .sample_size(10)
+        .warm_up_time(Duration::from_secs(1))
+        .measurement_time(Duration::from_secs(3));
+    let root = Root::new("fused");
+    let mut ws = open(
+        &root,
+        "hotel",
+        WorkspaceConfig {
+            embedding_model: Some("bench".into()),
+            dimension: Some(384),
+            ..Default::default()
+        },
+    );
+    let mut start = 0;
+    for n in [1000, 10000, 100000] {
+        while start < n {
+            ws.apply(
+                &(start..start + 100)
+                    .map(|id| {
+                        whole(
+                            &id.to_string(),
+                            1,
+                            "Payment due",
+                            &[],
+                            None,
+                            Some(vec![1.; 384]),
+                        )
+                    })
+                    .collect::<Vec<_>>(),
+            )
+            .unwrap();
+            start += 100;
+        }
+        let q = Query {
+            text: "payment absent".into(),
+            vector: Some(vec![1.; 384]),
+            limit: 5,
+            ..Default::default()
+        };
+        assert!(matches!(ws.query(&q).unwrap(), Answer::Candidates { .. }));
+        group.bench_function(BenchmarkId::from_parameter(n), |b| {
+            b.iter(|| ws.query(&q).unwrap())
+        });
+    }
+    group.finish();
+}
+criterion_group!(benches, fused, store);
 criterion_main!(benches);
