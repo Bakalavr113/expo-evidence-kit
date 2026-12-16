@@ -529,3 +529,9 @@ The R8 arm64 Release build with the reranker enabled ran the gate probe on a Pix
 ## Store semantic check
 
 Historical Snapshot benchmark commands above apply to feature/t6-gate. Use `cargo bench --locked --bench store` for the live implementation. Running the semantic example before and after the port gave 4/53 keyword hits at ranks one and three and 41/53 and 49/53 vector hits. Hybrid changed from 41/53 and 49/53 to 38/53 and 48/53 with the store's OR channel and top-fifty pools. No workspace leaks or stale citations occurred. These are candidate rankings before verification.
+
+## Final Android Release check
+
+Both arm64 builds ran minifyReleaseWithR8. The disabled APK was 26,094,517 bytes with zero ONNX entries. The enabled APK was 59,558,627 bytes. On the API 35 emulator the final clean run returned 35 correct citations and 44 abstentions, with zero wrong citations, false supports or leaks and zero reported score difference. Median scoring was 103.9 ms and maximum 257.2 ms. First open including download took 17.55 s and cached load took 1.12 s. Sampled resident memory was 145.3 MB before load, 549.9 MB loaded, 563.1 MB peak and 232.8 MB after close.
+
+The example gate probe assumes fresh fixture workspaces. Replaying its entire history on top of a previous run returned STALE. The final clean run used fresh playground data on the disposable emulator. Do not clear real workspaces to repeat a benchmark.

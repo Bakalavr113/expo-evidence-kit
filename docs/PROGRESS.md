@@ -215,3 +215,11 @@ Moved semantic CI and invoice examples to evidence-store. Six ported regression 
 ## Review T6 · E2
 
 The root export test failed before extraction. Updated the playground and examples to use expo-evidence-kit/diagnostics. The package build, both typechecks, lint and all 36 Jest tests passed.
+
+## Review T6 · E3 and final checks
+
+Listed retirement options in [MIGRATION-RETIREMENT.md](MIGRATION-RETIREMENT.md). No migration code removed. Awaiting the owner's minimum supported versions and recovery policy.
+
+On macOS arm64, formatting, 119 workspace tests, both Clippy invocations, the release semantic example and the separate tokenizer reference test passed. Both binding smoke tests and JVM cache and teardown tests passed. Built all six Rust targets, the arm64 iOS simulator module with reranking disabled, and the Android arm64 R8 Release example with reranking disabled (26,094,517 bytes, no ONNX entries). No physical device testing.
+
+Final enabled Android R8 probe passed all 79 cases on fresh synthetic app data with zero false supports and leaks. Repeating against already seeded workspaces returned STALE. See VALIDATION.md. A future probe could isolate fixture workspaces per run.

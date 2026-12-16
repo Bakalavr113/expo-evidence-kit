@@ -261,3 +261,7 @@ Remove Snapshot and its private vector scan. Keep ordered reciprocal rank fusion
 ## 040 · Separate playground diagnostics
 
 Use a diagnostics subpath with its own type declarations. Keep the native diagnostics bridge for the playground. Consumers of the root entry point only see retrieval and reranking.
+
+## 041 · Keep both migration paths pending owner review
+
+No change to the v1 JSON import or the SQLite schema 2 upgrade. The [retirement options](MIGRATION-RETIREMENT.md) separate first-time import, recovery after interruption and continued access to existing archives. Each can affect a different set of users.
