@@ -27,6 +27,21 @@ fn exact(text: &str) {
     }
 }
 #[test]
+fn refuse_joined_codes() {
+    for text in [
+        "INV-418//2",
+        "INV-418/-2",
+        "INV-418/_2",
+        "INV-418\u{200b}\u{200b}9",
+        "INV-418\u{2060}\u{200b}/9",
+        "2026/INV-418",
+        "A.INV-418",
+        "7\u{200b}INV-418",
+    ] {
+        exact(text);
+    }
+}
+#[test]
 fn suffixes() {
     for suffix in [
         "/2",
@@ -52,15 +67,27 @@ fn suffixes() {
     );
     ws.apply(&[whole("a", 1, "due", &["INV-418"], None, None)])
         .unwrap();
-    for text in ["INV-418.", "INV-418?", "(INV-418)", "INV-418, INV-418?"] {
-        assert!(matches!(
-            ws.query(&Query {
-                text: text.into(),
-                limit: 1,
-                ..Default::default()
-            }),
-            Ok(Answer::Supported { .. })
-        ));
+    for text in [
+        "INV-418.",
+        "INV-418?",
+        "(INV-418)",
+        "INV-418, INV-418?",
+        "INV-418—коли?",
+        "INV-418’s total",
+        "INV-418's",
+        "INV-418,INV-418",
+        "«INV-418»?",
+        "INV-418 — коли?",
+        "INV-418\nдалі",
+    ] {
+        let q = Query {
+            text: text.into(),
+            limit: 1,
+            ..Default::default()
+        };
+        for answer in [ws.query(&q), ws.lookup_code(&q)] {
+            assert!(matches!(answer, Ok(Answer::Supported { .. })), "{text}");
+        }
     }
 }
 #[test]

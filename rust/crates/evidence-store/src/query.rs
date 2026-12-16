@@ -49,22 +49,30 @@ impl Workspace {
     pub fn requested_code<'t>(&self, text: &'t str) -> Option<&'t str> {
         let pattern = self.config.code_pattern.as_ref()?;
         let mut found = None;
-        let mut rest = text;
-        for token in code_tokens(text) {
-            // code_tokens splits on one Unicode scalar at a time, keeping empty fields.
-            let mut suffix = rest[token.len()..].chars();
-            let separator = suffix.next();
-            rest = suffix.as_str();
-            if pattern.matches(token) {
-                if found.is_some_and(|code| code != token)
-                    || (separator.is_some_and(|c| !c.is_whitespace())
-                        && rest.starts_with(char::is_alphanumeric))
-                {
+        // A lexical match inside a larger identifier is never an exact lookup.
+        // An em dash separates clauses. Commas may repeat the same literal.
+        for chunk in text.split(|c: char| c.is_whitespace() || c == '—') {
+            let outer = |c: char| {
+                (c.is_ascii_punctuation() && !matches!(c, '-' | '_'))
+                    || "«»“”‘’„…。，！？【】（）".contains(c)
+            };
+            let bare = chunk.trim_matches(outer);
+            let bare = bare
+                .strip_suffix("’s")
+                .or_else(|| bare.strip_suffix("'s"))
+                .unwrap_or(bare);
+            for token in code_tokens(chunk) {
+                if pattern.matches(token) {
+                    if found.is_some_and(|code| code != token)
+                        || !bare.split(',').all(|part| part == token)
+                    {
+                        return None;
+                    }
+                    found = Some(token);
+                    break;
+                } else if pattern.resembles(token) {
                     return None;
                 }
-                found = Some(token);
-            } else if pattern.resembles(token) {
-                return None;
             }
         }
         found
