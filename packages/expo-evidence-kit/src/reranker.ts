@@ -66,13 +66,8 @@ async function load(files: RemoteFile[], onProgress: (fraction: number) => void)
     onProgress?.(done / total);
   }
   const [tokenizer, model] = paths;
-  try {
-    return await request(native.openReranker(model, tokenizer));
-  } catch (error) {
-    // Neither file is safe to reuse after the runtime rejects the pair.
-    await request(native.pruneRerankerCache([]));
-    throw error;
-  }
+  // Loading can fail under memory pressure even after both digests matched.
+  return request(native.openReranker(model, tokenizer));
 }
 
 /**

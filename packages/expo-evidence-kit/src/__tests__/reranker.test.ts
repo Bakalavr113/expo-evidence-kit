@@ -79,12 +79,15 @@ test('concurrent opens share downloads and independently close their handles', a
   expect(mockNative.closeReranker).toHaveBeenCalledTimes(1);
 });
 
-test('prunes retired cache files and discards files after a failed open', async () => {
+test('prunes retired cache files and keeps verified files after a failed open', async () => {
+  mockNative.pruneRerankerCache.mockImplementation(async (keep: string[]) => {
+    if (!keep.length) throw Error('cleanup failed');
+    return { value: null };
+  });
   mockNative.openReranker.mockResolvedValueOnce({ error: 'INFERENCE_FAILED' });
   await expect(openReranker()).rejects.toMatchObject({ code: 'INFERENCE_FAILED' });
   expect(mockNative.pruneRerankerCache.mock.calls).toEqual([
     [[compactReranker.tokenizer.sha256, compactReranker.model.sha256]],
-    [[]],
   ]);
   const retry = await openReranker();
   await retry.close();
