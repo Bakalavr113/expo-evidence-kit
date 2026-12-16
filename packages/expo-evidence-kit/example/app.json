@@ -3,8 +3,23 @@
     "name": "Evidence Playground",
     "slug": "evidence-playground",
     "scheme": "evidenceplayground",
-    "ios": { "bundleIdentifier": "dev.evidencekit.playground" },
-    "android": { "package": "dev.evidencekit.playground", "allowBackup": false },
-    "experiments": { "autolinkingModuleResolution": true }
+    "ios": {
+      "bundleIdentifier": "dev.evidencekit.playground"
+    },
+    "android": {
+      "package": "dev.evidencekit.playground",
+      "allowBackup": false
+    },
+    "experiments": {
+      "autolinkingModuleResolution": true
+    },
+    "plugins": [
+      [
+        "expo-evidence-kit",
+        {
+          "reranker": false
+        }
+      ]
+    ]
   }
 }

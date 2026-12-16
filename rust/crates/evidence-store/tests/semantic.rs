@@ -12,14 +12,7 @@ const WORKSPACES: [&str; 2] = ["hotel", "restaurant"];
 /// OR keyword channel with the vector channel and may surface different candidates.
 const TOLERANCE: usize = 2;
 
-#[test]
-fn candidates_reach_verify() {
-    replay_candidates(0, true);
-}
 fn replay(gate_index: usize) {
-    replay_candidates(gate_index, false)
-}
-fn replay_candidates(gate_index: usize, candidates_only: bool) {
     let root = Root::new("semantic");
     let semantic = fixture("semantic.json");
     let vectors = fixture("semantic-vectors.json");
@@ -78,7 +71,6 @@ fn replay_candidates(gate_index: usize, candidates_only: bool) {
     }
 
     let (mut correct, mut expected_correct) = (0, 0);
-    let mut reached = 0;
     for (case, q) in recorded["cases"]
         .as_array()
         .unwrap()
@@ -115,14 +107,6 @@ fn replay_candidates(gate_index: usize, candidates_only: bool) {
                     );
                 }
                 let scores = recorded_scores(case, model, &citations);
-                if candidates_only {
-                    assert_eq!(
-                        store.verify(query_id, &scores),
-                        Err(evidence_store::StoreError::Unimplemented)
-                    );
-                    reached += 1;
-                    continue;
-                }
                 store.verify(query_id, &scores).unwrap()
             }
             other => other,
@@ -152,10 +136,6 @@ fn replay_candidates(gate_index: usize, candidates_only: bool) {
         expected_correct +=
             usize::from(expected.is_some() && case["expected"][model]["id"].as_str() == expected);
     }
-    if candidates_only {
-        assert_eq!(reached, semantic["queries"].as_array().unwrap().len());
-        return;
-    }
     assert!(
         correct + TOLERANCE >= expected_correct,
         "{correct} correct, recorded gate reached {expected_correct}"
@@ -178,13 +158,11 @@ fn recorded_scores(case: &Value, model: &str, citations: &[evidence_store::Citat
 }
 
 #[test]
-#[ignore = "R17 steps 5-6: vectors, fusion and the answerability gate"]
 fn compact_reranker_gate_never_supports_unanswerable_questions() {
     replay(0);
 }
 
 #[test]
-#[ignore = "R17 steps 5-6: vectors, fusion and the answerability gate"]
 fn reference_reranker_gate_never_supports_unanswerable_questions() {
     replay(1);
 }

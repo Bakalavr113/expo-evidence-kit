@@ -21,9 +21,10 @@ test('the library seeds only absent rows and sends just the query for ranking', 
   expect(mockIndex.upsert).not.toHaveBeenCalledWith(expect.objectContaining({ id: deleted.id }));
   mockIndex.read.mockClear();
   const { signal } = new AbortController();
-  mockIndex.search.mockResolvedValue({ hits: [] });
+  mockIndex.search.mockResolvedValue({ status: 'candidates', hits: [] });
   mockIndex.lookupCode.mockResolvedValue({ hits: [] });
   const result = await librarySearch(db, 'Hotel', 'payment', signal);
+  expect(result.status).toBe('candidates');
   expect(result.removed).toEqual([{ id: deleted.id, revision: 3 }]);
   expect(mockIndex.search).toHaveBeenCalledWith({ query: 'payment', signal });
   await librarySearch(db, 'Hotel', 'INV-418', signal);

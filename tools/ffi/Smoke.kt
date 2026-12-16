@@ -15,7 +15,7 @@ fun main() {
 
     val root = createTempDirectory().toFile()
     try {
-        openWorkspace(root.path, "smoke", false, Pattern("PO-", true), null, null).use { db ->
+        openWorkspace(root.path, "smoke", Config(false, Pattern("PO-", true), null, null)).use { db ->
             fun change(id: String, text: String) =
                 Change(StoredRow(id, 1uL, Section(text, "page", "PO-A1")), null)
             db.apply(listOf(change("a", "Due")), false)
@@ -28,13 +28,17 @@ fun main() {
             check(answer is Answer.Supported && answer.hits.single().quote == "Due")
             db.shutdown()
         }
-        openWorkspace(root.path, "smoke", false, Pattern("PO-", true), "fixture", 2u).use { db ->
+        openWorkspace(root.path, "smoke", Config(false, Pattern("PO-", true), Embedding("fixture", 2u), Gate("fixture", false, 0.5f))).use { db ->
             val chunk = db.missingVectors(1u, null).single()
             db.setVectors(listOf(chunk.copy(vector = listOf(1f, 0f))))
             val question = Query("due today", null, 5u, null, false)
             val answer = db.hybrid(question, listOf(1f, 0f), true)
             check(answer is Answer.Candidates)
             check(answer.hits.single().keywordRank == 1u && answer.hits.single().semanticRank == 1u)
+            val verified = db.verify(answer.queryId, listOf(0.75f))
+            check(verified is Answer.Supported && verified.hits == answer.hits)
+            check(db.verify(answer.queryId, listOf(0.25f)) is Answer.InsufficientEvidence)
+            check(db.query(Query("due", null, 5u, null, false)) is Answer.Candidates)
             db.shutdown()
         }
         println("Kotlin hybrid retrieval passed")

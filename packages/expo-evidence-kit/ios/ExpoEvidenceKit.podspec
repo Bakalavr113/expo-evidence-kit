@@ -19,6 +19,12 @@ Pod::Spec.new do |s|
 
   s.dependency 'ExpoModulesCore'
 
+  # Opt in with the config plugin: ["expo-evidence-kit", { "reranker": true }].
+  properties = File.join(Pod::Config.instance.installation_root, 'Podfile.properties.json')
+  if File.exist?(properties) && JSON.parse(File.read(properties))['evidencekit.reranker'] == 'true'
+    s.dependency 'onnxruntime-objc', '1.30.0'
+  end
+
   # Swift/Objective-C compatibility
   s.pod_target_xcconfig = {
     'DEFINES_MODULE' => 'YES',

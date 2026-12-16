@@ -88,7 +88,6 @@ private func reply(_ call: () throws -> Any) -> Payload {
     case .Corrupt: code = "CORRUPT"
     case .Io: code = "IO"
     case .ConfigMismatch: code = "CONFIG_MISMATCH"
-    case .Unimplemented: code = "UNIMPLEMENTED"
     case .InvalidWorkspace: code = "INVALID_WORKSPACE"
     case .InvalidCodePrefix: code = "INVALID_CODE_PREFIX"
     case .InvalidRequest: code = "INVALID_REQUEST"
@@ -106,7 +105,53 @@ private func reply(_ call: () throws -> Any) -> Payload {
     var failure: Payload = ["error": code]
     if let position { failure["index"] = Int(position) }
     return failure
-  } catch { return ["error": "IO"] }
+  } catch let error as RerankerFailure { return ["error": error.rawValue] }
+  catch { return ["error": "IO"] }
+}
+
+private struct InputConfig: Record {
+  @Field var ukrainian: Bool
+  @Field var prefix: String
+  @Field var alphanumeric: Bool
+  @Field var model: String?
+  @Field var dimension: Int?
+  @Field var reranker: String?
+  @Field var margin: Bool?
+  @Field var threshold: Double?
+
+  func config() -> Config {
+    Config(ukrainian: ukrainian, pattern: Pattern(prefix: prefix, alphanumeric: alphanumeric),
+           embedding: model.map { Embedding(model: $0, dimension: UInt32(clamping: dimension ?? 0)) },
+           gate: reranker.map { Gate(reranker: $0, margin: margin ?? false, threshold: Float(threshold ?? .nan)) })
+  }
+}
+
+/// Loads and scores on its own queue, so a slow model cannot hold up the store.
+private final class RerankerHost {
+  let queue = DispatchQueue(label: "expo.modules.evidencekit.reranker", qos: .userInitiated)
+  private var current: Reranker?
+  private var generation = 0
+
+  func open(_ model: String, _ tokenizer: String) -> Payload {
+    reply {
+      current = nil
+      current = try Reranker(model: model, tokenizer: tokenizer)
+      generation += 1
+      return generation
+    }
+  }
+  func score(_ handle: Int, _ question: String, _ passages: [String]) -> Payload {
+    guard let current, handle == generation else { return ["error": "CLOSED"] }
+    return reply {
+      do { return try current.score(question, passages) }
+      catch let error as StoreError { throw error }
+      catch { throw RerankerFailure.inference }
+    }
+  }
+  func close(_ handle: Int) -> Payload {
+    if handle == generation { current = nil }
+    return ["value": NSNull()]
+  }
 }
 
 private final class Session {
@@ -127,14 +172,14 @@ private final class Session {
     }
   }
 
-  func open(_ name: String, _ ukrainian: Bool, _ pattern: Pattern, model: String? = nil, dimension: UInt32? = nil) -> Payload {
+  func open(_ name: String, _ config: Config) -> Payload {
     lock.lock()
     defer { lock.unlock() }
     return reply {
       try release()
       let root = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
                                             appropriateFor: nil, create: true)
-      current = try openWorkspace(root: root.path, name: name, ukrainian: ukrainian, pattern: pattern, model: model, dimension: dimension)
+      current = try openWorkspace(root: root.path, name: name, config: config)
       generation += 1
       return generation
     }
@@ -149,12 +194,10 @@ private final class Session {
 
 public class ExpoEvidenceKitModule: Module {
   private let session = Session()
+  private let reranker = RerankerHost()
   public func definition() -> ModuleDefinition {
     Name("ExpoEvidenceKit")
 
-    AsyncFunction("openVectorIndex") { [session] (name: String, uk: Bool, prefix: String, alpha: Bool, model: String, dimension: Int) in
-      session.open(name, uk, Pattern(prefix: prefix, alphanumeric: alpha), model: model, dimension: UInt32(clamping: dimension))
-    }
     AsyncFunction("missingVectors") { [session] (handle: Int, limit: Int, date: String?) in
       session.run(handle) { db in
         try db.missingVectors(limit: UInt32(clamping: limit), asOf: date).map { c -> Payload in
@@ -173,9 +216,28 @@ public class ExpoEvidenceKitModule: Module {
       session.run(handle) { try answer($0.hybrid(query: Query(text: q.query, code: q.code,
         limit: UInt32(clamping: q.limit), asOf: q.asOf, exact: false), vector: vector?.map(Float.init), wait: false)) }
     }
-    AsyncFunction("openIndex") { [session] (name: String, uk: Bool, prefix: String, alpha: Bool) in
-      session.open(name, uk, Pattern(prefix: prefix, alphanumeric: alpha))
+    AsyncFunction("openIndex") { [session] (name: String, config: InputConfig) in
+      session.open(name, config.config())
     }
+    Events("downloadProgress")
+    AsyncFunction("rerankerAvailable") { () -> Bool in Reranker.available }
+    AsyncFunction("downloadFile") { [weak self] (url: String, sha256: String, bytes: Int) async -> Payload in
+      do {
+        let path = try await ModelDownload.fetch(url, sha256: sha256, bytes: bytes) { received in
+          self?.sendEvent("downloadProgress", ["url": url, "received": Double(received)])
+        }
+        return ["value": path]
+      } catch { return reply { throw error } }
+    }
+    AsyncFunction("openReranker") { [reranker] (model: String, tokenizer: String) in
+      reranker.open(model, tokenizer)
+    }.runOnQueue(reranker.queue)
+    AsyncFunction("scorePairs") { [reranker] (handle: Int, question: String, passages: [String]) in
+      reranker.score(handle, question, passages)
+    }.runOnQueue(reranker.queue)
+    AsyncFunction("closeReranker") { [reranker] (handle: Int) in
+      reranker.close(handle)
+    }.runOnQueue(reranker.queue)
     AsyncFunction("closeIndex") { [session] (handle: Int) in
       session.close(handle)
     }

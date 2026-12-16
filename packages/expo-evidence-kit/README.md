@@ -113,7 +113,15 @@ await index.remove({ id: 'terms', revision: 4 }, { supersedeScheduled: true });
 
 When several active documents share a code, `lookupCode` refuses to choose and reports their number in `ambiguousDocuments`.
 
-Treat `candidates` hits as unverified. The interface accepts `index.verify(result.queryId, scores)` in citation order for that status. The store returns `UNIMPLEMENTED` for verification until T6.
+## What each status means
+
+| Status | Returned by | Show it as |
+| :--- | :--- | :--- |
+| `supported` | `lookupCode` or `hybrid` with one exact code, or an accepted `verify` | The answer, with its citation |
+| `candidates` | `search`, `hybrid` | Related text that nothing has verified |
+| `insufficient_evidence` | Any of them | No current source |
+
+Keyword `search` never returns `supported`, with or without a `code` filter.
 
 ## Hybrid candidates
 
@@ -129,6 +137,38 @@ const result = await index.hybrid({ query, vector: await embedQuery(query), asOf
 ```
 
 Omit `vector` for OR keyword candidates. Use `wait: false` to receive `BUSY` while the vector index loads. An unambiguous exact code can still return a supported citation. Otherwise inspect `keywordRank` and `semanticRank` on up to five candidates. Keep the existing `search` method for AND keyword search.
+
+## Verified answers
+
+A cross-encoder reads the question with each candidate and scores how well it answers. The workspace gate turns those scores into one supported citation or a refusal. The bundled settings gave no false support and no wrong citation on the [synthetic fixture](../../docs/VALIDATION.md#t6-answerability-gate). That is not a guarantee for your documents, so calibrate on your own questions.
+
+```ts
+import { compactReranker, openEvidenceKit, openReranker } from 'expo-evidence-kit';
+
+const index = await openEvidenceKit({ workspace, embedding, gate: compactReranker.gate });
+const reranker = await openReranker({ onProgress: setProgress });
+let result = await index.hybrid({ query, vector: await embedQuery(query) });
+if (result.status === 'candidates') {
+  const scores = await reranker.score(query, result.hits.map((hit) => hit.quote));
+  result = await index.verify(result.queryId, scores);
+}
+```
+
+ONNX Runtime is linked only on request. Add the config plugin to `app.json`, run `npx expo prebuild` and rebuild:
+
+```json
+{ "plugins": [["expo-evidence-kit", { "reranker": true }]] }
+```
+
+Without it `rerankerAvailable()` is false and `openReranker` fails with `RERANKER_UNAVAILABLE`. You can also score with any other runtime and pass the numbers to `verify`.
+
+- **Download.** The first call fetches 303 MB over HTTPS into the app cache and checks both SHA-256 sums. The system may clear the cache. Ask before using mobile data. An interrupted download starts again.
+- **Memory.** Loading added about 545 MB on an iPhone 14 Pro. Call `close()` when the user leaves the feature. One model is open at a time, and opening another retires the first. The system can end the app on phones with less memory.
+- **Gate.** The first open with a `gate` stores it. A different reranker, kind or threshold then fails with `CONFIG_MISMATCH`, because a threshold is valid for one model only. Without a gate `verify` returns the candidates unchanged.
+- **Limits.** A question and passage share 384 tokens. Longer passages are cut, so keep sections short. A very long question fails with `INVALID_QUERY`.
+- **Expiry.** A write, another workspace or 32 newer searches retire a `queryId`, and `verify` fails with `CLOSED`. Search again.
+
+The model is [multilingual-reranker-small](https://huggingface.co/Horizon-Labs/multilingual-reranker-small), Apache-2.0. Ship its licence and notice with your app if you distribute the files.
 
 ## Storage and migration
 

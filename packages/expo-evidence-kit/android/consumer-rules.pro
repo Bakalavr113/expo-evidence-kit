@@ -11,3 +11,7 @@
 -keepattributes RuntimeVisibleAnnotations
 -keep interface expo.modules.evidencekit.rust.** extends com.sun.jna.Library { *; }
 -keep class expo.modules.evidencekit.rust.** extends com.sun.jna.Structure { *; }
+
+# ONNX Runtime is optional. When present, its native library looks classes up by name.
+-dontwarn ai.onnxruntime.**
+-keep class ai.onnxruntime.** { *; }

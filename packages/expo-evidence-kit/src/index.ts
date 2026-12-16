@@ -28,3 +28,4 @@ export async function residentMB(): Promise<number> {
   return native.residentMB();
 }
 export * from './search';
+export * from './reranker';

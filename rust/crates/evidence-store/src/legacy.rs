@@ -174,6 +174,17 @@ impl Workspace {
             .optional()?)
     }
 
+    /// One code of a revision, for display beside its citation.
+    pub fn code(&self, document: &str, revision: u64) -> Result<Option<String>, StoreError> {
+        Ok(self
+            .reader
+            .prepare_cached(
+                "SELECT code FROM codes WHERE document=? AND revision=? ORDER BY code LIMIT 1",
+            )?
+            .query_row(params![document, revision], |r| r.get(0))
+            .optional()?)
+    }
+
     /// Legacy AND search. Scope the matching rows before ordering or limiting.
     pub fn keyword_ids(
         &self,
@@ -190,6 +201,21 @@ impl Workspace {
         limit: usize,
         date: Option<&str>,
     ) -> Result<Vec<String>, StoreError> {
+        let mut document = self
+            .reader
+            .prepare_cached("SELECT document FROM chunks WHERE rowid=?")?;
+        self.keyword_rows(text, code, limit, date)?
+            .into_iter()
+            .map(|id| Ok(document.query_row([id], |r| r.get(0))?))
+            .collect()
+    }
+    pub(crate) fn keyword_rows(
+        &self,
+        text: &str,
+        code: Option<&str>,
+        limit: usize,
+        date: Option<&str>,
+    ) -> Result<Vec<i64>, StoreError> {
         self.check_date(date)?;
         let terms = self.config.terms(text);
         if terms.is_empty() {
@@ -197,7 +223,8 @@ impl Workspace {
                 && text.trim().is_empty()
             {
                 let mut stmt = self.reader.prepare_cached(
-                    "SELECT document FROM codes k WHERE code=? AND revision=(
+                    "SELECT c.rowid FROM codes k JOIN chunks c USING(document,revision)
+                    WHERE k.code=? AND c.ordinal=0 AND revision=(
                         SELECT max(revision) FROM revisions
                         WHERE document=k.document AND (effective_from IS NULL OR effective_from<=?3)
                     ) ORDER BY document LIMIT ?2",
@@ -207,7 +234,7 @@ impl Workspace {
             }
             return Ok(vec![]);
         }
-        let sql = "SELECT c.document FROM chunks c
+        let sql = "SELECT c.rowid FROM chunks c
                  JOIN chunk_terms ON chunk_terms.rowid=c.rowid
                  WHERE chunk_terms MATCH ?1 AND c.revision=(
                      SELECT max(revision) FROM revisions

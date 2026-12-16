@@ -154,6 +154,7 @@ impl Workspace {
             generation: Self::next_generation(),
             sequence: Default::default(),
             scope: Default::default(),
+            issued: Default::default(),
             index: crate::tiles::Index::start(&path, &opened.writer, config.dimension)?,
             config,
             reader: opened.reader,
@@ -241,24 +242,28 @@ fn connect(
         Some(_) => return Err(StoreError::ConfigMismatch),
         None => return Err(StoreError::Corrupt),
     };
-    // The only permitted configuration transition is enabling embeddings.
-    // Compare the entire resulting configuration before persisting either key.
-    let keys = ["embedding_model", "embedding_dimension"];
-    let enable = keys
-        .iter()
-        .all(|&key| !stored.contains_key(key) && meta.contains_key(key));
-    if enable {
-        for key in keys {
-            stored.insert(key.into(), meta[key].clone());
+    // The only permitted configuration transitions enable embeddings or the gate, each
+    // once and as a whole. Compare the entire result before persisting any key.
+    let mut enabled = Vec::new();
+    for keys in [
+        &["embedding_model", "embedding_dimension"][..],
+        &["reranker_model", "gate_kind", "gate_threshold"],
+    ] {
+        if keys
+            .iter()
+            .all(|&key| !stored.contains_key(key) && meta.contains_key(key))
+        {
+            enabled.extend_from_slice(keys);
         }
+    }
+    for &key in &enabled {
+        stored.insert(key.into(), meta[key].clone());
     }
     if &stored != meta {
         return Err(StoreError::ConfigMismatch);
     }
-    if enable {
-        for key in keys {
-            tx.execute("INSERT INTO meta VALUES (?,?)", [key, &meta[key]])?;
-        }
+    for key in enabled {
+        tx.execute("INSERT INTO meta VALUES (?,?)", [key, &meta[key]])?;
     }
     if upgrading {
         upgrade(&tx, config)?;

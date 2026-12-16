@@ -2,7 +2,12 @@
 
 ## Unreleased
 
-- Added date-aware `missingVectors`, bounded `setVectors` and `hybrid` to Expo. Hybrid retrieval combines OR keywords with optional exact vector search and returns unverified candidates with channel ranks. Keyword and literal lookups can proceed during vector loading. Writes and workspace switches invalidate old query IDs. Equal scores follow document order on every device. Ordinary words that resemble a code, such as ПДВ-20 or Expo-2026, stay searchable. `setVectors` reports the index of an unusable update. The answerability gate remains pending.
+- **Breaking:** keyword `search` returns `candidates` instead of `supported`. Only an exact code or an accepted `verify` is `supported`. The demo labels unverified matches.
+- Added the answerability gate: `openEvidenceKit({ gate })` stores it and `verify(queryId, scores)` returns one supported citation or refuses. `UNIMPLEMENTED` is gone.
+- Added an optional on-device reranker with `openReranker`, `rerankerAvailable` and `compactReranker`. Enable it with the config plugin option `reranker: true`. It downloads a 303 MB model on first use.
+- Refusals from hybrid search no longer report zero excluded sources when they did not count them.
+
+- Added date-aware `missingVectors`, bounded `setVectors` and `hybrid` to Expo. Hybrid retrieval combines OR keywords with optional exact vector search and returns unverified candidates with channel ranks. Keyword and literal lookups can proceed during vector loading. Writes and workspace switches invalidate old query IDs. Equal scores follow document order on every device. Ordinary words that resemble a code, such as ПДВ-20 or Expo-2026, stay searchable. `setVectors` reports the index of an unusable update.
 
 - **Breaking:** removed `rankEvidence` and the `lookupInvoice` alias before the first release. Use `search` and `lookupCode`.
 - A write that would hide a revision scheduled for a later date now fails with `SCHEDULED_CONFLICT`. Date the change, or pass `supersedeScheduled`.

@@ -5,8 +5,11 @@ import expo.modules.evidencekit.rust.*
 import expo.modules.kotlin.records.Field
 import expo.modules.kotlin.records.Record
 import expo.modules.kotlin.Promise
+import expo.modules.kotlin.functions.Coroutine
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private fun residentMB(): Double = runCatching {
   File("/proc/self/status").useLines { lines ->
@@ -88,7 +91,6 @@ private fun reply(call: () -> Any?): Payload = try {
     is StoreException.Corrupt -> mapOf("error" to "CORRUPT")
     is StoreException.Io -> mapOf("error" to "IO")
     is StoreException.ConfigMismatch -> mapOf("error" to "CONFIG_MISMATCH")
-    is StoreException.Unimplemented -> mapOf("error" to "UNIMPLEMENTED")
     is StoreException.InvalidWorkspace -> mapOf("error" to "INVALID_WORKSPACE")
     is StoreException.InvalidCodePrefix -> mapOf("error" to "INVALID_CODE_PREFIX")
     is StoreException.InvalidRequest -> mapOf("error" to "INVALID_REQUEST")
@@ -100,11 +102,69 @@ private fun reply(call: () -> Any?): Payload = try {
       mapOf("error" to "SCHEDULED_CONFLICT", "index" to error.index.toInt())
     is StoreException.HistoryCompacted -> mapOf("error" to "HISTORY_COMPACTED")
   }
+} catch (error: RerankerFailure) {
+  mapOf("error" to error.code)
+}
+
+class InputConfig : Record {
+  @Field var ukrainian: Boolean = false
+  @Field lateinit var prefix: String
+  @Field var alphanumeric: Boolean = false
+  @Field var model: String? = null
+  @Field var dimension: Int? = null
+  @Field var reranker: String? = null
+  @Field var margin: Boolean? = null
+  @Field var threshold: Double? = null
+
+  fun config() = Config(
+    ukrainian, Pattern(prefix, alphanumeric),
+    model?.let { Embedding(it, (dimension ?: 0).toUInt()) },
+    reranker?.let { Gate(it, margin ?: false, (threshold ?: Double.NaN).toFloat()) }
+  )
+}
+
+/** Loads and scores under its own lock, so a slow model cannot hold up the store. */
+private class RerankerHost {
+  private var current: Reranker? = null
+  private var generation = 0
+
+  @Synchronized
+  fun open(model: String, tokenizer: String): Payload = reply {
+    if (!rerankerAvailable) throw RerankerFailure("RERANKER_UNAVAILABLE")
+    release()
+    current = try { Reranker(model, tokenizer) } catch (error: StoreException) { throw error }
+      catch (_: Exception) { throw RerankerFailure("INFERENCE_FAILED") }
+    ++generation
+  }
+
+  @Synchronized
+  fun score(handle: Int, question: String, passages: List<String>): Payload {
+    val reranker = current
+    if (handle != generation || reranker == null) return mapOf("error" to "CLOSED")
+    return reply {
+      try { reranker.score(question, passages) } catch (error: StoreException) { throw error }
+        catch (_: Exception) { throw RerankerFailure("INFERENCE_FAILED") }
+    }
+  }
+
+  @Synchronized
+  fun close(handle: Int): Payload {
+    if (handle == generation) release()
+    return mapOf("value" to null)
+  }
+
+  @Synchronized
+  fun release() {
+    val previous = current
+    current = null
+    previous?.close()
+  }
 }
 
 class ExpoEvidenceKitModule : Module() {
   private var current: Workspace? = null
   private var generation = 0
+  private val reranker = RerankerHost()
 
   @Synchronized
   private fun runIndex(handle: Int, call: (Workspace) -> Any?): Payload {
@@ -123,16 +183,30 @@ class ExpoEvidenceKitModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("ExpoEvidenceKit")
 
-    OnDestroy { release() }
-    AsyncFunction("openVectorIndex") { name: String, uk: Boolean, prefix: String, alpha: Boolean, model: String, dimension: Int ->
-      synchronized(this@ExpoEvidenceKitModule) {
+    OnDestroy {
+      release()
+      reranker.release()
+    }
+    Events("downloadProgress")
+    AsyncFunction("rerankerAvailable") { rerankerAvailable }
+    AsyncFunction("downloadFile") Coroutine { url: String, sha256: String, bytes: Double ->
+      withContext(Dispatchers.IO) {
+        val cache = requireNotNull(appContext.reactContext).cacheDir
         reply {
-          release()
-          val root = requireNotNull(appContext.reactContext).filesDir.absolutePath
-          current = openWorkspace(root, name, uk, Pattern(prefix, alpha), model, dimension.toUInt())
-          ++generation
+          downloadModel(cache, url, sha256, bytes.toLong()) {
+            sendEvent("downloadProgress", mapOf("url" to url, "received" to it.toDouble()))
+          }
         }
       }
+    }
+    AsyncFunction("openReranker") Coroutine { model: String, tokenizer: String ->
+      withContext(Dispatchers.IO) { reranker.open(model, tokenizer) }
+    }
+    AsyncFunction("scorePairs") Coroutine { handle: Int, question: String, passages: List<String> ->
+      withContext(Dispatchers.IO) { reranker.score(handle, question, passages) }
+    }
+    AsyncFunction("closeReranker") Coroutine { handle: Int ->
+      withContext(Dispatchers.IO) { reranker.close(handle) }
     }
     AsyncFunction("missingVectors") { handle: Int, limit: Int, date: String? ->
       runIndex(handle) { db ->
@@ -151,12 +225,12 @@ class ExpoEvidenceKitModule : Module() {
                          vector?.map { it.toFloat() }, false))
       }
     }
-    AsyncFunction("openIndex") { name: String, uk: Boolean, prefix: String, alpha: Boolean ->
+    AsyncFunction("openIndex") { name: String, config: InputConfig ->
       synchronized(this@ExpoEvidenceKitModule) {
         reply {
           release()
           val root = requireNotNull(appContext.reactContext).filesDir.absolutePath
-          current = openWorkspace(root, name, uk, Pattern(prefix, alpha), null, null)
+          current = openWorkspace(root, name, config.config())
           ++generation
         }
       }

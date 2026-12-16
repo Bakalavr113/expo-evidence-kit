@@ -11,8 +11,9 @@ print("Swift passed: cosine = \(score), dimension mismatch = (1, 2)")
 import Foundation
 let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
 defer { try? FileManager.default.removeItem(at: root) }
-let db = try openWorkspace(root: root.path, name: "smoke", ukrainian: false,
-                           pattern: Pattern(prefix: "PO-", alphanumeric: true), model: nil, dimension: nil)
+let orders = Pattern(prefix: "PO-", alphanumeric: true)
+let db = try openWorkspace(root: root.path, name: "smoke",
+                           config: Config(ukrainian: false, pattern: orders, embedding: nil, gate: nil))
 func change(_ id: String, _ text: String) -> Change {
     let section = Section(text: text, anchor: "page", code: "PO-A1")
     return Change(row: StoredRow(id: id, revision: 1, section: section), effectiveFrom: nil)
@@ -30,15 +31,19 @@ guard case .supported(let hits) = try db.query(query: query), hits.first?.quote 
 try db.shutdown()
 print("Swift typed workspace passed")
 
-let vectors = try openWorkspace(root: root.path, name: "smoke", ukrainian: false,
-                                pattern: Pattern(prefix: "PO-", alphanumeric: true),
-                                model: "fixture", dimension: 2)
+let vectors = try openWorkspace(root: root.path, name: "smoke", config: Config(
+  ukrainian: false, pattern: orders, embedding: Embedding(model: "fixture", dimension: 2),
+  gate: Gate(reranker: "fixture", margin: false, threshold: 0.5)))
 var chunk = try vectors.missingVectors(limit: 1, asOf: nil)[0]
 chunk.vector = [1, 0]
 try vectors.setVectors(updates: [chunk])
 let question = Query(text: "due today", code: nil, limit: 5, asOf: nil, exact: false)
-guard case .candidates(_, let ranked) = try vectors.hybrid(query: question, vector: [1, 0], wait: true),
+guard case .candidates(let id, let ranked) = try vectors.hybrid(query: question, vector: [1, 0], wait: true),
       ranked.first?.keywordRank == 1, ranked.first?.semanticRank == 1
     else { fatalError("Missing channel ranks") }
+guard case .supported(let verified) = try vectors.verify(queryId: id, scores: [0.75]), verified == ranked,
+      case .insufficientEvidence = try vectors.verify(queryId: id, scores: [0.25]),
+      case .candidates = try vectors.query(query: Query(text: "due", code: nil, limit: 5, asOf: nil, exact: false))
+    else { fatalError("Wrong gate decision") }
 try vectors.shutdown()
 print("Swift hybrid retrieval passed")

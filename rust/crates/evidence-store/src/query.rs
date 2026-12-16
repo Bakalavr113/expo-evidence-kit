@@ -1,5 +1,9 @@
 use crate::{Answer, Citation, Query, Reason, StoreError, Workspace, tiles::Best};
-use evidence_core::lexical::code_tokens;
+use evidence_core::{
+    evidence::{FusionTrace, reciprocal_rank_fusion},
+    gate::decide,
+    lexical::code_tokens,
+};
 use rusqlite::params;
 use std::collections::HashMap;
 
@@ -27,6 +31,10 @@ AND NOT EXISTS(SELECT 1 FROM json_each(?2) f WHERE NOT EXISTS(
  SELECT 1 FROM codes k WHERE k.document=c.document
  AND k.revision=c.revision AND k.code=f.value))
 ORDER BY c.document,c.revision,c.ordinal";
+
+/// Chunk row IDs and ranks behind a query ID. Enough for one full request queue.
+pub(crate) type Issued = (u64, Vec<(i64, FusionTrace)>);
+const ISSUED: usize = 32;
 
 /// Eligible chunks for one date and code filter, with their position in source order.
 #[derive(Debug)]
@@ -196,7 +204,6 @@ impl Workspace {
         wait: bool,
         empty: Answer,
     ) -> Result<Answer, StoreError> {
-        use evidence_core::evidence::reciprocal_rank_fusion;
         if q.limit == 0 {
             return Ok(empty);
         }
@@ -232,14 +239,40 @@ impl Workspace {
         if hits.is_empty() {
             return Ok(empty);
         }
+        let hits = hits.into_iter().map(|((_, id), trace)| (id, trace));
+        self.candidates(hits.take(q.limit.min(5)).collect())
+    }
+
+    /// AND keyword search. A match is related text and not a verified answer.
+    pub fn keyword(
+        &self,
+        text: &str,
+        code: Option<&str>,
+        limit: usize,
+        date: Option<&str>,
+    ) -> Result<Answer, StoreError> {
+        let rows = self.keyword_rows(text, code, limit, date)?;
+        if rows.is_empty() {
+            return Ok(Answer::InsufficientEvidence {
+                excluded_deleted: 0,
+                excluded_superseded: 0,
+                ambiguous: 0,
+            });
+        }
+        self.candidates(
+            rows.into_iter()
+                .map(|id| (id, Default::default()))
+                .collect(),
+        )
+    }
+
+    fn cite(&self, hits: &[(i64, FusionTrace)]) -> Result<Vec<Citation>, StoreError> {
         let mut stmt = self.reader.prepare_cached(
             "SELECT document,revision,anchor,start,end,quote FROM chunks WHERE rowid=?",
         )?;
-        let citations = hits
-            .into_iter()
-            .take(q.limit.min(5))
-            .map(|((_, id), t)| {
-                stmt.query_row([id], |r| {
+        hits.iter()
+            .map(|(id, t)| {
+                Ok(stmt.query_row([id], |r| {
                     Ok(Citation {
                         workspace: self.name.clone(),
                         document: r.get(0)?,
@@ -251,21 +284,59 @@ impl Workspace {
                         keyword_rank: t.keyword_rank,
                         semantic_rank: t.semantic_rank,
                     })
-                })
+                })?)
             })
-            .collect::<rusqlite::Result<_>>()?;
-        let next = self
-            .sequence
-            .get()
-            .checked_add(1)
-            .ok_or(StoreError::Closed)?;
+            .collect()
+    }
+
+    fn candidates(&self, hits: Vec<(i64, FusionTrace)>) -> Result<Answer, StoreError> {
+        let citations = self.cite(&hits)?;
+        // Split the 53 bits of a JS-safe integer between generation and sequence.
+        let next = self.sequence.get() + 1;
         if next >= 1 << 21 || self.generation > u32::MAX as u64 {
             return Err(StoreError::Closed);
         }
         self.sequence.set(next);
+        let query_id = (self.generation << 21) | u64::from(next);
+        let mut issued = self.issued.borrow_mut();
+        if issued.len() == ISSUED {
+            issued.pop_front();
+        }
+        issued.push_back((query_id, hits));
         Ok(Answer::Candidates {
-            query_id: (self.generation << 21) | u64::from(next),
+            query_id,
             citations,
+        })
+    }
+
+    /// Apply the configured gate to one score per candidate of `query_id`, in citation
+    /// order. Only the top candidate can become supported. Without a gate the candidates
+    /// stay unverified. Any write, another workspace or 32 newer queries retire the ID.
+    pub fn verify(&self, query_id: u64, scores: &[f32]) -> Result<Answer, StoreError> {
+        let issued = self.issued.borrow();
+        let (_, hits) = issued
+            .iter()
+            .find(|(id, _)| *id == query_id)
+            .ok_or(StoreError::Closed)?;
+        if scores.len() != hits.len() || scores.iter().any(|s| !s.is_finite()) {
+            return Err(StoreError::Invalid("scores".into()));
+        }
+        let Some(gate) = &self.config.gate else {
+            return Ok(Answer::Candidates {
+                query_id,
+                citations: self.cite(hits)?,
+            });
+        };
+        Ok(match decide(scores, gate.kind, gate.threshold) {
+            Some(top) => Answer::Supported {
+                reason: Reason::Verified,
+                citations: self.cite(&hits[top..=top])?,
+            },
+            None => Answer::InsufficientEvidence {
+                excluded_deleted: 0,
+                excluded_superseded: 0,
+                ambiguous: 0,
+            },
         })
     }
 }

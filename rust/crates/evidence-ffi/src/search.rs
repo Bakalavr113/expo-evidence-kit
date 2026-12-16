@@ -12,7 +12,6 @@ pub enum StoreError {
     Corrupt,
     Io,
     ConfigMismatch,
-    Unimplemented,
     InvalidWorkspace,
     InvalidCodePrefix,
     InvalidRequest,
@@ -38,7 +37,6 @@ impl From<store::StoreError> for StoreError {
             E::Corrupt => Self::Corrupt,
             E::Io => Self::Io,
             E::ConfigMismatch => Self::ConfigMismatch,
-            E::Unimplemented => Self::Unimplemented,
             E::Invalid(_) => Self::InvalidDocument { index: None },
             E::Stale { index } => Self::Stale { index: index as _ },
             E::Conflict { index } => Self::Conflict { index: index as _ },
@@ -175,34 +173,38 @@ fn insufficient() -> Answer {
         ambiguous: None,
     }
 }
-fn convert(a: store::Answer) -> Answer {
+/// Add each document's code for display and drop counts the caller did not compute.
+fn convert(db: &store::Workspace, a: store::Answer, counted: bool) -> Result<Answer, StoreError> {
     let hits = |cs: Vec<store::Citation>| {
         cs.into_iter()
-            .map(|c| Citation {
-                workspace: c.workspace,
-                id: c.document,
-                revision: c.revision,
-                anchor: c.anchor,
-                quote: c.quote,
-                start: c.start as _,
-                end: c.end as _,
-                keyword_rank: c.keyword_rank.map(|x| x as _),
-                semantic_rank: c.semantic_rank.map(|x| x as _),
-                code: String::new(),
+            .map(|c| {
+                Ok(Citation {
+                    code: db.code(&c.document, c.revision)?.unwrap_or_default(),
+                    workspace: c.workspace,
+                    id: c.document,
+                    revision: c.revision,
+                    anchor: c.anchor,
+                    quote: c.quote,
+                    start: c.start as _,
+                    end: c.end as _,
+                    keyword_rank: c.keyword_rank.map(|x| x as _),
+                    semantic_rank: c.semantic_rank.map(|x| x as _),
+                })
             })
-            .collect()
+            .collect::<Result<_, StoreError>>()
     };
-    match a {
+    Ok(match a {
         store::Answer::Supported { citations, .. } => Answer::Supported {
-            hits: hits(citations),
+            hits: hits(citations)?,
         },
         store::Answer::Candidates {
             query_id,
             citations,
         } => Answer::Candidates {
             query_id,
-            hits: hits(citations),
+            hits: hits(citations)?,
         },
+        store::Answer::InsufficientEvidence { .. } if !counted => insufficient(),
         store::Answer::InsufficientEvidence {
             excluded_deleted,
             excluded_superseded,
@@ -212,7 +214,26 @@ fn convert(a: store::Answer) -> Answer {
             excluded_superseded: Some(excluded_superseded as u64),
             ambiguous: Some(ambiguous as u64),
         },
-    }
+    })
+}
+#[derive(uniffi::Record)]
+pub struct Embedding {
+    pub model: String,
+    pub dimension: u32,
+}
+/// Answerability gate. `margin` compares the best two scores instead of the best alone.
+#[derive(uniffi::Record)]
+pub struct Gate {
+    pub reranker: String,
+    pub margin: bool,
+    pub threshold: f32,
+}
+#[derive(uniffi::Record)]
+pub struct Config {
+    pub ukrainian: bool,
+    pub pattern: Pattern,
+    pub embedding: Option<Embedding>,
+    pub gate: Option<Gate>,
 }
 #[derive(uniffi::Object)]
 pub struct Workspace(Mutex<Option<store::Workspace>>);
@@ -230,27 +251,36 @@ pub struct VectorChunk {
 pub fn open_workspace(
     root: String,
     name: String,
-    ukrainian: bool,
-    pattern: Pattern,
-    model: Option<String>,
-    dimension: Option<u32>,
+    config: Config,
 ) -> Result<Arc<Workspace>, StoreError> {
     if !valid(&name, 96) {
         return Err(StoreError::InvalidWorkspace);
     }
+    let (embedding_model, dimension) = config
+        .embedding
+        .map(|e| (e.model, e.dimension as usize))
+        .unzip();
     let db = store::Workspace::open(OpenOptions {
         root: root.into(),
         workspace: name,
         config: WorkspaceConfig {
-            embedding_model: model,
-            dimension: dimension.map(|d| d as usize),
-            analyzer: if ukrainian {
+            embedding_model,
+            dimension,
+            gate: config.gate.map(|g| store::GateConfig {
+                reranker: g.reranker,
+                kind: if g.margin {
+                    store::GateKind::Margin
+                } else {
+                    store::GateKind::Score
+                },
+                threshold: g.threshold,
+            }),
+            analyzer: if config.ukrainian {
                 Analyzer::Ukrainian
             } else {
                 Analyzer::Plain
             },
-            code_pattern: Some(pattern.checked()?),
-            ..Default::default()
+            code_pattern: Some(config.pattern.checked()?),
         },
     })?;
     Ok(Arc::new(Workspace(Mutex::new(Some(db)))))
@@ -335,9 +365,8 @@ impl Workspace {
         };
         loop {
             let result = self.with(|db| {
-                db.query_with_wait(&q, false)
-                    .map(convert)
-                    .map_err(query_error)
+                let answer = db.query_with_wait(&q, false).map_err(query_error)?;
+                convert(db, answer, db.requested_code(&q.text).is_some())
             });
             if !wait || q.vector.is_none() || result != Err(StoreError::Busy) {
                 return result;
@@ -394,7 +423,10 @@ impl Workspace {
         self.with(|db| db.apply_indexed(&batch, options).map_err(batch_error))
     }
     pub fn verify(&self, query_id: u64, scores: Vec<f32>) -> Result<Answer, StoreError> {
-        self.with(|db| Ok(convert(db.verify(query_id, &scores)?)))
+        self.with(|db| {
+            let answer = db.verify(query_id, &scores).map_err(query_error)?;
+            convert(db, answer, false)
+        })
     }
     pub fn query(&self, query: Query) -> Result<Answer, StoreError> {
         let Query {
@@ -414,49 +446,29 @@ impl Workspace {
             return Err(StoreError::InvalidQuery);
         }
         self.with(|db| {
-            let date = as_of.as_deref();
-            if exact {
-                let code = db.requested_code(&text).unwrap_or_default().to_owned();
-                let mut answer = convert(
-                    db.lookup_code(&store::Query {
-                        text,
-                        limit: 1,
-                        as_of,
-                        ..Default::default()
-                    })
-                    .map_err(query_error)?,
-                );
-                if let Answer::Supported { hits } = &mut answer {
-                    for hit in hits {
-                        hit.code.clone_from(&code);
-                    }
-                }
-                return Ok(answer);
+            if !exact {
+                let answer = db
+                    .keyword(&text, code.as_deref(), limit as _, as_of.as_deref())
+                    .map_err(query_error)?;
+                return convert(db, answer, false);
             }
-            let ids = db
-                .keyword_ids_at(&text, code.as_deref(), limit as _, date)
+            let code = db.requested_code(&text).unwrap_or_default().to_owned();
+            let answer = db
+                .lookup_code(&store::Query {
+                    text,
+                    limit: 1,
+                    as_of,
+                    ..Default::default()
+                })
                 .map_err(query_error)?;
-            if ids.is_empty() {
-                return Ok(insufficient());
+            let mut answer = convert(db, answer, true)?;
+            // A document can hold several codes. Show the one that was asked for.
+            if let Answer::Supported { hits } = &mut answer {
+                for hit in hits {
+                    hit.code.clone_from(&code);
+                }
             }
-            let mut hits = Vec::new();
-            for id in ids {
-                let row = db.read_row_at(&id, date)?.ok_or(StoreError::Corrupt)?;
-                let s = row.section.ok_or(StoreError::Corrupt)?;
-                hits.push(Citation {
-                    workspace: db.name().into(),
-                    id,
-                    revision: row.revision,
-                    anchor: s.anchor,
-                    code: s.code,
-                    start: 0,
-                    end: s.text.len() as _,
-                    quote: s.text,
-                    keyword_rank: None,
-                    semantic_rank: None,
-                });
-            }
-            Ok(Answer::Supported { hits })
+            Ok(answer)
         })
     }
 }

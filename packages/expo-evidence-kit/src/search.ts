@@ -1,5 +1,8 @@
 import native, { type Reply } from './ExpoEvidenceKitModule';
 import { type CodePattern, defaultCodePattern } from './codePattern';
+import { EvidenceError, request } from './request';
+
+export { EvidenceError };
 
 export type { CodePattern } from './codePattern';
 export { defaultCodePattern } from './codePattern';
@@ -40,6 +43,15 @@ export type WriteOptions = {
   /** Cancel revisions scheduled for a later date instead of failing with SCHEDULED_CONFLICT. */
   supersedeScheduled?: boolean;
 };
+/**
+ * Decides whether reranker scores support an answer. `score` needs the best score to reach
+ * the threshold, `margin` its lead over the second. Calibrate it for one reranker.
+ */
+export type Gate = { reranker: string; kind: 'score' | 'margin'; threshold: number };
+/**
+ * `supported` means one exact code match or an accepted `verify`. `candidates` are related
+ * text that nothing has verified. Never present them as an answer.
+ */
 export type SearchResult =
   | { status: 'supported'; hits: Citation[] }
   | {
@@ -83,31 +95,24 @@ export interface EvidenceIndex {
   compact(asOf: string): Promise<number>;
   /** Delete the original files kept after a v1 import. Returns whether any existed. */
   deleteV1Archive(): Promise<boolean>;
+  /**
+   * Apply the workspace gate to one score per candidate, in hit order. Returns the single
+   * supported citation or `insufficient_evidence`, and unchanged candidates without a gate.
+   * A write, another workspace or 32 newer searches retire the ID with CLOSED.
+   */
   verify(queryId: number, scores: readonly number[]): Promise<SearchResult>;
   upsert(document: EvidenceDocument, options?: WriteOptions): Promise<void>;
   remove(
     document: Pick<EvidenceDocument, 'id' | 'revision' | 'effectiveFrom'>,
     options?: WriteOptions
   ): Promise<void>;
+  /** Sources containing every word, as unverified candidates. */
   search(options: SearchOptions): Promise<SearchResult>;
   /** Return one unambiguous active document matching the workspace pattern. */
   lookupCode(options: Pick<SearchOptions, 'query' | 'signal' | 'asOf'>): Promise<SearchResult>;
   /** Remove nonmatching code postings atomically. Returns the removed posting count. */
   changeCodePattern(pattern: CodePattern): Promise<number>;
   close(): Promise<void>;
-}
-
-export class EvidenceError extends Error {
-  constructor(
-    public readonly code: string,
-    public readonly index?: number
-  ) {
-    super(
-      code === 'INVALID_CODE_PREFIX'
-        ? 'Code prefix must contain one or more ASCII letters, digits, hyphens or underscores'
-        : code
-    );
-  }
 }
 
 let generation = 0;
@@ -132,11 +137,6 @@ function enqueue<T>(job: () => Promise<T>): Promise<T> {
   );
   return result;
 }
-async function request<T>(result: Reply<T>): Promise<T> {
-  const reply = await result;
-  if ('error' in reply) throw new EvidenceError(reply.error, reply.index);
-  return reply.value;
-}
 function patternArgs({ prefix, body }: CodePattern): [string, boolean] {
   if (!/^[A-Za-z0-9_-]+$/.test(prefix)) throw new EvidenceError('INVALID_CODE_PREFIX');
   if (!['digits', 'alphanumeric', 'alnum'].includes(body))
@@ -150,6 +150,7 @@ export async function openEvidenceKit({
   ukrainian = false,
   codePattern,
   embedding,
+  gate,
 }: {
   workspace: string;
   /** Enable conservative matching of Ukrainian day inflections. */
@@ -157,9 +158,12 @@ export async function openEvidenceKit({
   /** Defaults to the literal INV- prefix and ASCII digits. */
   codePattern?: CodePattern;
   embedding?: { model: string; dimension: number };
+  /** Stored on first use. Opening with another gate fails with CONFIG_MISMATCH. */
+  gate?: Gate;
 }): Promise<EvidenceIndex> {
   if (pending >= maxPending) throw new EvidenceError('BUSY');
   const vectors = embedding && { ...embedding };
+  const decision = gate && { ...gate };
   const epoch = ++generation;
   const config = { ...(codePattern ?? defaultCodePattern) };
   const handle = await enqueue(async () => {
@@ -175,15 +179,30 @@ export async function openEvidenceKit({
           vectors.dimension > 2147483647)
       )
         throw new EvidenceError('INVALID_REQUEST');
+      if (
+        decision &&
+        (!decision.reranker.trim() ||
+          !['score', 'margin'].includes(decision.kind) ||
+          !Number.isFinite(decision.threshold))
+      )
+        throw new EvidenceError('INVALID_REQUEST');
     } catch (error) {
       await releaseCurrent();
       throw error;
     }
     currentHandle = undefined;
     currentHandle = await request(
-      vectors
-        ? native.openVectorIndex(workspace, ukrainian, ...pattern, vectors.model, vectors.dimension)
-        : native.openIndex(workspace, ukrainian, ...pattern)
+      native.openIndex(workspace, {
+        ukrainian,
+        prefix: pattern[0],
+        alphanumeric: pattern[1],
+        ...vectors,
+        ...(decision && {
+          reranker: decision.reranker,
+          margin: decision.kind === 'margin',
+          threshold: decision.threshold,
+        }),
+      })
     );
     return currentHandle;
   });

@@ -4,6 +4,7 @@ import {
   type EvidenceIndex,
   type StoredRow,
   type CodePattern,
+  type SearchResult,
 } from 'expo-evidence-kit';
 
 import { defaultCodePattern, matchesCode } from '../src/codePattern';
@@ -106,17 +107,22 @@ export async function librarySearch(
   const prefixInput = new RegExp(prefix, 'gi');
   const demoId = ids.find((id) => id.toLowerCase() === query.toLowerCase());
   let hits: Citation[];
+  // Browsing and opening a source by its ID make no claim, so they have no status.
+  let status: SearchResult['status'] | undefined;
   if (!query) {
     const rows = await Promise.all(ids.map((id) => db.read(id)));
     hits = rows.flatMap((row) => display(workspace, row));
   } else if (prefix && prefixInput.test(query)) {
-    hits = (await db.lookupCode({ query: query.replace(prefixInput, prefix), signal })).hits;
+    ({ hits, status } = await db.lookupCode({
+      query: query.replace(prefixInput, prefix),
+      signal,
+    }));
   } else if (demoId) {
     hits = display(workspace, await db.read(demoId));
   } else {
-    hits = (await db.search({ query, signal })).hits;
+    ({ hits, status } = await db.search({ query, signal }));
   }
-  return { hits, removed: [...db.removed.values()] };
+  return { hits, status, removed: [...db.removed.values()] };
 }
 
 export async function change(

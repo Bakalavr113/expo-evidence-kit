@@ -11,6 +11,7 @@ mod query;
 mod tiles;
 mod vectors;
 mod write;
+pub use evidence_core::gate::GateKind;
 use std::{fmt, path::PathBuf};
 pub use vectors::VectorUpdate;
 
@@ -31,14 +32,6 @@ pub enum CodeBody {
     /// One or more ASCII letters or digits.
     #[serde(alias = "alnum")]
     Alphanumeric,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum GateKind {
-    /// Top reranker score must reach the threshold.
-    Score,
-    /// Top score minus second score must reach the threshold.
-    Margin,
 }
 
 /// Answerability gate (decision 021). Model IDs are recorded with the workspace.
@@ -195,7 +188,6 @@ pub enum StoreError {
     Io,
     /// Stored models, dimension or code pattern differ from the requested configuration.
     ConfigMismatch,
-    Unimplemented,
 }
 
 impl fmt::Display for StoreError {
@@ -230,13 +222,13 @@ pub struct Workspace {
     generation: u64,
     sequence: std::cell::Cell<u32>,
     scope: std::cell::RefCell<Option<query::Scope>>,
+    issued: std::cell::RefCell<std::collections::VecDeque<query::Issued>>,
     reader: rusqlite::Connection,
     writer: rusqlite::Connection,
     _lock: std::fs::File,
 }
 
 impl Workspace {
-    // Split the 53 bits of a JS-safe integer between generation and sequence.
     fn next_generation() -> u64 {
         use std::sync::atomic::{AtomicU64, Ordering};
         static NEXT: AtomicU64 = AtomicU64::new(1);
@@ -248,17 +240,6 @@ impl Workspace {
         self.generation = Self::next_generation();
         self.sequence.set(0);
         self.scope.take();
-    }
-
-    /// Apply the configured gate to reranker scores for the candidates of `query_id`.
-    pub fn verify(&self, query_id: u64, _scores: &[f32]) -> Result<Answer, StoreError> {
-        let sequence = query_id & ((1 << 21) - 1);
-        if query_id >> 21 != self.generation
-            || sequence == 0
-            || sequence > u64::from(self.sequence.get())
-        {
-            return Err(StoreError::Closed);
-        }
-        Err(StoreError::Unimplemented)
+        self.issued.take();
     }
 }

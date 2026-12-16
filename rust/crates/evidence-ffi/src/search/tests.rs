@@ -4,17 +4,18 @@ use std::{
     path::{Path, PathBuf},
 };
 fn open(root: &Path, name: String, uk: bool) -> Result<Arc<Workspace>, StoreError> {
-    open_workspace(
-        root.to_string_lossy().into(),
-        name,
-        uk,
-        Pattern {
-            prefix: "INV-".into(),
+    open_workspace(root.to_string_lossy().into(), name, config(uk, "INV-"))
+}
+fn config(ukrainian: bool, prefix: &str) -> Config {
+    Config {
+        ukrainian,
+        pattern: Pattern {
+            prefix: prefix.into(),
             alphanumeric: false,
         },
-        None,
-        None,
-    )
+        embedding: None,
+        gate: None,
+    }
 }
 fn batch(row: Row) -> Change {
     Change {
@@ -41,9 +42,9 @@ impl Workspace {
             limit,
             ..Default::default()
         })? {
-            Answer::Supported { hits } => Ok(hits),
+            Answer::Candidates { hits, .. } => Ok(hits),
             Answer::InsufficientEvidence { .. } => Ok(vec![]),
-            _ => panic!("unexpected candidates"),
+            _ => panic!("keyword matches are never supported"),
         }
     }
 }
@@ -305,10 +306,10 @@ fn change_pattern_and_close() {
     let db = open_workspace(
         root.0.to_string_lossy().into(),
         "shop".into(),
-        false,
-        pattern("PO-"),
-        None,
-        None,
+        Config {
+            pattern: pattern("PO-"),
+            ..config(false, "INV-")
+        },
     )
     .unwrap();
     let Answer::Supported { hits } = db
@@ -359,7 +360,9 @@ fn atomic_batches_and_dates() {
             })
         };
         assert_eq!(query("bad"), Err(StoreError::InvalidQuery));
-        let Answer::Supported { hits } = query("2025-03-01").unwrap() else {
+        let (Answer::Supported { hits } | Answer::Candidates { hits, .. }) =
+            query("2025-03-01").unwrap()
+        else {
             panic!()
         };
         assert_eq!(hits[0].quote, "late");
@@ -473,7 +476,9 @@ fn dated_deletion_hides_both_exact_and_keyword_matches() {
             })
             .unwrap()
         };
-        assert!(matches!(search("2025-01-31"), Answer::Supported { .. }));
+        let found = search("2025-01-31");
+        assert_eq!(matches!(found, Answer::Supported { .. }), exact);
+        assert_eq!(matches!(found, Answer::Candidates { .. }), !exact);
         assert!(matches!(
             search("2025-02-01"),
             Answer::InsufficientEvidence { .. }
@@ -565,13 +570,13 @@ fn vectors_round_trip_through_mobile_records() {
     let db = open_workspace(
         root.0.to_string_lossy().into(),
         "hotel".into(),
-        false,
-        Pattern {
-            prefix: "INV-".into(),
-            alphanumeric: false,
+        Config {
+            embedding: Some(Embedding {
+                model: "fixture".into(),
+                dimension: 2,
+            }),
+            ..config(false, "INV-")
         },
-        Some("fixture".into()),
-        Some(2),
     )
     .unwrap();
     db.write(row(1, "payment due")).unwrap();
@@ -653,4 +658,63 @@ fn lookup_code_never_falls_through_to_candidates() {
     second.id = "second".into();
     db.write(second).unwrap();
     assert_eq!(db.query(query("payment INV-418")), Ok(refused(2)));
+}
+
+#[test]
+fn only_exact_codes_and_accepted_scores_are_supported() {
+    let root = Temp::new("supported");
+    let gated = |threshold| Config {
+        gate: Some(Gate {
+            reranker: "fixture".into(),
+            margin: false,
+            threshold,
+        }),
+        ..config(false, "INV-")
+    };
+    let path = root.0.to_string_lossy().into_owned();
+    let db = open_workspace(path.clone(), "hotel".into(), gated(0.5)).unwrap();
+    db.write(row(1, "payment due INV-418")).unwrap();
+    let ask = |text: &str, code: Option<&str>, exact| Query {
+        text: text.into(),
+        code: code.map(Into::into),
+        limit: 5,
+        exact,
+        ..Default::default()
+    };
+    let unverified = [
+        db.query(ask("payment", None, false)),
+        db.query(ask("payment", Some("INV-418"), false)),
+        db.query(ask("", Some("INV-418"), false)),
+        db.query(ask("INV-418", None, false)),
+        db.hybrid(ask("payment", None, false), None, false),
+    ];
+    for answer in unverified {
+        let Ok(Answer::Candidates { query_id, hits }) = answer else {
+            panic!("{answer:?}")
+        };
+        assert_eq!((hits.len(), hits[0].code.as_str()), (1, "INV-418"));
+        let verified = db.verify(query_id, vec![0.75]).unwrap();
+        let Answer::Supported { hits: cited } = verified else {
+            panic!("{verified:?}")
+        };
+        assert_eq!(cited, hits);
+        assert_eq!(db.verify(query_id, vec![0.25]), Ok(insufficient()));
+        assert_eq!(db.verify(query_id, vec![]), Err(StoreError::InvalidQuery));
+    }
+    for answer in [
+        db.query(ask("INV-418", None, true)),
+        db.hybrid(ask("INV-418", None, false), None, false),
+    ] {
+        assert!(matches!(answer, Ok(Answer::Supported { .. })), "{answer:?}");
+    }
+    // Nothing counted the excluded sources here, so do not claim there were none.
+    assert_eq!(
+        db.hybrid(ask("absent", None, false), None, false),
+        Ok(insufficient())
+    );
+    drop(db);
+    assert_eq!(
+        open_workspace(path, "hotel".into(), gated(0.25)).err(),
+        Some(StoreError::ConfigMismatch)
+    );
 }

@@ -18,6 +18,13 @@ beforeEach(() => {
   mockRequest.mockReset().mockResolvedValue({ value: 1 });
 });
 
+const config = (changes = {}) => ({
+  ukrainian: false,
+  prefix: 'INV-',
+  alphanumeric: false,
+  ...changes,
+});
+
 test('scopes writes and exact metadata queries to the native handle', async () => {
   const index = await openEvidenceKit({ workspace: 'hotel' });
   await index.upsert({ id: 'doc', revision: 2, text: 'Київ' });
@@ -61,7 +68,7 @@ test('account changes discard late native results and stale cleanup', async () =
   await expect(pending).rejects.toMatchObject({ code: 'CLOSED' });
   const other = await next;
   await index.close();
-  expect(mockRequest).toHaveBeenLastCalledWith('openIndex', 'restaurant', false, 'INV-', false);
+  expect(mockRequest).toHaveBeenLastCalledWith('openIndex', 'restaurant', config());
   await other.close();
 });
 
@@ -92,7 +99,7 @@ test('rejects oversized payloads and limits outstanding writes before native dis
 
 test('opts into Ukrainian analysis and reports native write conflicts without retrying', async () => {
   const index = await openEvidenceKit({ workspace: 'hotel', ukrainian: true });
-  expect(mockRequest).toHaveBeenLastCalledWith('openIndex', 'hotel', true, 'INV-', false);
+  expect(mockRequest).toHaveBeenLastCalledWith('openIndex', 'hotel', config({ ukrainian: true }));
   mockRequest.mockResolvedValueOnce({ error: 'CONFLICT' });
   await expect(index.upsert({ id: 'a', revision: 1, text: 'три дні' })).rejects.toMatchObject({
     code: 'CONFLICT',
@@ -132,7 +139,11 @@ test('migration count is scoped to the current workspace handle', async () => {
 test('opens, looks up and changes patterns on the current native handle', async () => {
   const codePattern = { prefix: 'PO-', body: 'alphanumeric' } as const;
   const index = await openEvidenceKit({ workspace: 'orders', codePattern });
-  expect(mockRequest).toHaveBeenLastCalledWith('openIndex', 'orders', false, 'PO-', true);
+  expect(mockRequest).toHaveBeenLastCalledWith(
+    'openIndex',
+    'orders',
+    config({ prefix: 'PO-', alphanumeric: true })
+  );
   await index.lookupCode({ query: 'Where is PO-A7?' });
   expect(mockRequest).toHaveBeenLastCalledWith('queryIndex', 1, {
     query: 'Where is PO-A7?',
@@ -239,13 +250,9 @@ test('backfills dated chunks and snapshots vector inputs', async () => {
     embedding: { model: 'test', dimension: 2 },
   });
   expect(mockRequest).toHaveBeenLastCalledWith(
-    'openVectorIndex',
+    'openIndex',
     'hotel',
-    false,
-    'INV-',
-    false,
-    'test',
-    2
+    config({ model: 'test', dimension: 2 })
   );
   await index.missingVectors(2, '2026-03-01');
   expect(mockRequest).toHaveBeenLastCalledWith('missingVectors', 1, 2, '2026-03-01');
@@ -312,4 +319,19 @@ test('a waiting vector query releases the queue for keyword and exact requests',
     loaded = true;
   }
   await expect(pendingSearch).resolves.toMatchObject({ status: 'insufficient_evidence' });
+});
+
+test('passes the gate to the workspace and rejects an unusable one', async () => {
+  const gate = { reranker: 'fixture', kind: 'margin', threshold: 0.25 } as const;
+  const index = await openEvidenceKit({ workspace: 'gated', gate });
+  expect(mockRequest).toHaveBeenLastCalledWith(
+    'openIndex',
+    'gated',
+    config({ reranker: 'fixture', margin: true, threshold: 0.25 })
+  );
+  await index.close();
+  for (const bad of [{ reranker: ' ' }, { kind: 'best' }, { threshold: NaN }])
+    await expect(
+      openEvidenceKit({ workspace: 'gated', gate: { ...gate, ...bad } as typeof gate })
+    ).rejects.toMatchObject({ code: 'INVALID_REQUEST' });
 });

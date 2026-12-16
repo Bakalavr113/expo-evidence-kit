@@ -336,7 +336,10 @@ fn commits_during_load_override_stale_pages_and_invalidate_queries() {
         let Answer::Candidates { query_id, .. } = db.query(&keyword).unwrap() else {
             panic!()
         };
-        assert_eq!(db.verify(query_id, &[]), Err(StoreError::Unimplemented));
+        assert_eq!(
+            db.verify(query_id, &[]),
+            Err(StoreError::Invalid("scores".into()))
+        );
         query_id
     };
     let old = issued(&ws);

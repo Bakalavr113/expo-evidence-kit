@@ -1,4 +1,4 @@
-import type { Citation } from 'expo-evidence-kit';
+import type { Citation, SearchResult } from 'expo-evidence-kit';
 import { sources, workspaces, change, openLibrary, librarySearch, type Library } from './library';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -59,6 +59,7 @@ function Library({
   const [generation, refresh] = useState(0);
   const [searching, setSearching] = useState(false);
   const [hits, setHits] = useState<Citation[]>([]);
+  const [status, setStatus] = useState<SearchResult['status']>();
   const [query, setQuery] = useState('');
   const [ready, setReady] = useState(false);
   const [error, setError] = useState('');
@@ -102,6 +103,7 @@ function Library({
       .then((result) => {
         if (controller.signal.aborted) return;
         setHits(result.hits);
+        setStatus(result.status);
         setRemoved(result.removed);
         setElapsed(performance.now() - start);
         setError('');
@@ -304,6 +306,12 @@ function Library({
                     <Button light label="Restore original sample" action={() => mutate(row)} />
                   </View>
                 ))}
+            {!searching && status === 'candidates' && (
+              <Text style={s.caption}>Related text. Not verified as an answer.</Text>
+            )}
+            {!searching && status === 'supported' && (
+              <Text style={s.caption}>Exact code match in the current revision.</Text>
+            )}
             {hits.map((hit, i) => (
               <Pressable
                 accessibilityRole="button"
@@ -389,12 +397,13 @@ function MemoryRun() {
   );
 }
 function CodeRun() {
-  const [message, setMessage] = useState('Checking purchase orders…');
+  const [message, setMessage] = useState('Running checks…');
   useEffect(() => {
-    import('./codeProbe')
-      .then(({ codeProbe }) => codeProbe())
-      .then(setMessage)
-      .catch((error) => setMessage(String(error)));
+    const run =
+      process.env.EXPO_PUBLIC_GATE_PROBE === '1'
+        ? import('./gateProbe').then(({ gateProbe }) => gateProbe(setMessage))
+        : import('./codeProbe').then(({ codeProbe }) => codeProbe());
+    run.then(setMessage).catch((error) => setMessage(String(error)));
   }, []);
   return (
     <View style={{ flex: 1, justifyContent: 'center', padding: 32, backgroundColor: 'white' }}>
@@ -404,7 +413,8 @@ function CodeRun() {
 }
 
 export default function App() {
-  if (process.env.EXPO_PUBLIC_CODE_PROBE === '1') return <CodeRun />;
+  if (process.env.EXPO_PUBLIC_CODE_PROBE === '1' || process.env.EXPO_PUBLIC_GATE_PROBE === '1')
+    return <CodeRun />;
   if (process.env.EXPO_PUBLIC_MEMORY_PROBE === '1' || process.env.EXPO_PUBLIC_STORAGE_PROBE === '1')
     return <MemoryRun />;
   return (

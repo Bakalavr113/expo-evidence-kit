@@ -42,7 +42,8 @@ async function rules() {
       twins.status === 'insufficient_evidence' && twins.ambiguousDocuments === 2,
       'ambiguous code'
     );
-    expect((await db.search({ query: 'обʼєкт' })).hits[0]?.id === 'a', 'apostrophe');
+    const words = await db.search({ query: 'обʼєкт' });
+    expect(words.hits[0]?.id === 'a' && words.status === 'candidates', 'apostrophe');
     expect((await db.compact('2027-01-01')) === 1, 'compact');
     await refused(db.search({ query: 'days', asOf: '2026-12-31' }), 'HISTORY_COMPACTED');
     await db.upsert({ ...terms, revision: 3, text: '10 days' }, { supersedeScheduled: true });

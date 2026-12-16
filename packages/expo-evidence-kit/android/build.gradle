@@ -25,4 +25,11 @@ android.sourceSets.main {
 
 dependencies {
   implementation 'net.java.dev.jna:jna:5.17.0@aar'
+  // Opt in with the config plugin: ["expo-evidence-kit", { "reranker": true }].
+  def onnxruntime = 'com.microsoft.onnxruntime:onnxruntime-android:1.30.0'
+  if (findProperty('evidencekit.reranker') == 'true') {
+    implementation onnxruntime
+  } else {
+    compileOnly onnxruntime
+  }
 }

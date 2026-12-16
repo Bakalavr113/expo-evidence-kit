@@ -8,7 +8,7 @@ An independent Rust retrieval engine and Expo development module for apps that s
 
 When invoice `INV-418` changes from 30 days to 14 days, the app should show the new clause, keep another account's terms separate, and stop showing the clause after deletion. The [acceptance suite](fixtures/cases.json) exercises that sequence against a desktop reference, typed Rust workspaces and the Expo SQLite QA adapter.
 
-**Development status** · The example opens a local library. Edit a section, search for `payment` or `Київ`, switch accounts and reopen the app. **Compare** runs a separate exact vector benchmark in Rust and TypeScript. The Expo API can retrieve unverified hybrid candidates using host-supplied embeddings. Model inference and npm distribution are pending.
+**Development status** · The example opens a local library. Edit a section, search for `payment` or `Київ`, switch accounts and reopen the app. **Compare** runs a separate exact vector benchmark in Rust and TypeScript. The Expo API can retrieve unverified hybrid candidates using host-supplied embeddings. An optional [on-device reranker](packages/expo-evidence-kit/README.md#verified-answers) decides whether a candidate answers the question. The host supplies embeddings. npm distribution is pending.
 
 | iPhone 17 · Library | Pixel 8 Pro · Search | Pixel 8 Pro · Compare |
 |:--:|:--:|:--:|
@@ -27,14 +27,14 @@ try {
     id: 'terms', revision: 2, code: 'INV-418', anchor: 'p2',
     text: 'Payment is due in 14 days.',
   });
-  const result = await index.search({ query: 'payment', code: 'INV-418', limit: 5 });
-  console.log(result.status, result.hits[0]?.quote);
+  const result = await index.lookupCode({ query: 'When is INV-418 due?' });
+  console.log(result.status, result.hits[0]?.quote); // supported Payment is due in 14 days.
 } finally {
   await index.close();
 }
 ```
 
-Use `await index.lookupCode({ query: 'When is INV-418 due?' })` for one invoice. It extracts a standalone uppercase `INV-` followed by ASCII digits and ignores surrounding prose. Leading zeros matter. Repeated copies of the same code are fine. Missing codes, multiple distinct valid codes or multiple active records with that code return `insufficient_evidence`. Only exact metadata counts. Use `search` for keyword matching. When several active documents share the code, `ambiguousDocuments` gives their number. For purchase orders, switch the example to Purchasing and try `Where is PO-A7?`. See [workspace code patterns](packages/expo-evidence-kit/README.md#code-patterns).
+Use `await index.lookupCode({ query: 'When is INV-418 due?' })` for one invoice. It extracts a standalone uppercase `INV-` followed by ASCII digits and ignores surrounding prose. Leading zeros matter. Repeated copies of the same code are fine. Missing codes, multiple distinct valid codes or multiple active records with that code return `insufficient_evidence`. Only exact metadata counts. Use `search` for keyword matching. Its hits are `candidates`, related text that nothing has verified. When several active documents share the code, `ambiguousDocuments` gives their number. For purchase orders, switch the example to Purchasing and try `Where is PO-A7?`. See [workspace code patterns](packages/expo-evidence-kit/README.md#code-patterns).
 
 All query words must match. BM25 ranks eligible sections before the result limit. The optional code filter uses exact equality. Each result quotes one complete section and includes the workspace, ID, revision, anchor and UTF-8 byte range. Opening a workspace invalidates the previous handle. SQLite persists revisions, tombstones and FTS5 postings in a separate database per workspace.
 
