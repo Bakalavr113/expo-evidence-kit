@@ -153,6 +153,7 @@ impl Workspace {
             name,
             generation: Self::next_generation(),
             sequence: Default::default(),
+            scope: Default::default(),
             index: crate::tiles::Index::start(&path, &opened.writer, config.dimension)?,
             config,
             reader: opened.reader,

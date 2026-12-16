@@ -108,35 +108,62 @@ fn fused(c: &mut Criterion) {
             ..Default::default()
         },
     );
+    let mut seed = 42_u32;
+    let mut vector = || -> Vec<f32> {
+        (0..384)
+            .map(|_| {
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                (seed >> 16) as f32 - 32768.
+            })
+            .collect()
+    };
+    let question = vector();
     let mut start = 0;
     for n in [1000, 10000, 100000] {
         while start < n {
             ws.apply(
                 &(start..start + 100)
                     .map(|id| {
-                        whole(
-                            &id.to_string(),
-                            1,
-                            "Payment due",
-                            &[],
-                            None,
-                            Some(vec![1.; 384]),
-                        )
+                        // One chunk in a hundred holds the rare term, all hold the common one.
+                        let text = if id % 100 == 0 {
+                            "Payment due, rare clause"
+                        } else {
+                            "Payment due"
+                        };
+                        whole(&id.to_string(), 1, text, &[], None, Some(vector()))
                     })
                     .collect::<Vec<_>>(),
             )
             .unwrap();
             start += 100;
         }
-        let q = Query {
-            text: "payment absent".into(),
-            vector: Some(vec![1.; 384]),
+        let query = |text: &str, date: &str| Query {
+            text: text.into(),
+            vector: Some(question.clone()),
             limit: 5,
+            as_of: Some(date.into()),
             ..Default::default()
         };
-        assert!(matches!(ws.query(&q).unwrap(), Answer::Candidates { .. }));
-        group.bench_function(BenchmarkId::from_parameter(n), |b| {
-            b.iter(|| ws.query(&q).unwrap())
+        let common = query("payment absent", "2026-01-01");
+        let rare = query("rare absent", "2026-01-01");
+        // Another date each time, as after a write: eligibility cannot be reused.
+        let other = query("rare absent", "2026-01-02");
+        assert!(matches!(
+            ws.query(&common).unwrap(),
+            Answer::Candidates { .. }
+        ));
+        group.bench_function(BenchmarkId::new("common", n), |b| {
+            b.iter(|| ws.query(&common).unwrap())
+        });
+        group.bench_function(BenchmarkId::new("rare", n), |b| {
+            b.iter(|| ws.query(&rare).unwrap())
+        });
+        let mut turn = false;
+        group.bench_function(BenchmarkId::new("rare_new_scope", n), |b| {
+            b.iter(|| {
+                turn = !turn;
+                ws.query(if turn { &other } else { &rare }).unwrap()
+            })
         });
     }
     group.finish();

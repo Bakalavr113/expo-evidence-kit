@@ -1,4 +1,4 @@
-import { EvidenceError, openEvidenceKit } from 'expo-evidence-kit';
+import { EvidenceError, openEvidenceKit, type Citation } from 'expo-evidence-kit';
 
 import { librarySearch, openLibrary } from './library';
 
@@ -55,6 +55,53 @@ async function rules() {
   }
 }
 
+// Backfill and hybrid ranking with toy two-dimensional vectors instead of a model.
+async function hybrid() {
+  const open = () =>
+    openEvidenceKit({ workspace: '__hybrid', embedding: { model: 'probe', dimension: 2 } });
+  const words = { query: 'payment', vector: [1, 0] };
+  let db = await open();
+  try {
+    await db.apply([
+      { type: 'upsert', id: 'meaning', revision: 1, text: 'Pay within two weeks' },
+      { type: 'upsert', id: 'words', revision: 1, text: 'payment desk' },
+      { type: 'upsert', id: 'words', revision: 2, text: 'payment', effectiveFrom: '2027-01-01' },
+    ]);
+    const found = async (asOf?: string) => {
+      const result = await db.hybrid({ ...words, asOf });
+      expect(result.status === 'candidates', 'unverified status');
+      return result.hits;
+    };
+    const missing = await db.missingVectors(100);
+    if (missing.length) {
+      expect(missing.length === 2, 'undated chunks');
+      const [chunk] = missing.filter(({ id }) => id === 'meaning');
+      const update = { ...chunk, vector: [1, 0] };
+      await refused(db.setVectors([update, { ...update, id: 'unknown' }]), 'INVALID_DOCUMENT', 1);
+      await db.setVectors([update]);
+    }
+    const [late] = await db.missingVectors(100, '2027-01-01');
+    expect(late?.revision === 2, 'scheduled chunk');
+    await refused(db.missingVectors(1, '2027-13-01'), 'INVALID_QUERY');
+    const hits = await found();
+    // Equal scores: source order decides. An absent rank must be undefined, not null.
+    expect(hits.map(({ id }) => id).join() === 'meaning,words', 'tie order');
+    expect(hits[0].semanticRank === 1 && hits[0].keywordRank === undefined, 'semantic rank');
+    expect(hits[1].keywordRank === 1 && hits[1].semanticRank === undefined, 'keyword rank');
+    expect((await found('2027-01-01'))[1].revision === 2, 'dated candidates');
+    expect((await db.lookupCode({ query: 'payment' })).status !== 'candidates', 'literal lookup');
+    await db.close();
+    db = await open();
+    // Native dictionaries have no stable key order, so compare sorted fields.
+    const fields = (list: Citation[]) =>
+      JSON.stringify(list.map((hit) => Object.entries(hit).sort(([a], [b]) => a.localeCompare(b))));
+    const [before, after] = [fields(hits), fields(await found())];
+    expect(before === after, 'reopened index: ' + before + ' became ' + after);
+  } finally {
+    await db.close();
+  }
+}
+
 // Release QA on a fresh synthetic install. Exercise the same path as the Library screen.
 export async function codeProbe() {
   const workspace = 'Purchasing';
@@ -84,7 +131,8 @@ export async function codeProbe() {
     }
   }
   await rules();
-  const message = 'Codes, schedules, erasure and refusal reasons passed';
+  await hybrid();
+  const message = 'Codes, schedules, erasure, refusals and hybrid search passed';
   console.info('Evidence probe', message);
   return message;
 }

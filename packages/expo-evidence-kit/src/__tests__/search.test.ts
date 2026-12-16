@@ -267,6 +267,26 @@ test('backfills dated chunks and snapshots vector inputs', async () => {
   });
 });
 
+test('rejects bad backfill input before the bridge and names the update', async () => {
+  const index = await openEvidenceKit({
+    workspace: 'hotel',
+    embedding: { model: 'test', dimension: 2 },
+  });
+  const calls = mockRequest.mock.calls.length;
+  const chunk = { id: 'a', revision: 1, anchor: 'body', start: 0, end: 3 };
+  await expect(
+    index.setVectors([
+      { ...chunk, vector: [1, 0] },
+      { ...chunk, vector: [1] },
+    ])
+  ).rejects.toMatchObject({ code: 'INVALID_DOCUMENT', index: 1 });
+  await expect(index.missingVectors(1, 'today')).rejects.toMatchObject({ code: 'INVALID_QUERY' });
+  await expect(index.hybrid({ query: 'due', asOf: 'today' })).rejects.toMatchObject({
+    code: 'INVALID_QUERY',
+  });
+  expect(mockRequest.mock.calls.length).toBe(calls);
+});
+
 test('a waiting vector query releases the queue for keyword and exact requests', async () => {
   const index = await openEvidenceKit({
     workspace: 'loading',

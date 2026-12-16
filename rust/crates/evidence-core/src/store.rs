@@ -215,9 +215,10 @@ impl VectorStore {
     }
 }
 
-// Independent f64 lanes preserve scalar rounding. LLVM can use NEON on ARM64.
+/// Dot products of one interleaved eight-row tile with a query of the same dimension.
+/// Independent f64 lanes preserve scalar rounding. LLVM can use NEON on ARM64.
 #[inline(never)]
-fn tile_scores(tile: &[[f32; 8]], query: &[f32]) -> [f64; 8] {
+pub fn tile_scores(tile: &[[f32; 8]], query: &[f32]) -> [f64; 8] {
     let mut scores = [0.; 8];
     for (row, &q) in tile.iter().zip(query) {
         for lane in 0..8 {

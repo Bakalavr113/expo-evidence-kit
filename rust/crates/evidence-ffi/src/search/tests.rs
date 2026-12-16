@@ -578,6 +578,23 @@ fn vectors_round_trip_through_mobile_records() {
     let mut batch = db.missing_vectors(1, None).unwrap();
     assert_eq!(batch[0].quote, "payment due");
     batch[0].vector = vec![0., 1.];
+    assert_eq!(
+        db.missing_vectors(1, Some("2026-13-01".into())).err(),
+        Some(StoreError::InvalidQuery)
+    );
+    let unknown = VectorChunk {
+        id: "unknown".into(),
+        revision: 1,
+        anchor: "p2".into(),
+        start: 0,
+        end: 1,
+        quote: String::new(),
+        vector: vec![0., 1.],
+    };
+    assert_eq!(
+        db.set_vectors(vec![unknown]),
+        Err(StoreError::InvalidDocument { index: Some(0) })
+    );
     db.set_vectors(batch).unwrap();
     assert!(db.missing_vectors(1, None).unwrap().is_empty());
     let Answer::Candidates { hits, .. } = db

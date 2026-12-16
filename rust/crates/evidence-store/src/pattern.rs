@@ -12,6 +12,17 @@ impl CodePattern {
         })
     }
 
+    /// A token that starts like a code, in any case, and has no body or one with digits.
+    /// Other words such as `po-box` or `Expo-2026` stay searchable.
+    pub(crate) fn resembles(&self, token: &str) -> bool {
+        let n = self.prefix.len();
+        self.prefix.ends_with(['-', '_'])
+            && token
+                .get(..n)
+                .is_some_and(|head| head.eq_ignore_ascii_case(&self.prefix))
+            && (token.len() == n || token[n..].chars().any(char::is_numeric))
+    }
+
     pub(crate) fn encoded(&self) -> Result<String, StoreError> {
         if self.prefix.is_empty() {
             return Err(StoreError::Invalid("code prefix must not be empty".into()));

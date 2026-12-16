@@ -229,6 +229,7 @@ pub struct Workspace {
     index: tiles::Index,
     generation: u64,
     sequence: std::cell::Cell<u32>,
+    scope: std::cell::RefCell<Option<query::Scope>>,
     reader: rusqlite::Connection,
     writer: rusqlite::Connection,
     _lock: std::fs::File,
@@ -242,9 +243,11 @@ impl Workspace {
         NEXT.fetch_add(1, Ordering::Relaxed)
     }
 
+    /// Call after every commit. Old query IDs and the cached scope no longer apply.
     fn invalidate_queries(&mut self) {
         self.generation = Self::next_generation();
         self.sequence.set(0);
+        self.scope.take();
     }
 
     /// Apply the configured gate to reranker scores for the candidates of `query_id`.

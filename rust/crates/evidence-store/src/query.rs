@@ -1,6 +1,7 @@
-use crate::{Answer, Citation, Query, Reason, StoreError, Workspace};
+use crate::{Answer, Citation, Query, Reason, StoreError, Workspace, tiles::Best};
 use evidence_core::lexical::code_tokens;
 use rusqlite::params;
+use std::collections::HashMap;
 
 // Start with documents carrying the literal, then resolve their current revision
 // across ALL codes, including tombstones. Future occurrences do not count.
@@ -16,6 +17,24 @@ FROM history h JOIN revisions r ON r.document=h.document AND r.revision=(
  SELECT max(revision) FROM revisions WHERE document=h.document
  AND (effective_from IS NULL OR effective_from<=?2)
 )";
+
+// The one definition of eligibility for both channels. Source order breaks ties.
+const SCOPE: &str = "
+SELECT c.rowid FROM chunks c WHERE c.revision=(
+ SELECT max(revision) FROM revisions WHERE document=c.document
+ AND (effective_from IS NULL OR effective_from<=?1))
+AND NOT EXISTS(SELECT 1 FROM json_each(?2) f WHERE NOT EXISTS(
+ SELECT 1 FROM codes k WHERE k.document=c.document
+ AND k.revision=c.revision AND k.code=f.value))
+ORDER BY c.document,c.revision,c.ordinal";
+
+/// Eligible chunks for one date and code filter, with their position in source order.
+#[derive(Debug)]
+pub(crate) struct Scope {
+    as_of: Option<String>,
+    codes: Vec<String>,
+    order: HashMap<i64, u32>,
+}
 
 impl Workspace {
     /// The single distinct code mentioned in `text`, if there is exactly one.
@@ -48,21 +67,12 @@ impl Workspace {
             ambiguous: 0,
         };
         let Some(code) = self.requested_code(&q.text) else {
-            // Do not turn malformed or multiple identifier lookups into partial FTS matches.
-            if let Some(pattern) = &self.config.code_pattern {
-                let prefix = pattern.prefix.to_ascii_lowercase();
-                if code_tokens(&q.text).any(|t| {
-                    pattern.matches(t)
-                        || (prefix.ends_with('-')
-                            && (t.to_ascii_lowercase().contains(&prefix)
-                                || t.split_once('-').is_some_and(|(head, body)| {
-                                    head.chars().count() + 1 == prefix.len()
-                                        && !head.is_ascii()
-                                        && body.chars().any(|c| c.is_numeric())
-                                })))
-                }) {
-                    return Ok(empty);
-                }
+            let malformed = self.config.code_pattern.as_ref().is_some_and(|pattern| {
+                code_tokens(&q.text).any(|t| pattern.matches(t) || pattern.resembles(t))
+            });
+            // Several codes or a mistyped one must not become a partial text match.
+            if malformed {
+                return Ok(empty);
             }
             return self.hybrid(q, vector.as_deref(), wait, empty);
         };
@@ -155,6 +165,30 @@ impl Workspace {
             ambiguous: if matching > 1 { matching } else { 0 },
         })
     }
+
+    /// Keep the latest scope until a write. Repeated questions usually share it.
+    fn load_scope(&self, q: &Query) -> Result<(), StoreError> {
+        if matches!(&*self.scope.borrow(), Some(s) if s.as_of == q.as_of && s.codes == q.codes) {
+            return Ok(());
+        }
+        let codes =
+            serde_json::to_string(&q.codes).map_err(|_| StoreError::Invalid("codes".into()))?;
+        let mut order = HashMap::new();
+        let mut stmt = self.reader.prepare_cached(SCOPE)?;
+        let mut rows = stmt.query(params![q.as_of, codes])?;
+        while let Some(row) = rows.next()? {
+            let next = u32::try_from(order.len())
+                .map_err(|_| StoreError::Invalid("workspace size".into()))?;
+            order.insert(row.get(0)?, next);
+        }
+        self.scope.replace(Some(Scope {
+            as_of: q.as_of.clone(),
+            codes: q.codes.clone(),
+            order,
+        }));
+        Ok(())
+    }
+
     fn hybrid(
         &self,
         q: &Query,
@@ -169,15 +203,10 @@ impl Workspace {
         if vector.is_some() {
             self.index.ready(wait)?;
         }
-        let codes =
-            serde_json::to_string(&q.codes).map_err(|_| StoreError::Invalid("codes".into()))?;
-        let scope = "c.revision=(
-            SELECT max(revision) FROM revisions WHERE document=c.document
-            AND (effective_from IS NULL OR effective_from<=?1))
-            AND NOT EXISTS(SELECT 1 FROM json_each(?2) f WHERE NOT EXISTS(
-                SELECT 1 FROM codes k WHERE k.document=c.document
-                AND k.revision=c.revision AND k.code=f.value))";
-        let mut keyword = Vec::<i64>::new();
+        self.load_scope(q)?;
+        let cached = self.scope.borrow();
+        let order = &cached.as_ref().ok_or(StoreError::Corrupt)?.order;
+        let mut keyword = Best::default();
         let terms = self
             .config
             .terms(&q.text)
@@ -186,28 +215,20 @@ impl Workspace {
             .collect::<Vec<_>>()
             .join(" OR ");
         if !terms.is_empty() {
-            let mut stmt = self.reader.prepare_cached(&format!(
-                "SELECT c.rowid FROM chunk_terms JOIN chunks c ON c.rowid=chunk_terms.rowid
-                 WHERE chunk_terms MATCH ?3 AND {scope}
-                 ORDER BY bm25(chunk_terms),c.document,c.ordinal LIMIT 50"
-            ))?;
-            keyword = stmt
-                .query_map(params![q.as_of, codes, terms], |r| r.get(0))?
-                .collect::<rusqlite::Result<_>>()?;
+            let mut stmt = self.reader.prepare_cached(
+                "SELECT rowid,bm25(chunk_terms) FROM chunk_terms WHERE chunk_terms MATCH ?",
+            )?;
+            let mut rows = stmt.query([terms])?;
+            while let Some(row) = rows.next()? {
+                let id = row.get(0)?;
+                if let Some(&order) = order.get(&id) {
+                    // FTS5 scores are negative for better matches.
+                    keyword.offer(-row.get::<_, f64>(1)?, (order, id));
+                }
+            }
         }
-        let semantic = if let Some(v) = vector {
-            let eligible = self
-                .reader
-                .prepare_cached(&format!(
-                    "SELECT c.rowid FROM chunks c WHERE c.vector IS NOT NULL AND {scope}"
-                ))?
-                .query_map(params![q.as_of, codes], |r| r.get(0))?
-                .collect::<rusqlite::Result<_>>()?;
-            self.index.rank(v, &eligible)
-        } else {
-            Vec::new()
-        };
-        let hits = reciprocal_rank_fusion(keyword, semantic);
+        let semantic = vector.map_or_else(Best::default, |v| self.index.rank(v, order));
+        let hits = reciprocal_rank_fusion(keyword.keys(), semantic.keys());
         if hits.is_empty() {
             return Ok(empty);
         }
@@ -217,7 +238,7 @@ impl Workspace {
         let citations = hits
             .into_iter()
             .take(q.limit.min(5))
-            .map(|(id, t)| {
+            .map(|((_, id), t)| {
                 stmt.query_row([id], |r| {
                     Ok(Citation {
                         workspace: self.name.clone(),
@@ -247,4 +268,21 @@ impl Workspace {
             citations,
         })
     }
+}
+
+#[test]
+fn scope_reads_only_indexes_in_source_order() {
+    let db = rusqlite::Connection::open_in_memory().unwrap();
+    db.execute_batch(include_str!("schema.sql")).unwrap();
+    let plan = db
+        .prepare(&format!("EXPLAIN QUERY PLAN {SCOPE}"))
+        .unwrap()
+        .query_map(params!["2027-01-01", "[]"], |r| r.get::<_, String>(3))
+        .unwrap()
+        .collect::<Result<Vec<_>, _>>()
+        .unwrap();
+    assert!(
+        plan[0].contains("COVERING INDEX") && !plan.join(" ").contains("TEMP B-TREE"),
+        "{plan:?}"
+    );
 }

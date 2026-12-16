@@ -2,15 +2,23 @@
 
 ## T5 hybrid candidates
 
-16 December 2026, macOS arm64 release. Run `cargo bench --locked -p evidence-store --bench store -- fused` in rust/. Each chunk contains “Payment due” and a 384-component all-ones vector. Every chunk matches one of two OR terms and ties on cosine. The timings include eligibility SQL, both top-50 channels, reciprocal rank fusion and five citation reads. These are end-to-end store timings. The existing TypeScript exact scan measures a different workload.
+16 December 2026, macOS arm64, Rust 1.100.1. `cargo bench --locked -p evidence-store --bench store -- fused` in rust/, with 384-component pseudorandom vectors. Every chunk contains the common term and one in a hundred contains the rare one. Times cover eligibility, both channels, fusion and five citation reads. Both versions ran the same benchmark on the same machine within minutes. “Before” is commit a07f856.
 
-| Chunks | Criterion estimate | Interval |
-| ---: | ---: | ---: |
-| 1,000 | 2.10 ms | 2.03–2.24 ms |
-| 10,000 | 38.17 ms | 35.01–41.92 ms |
-| 100,000 | 360.48 ms | 329.69–394.89 ms |
+| Query | Chunks | Before | After |
+| :--- | ---: | ---: | ---: |
+| Common term | 1,000 | 1.63 ms | 0.48 ms |
+| Common term | 10,000 | 22.9 ms | 4.46 ms |
+| Common term | 100,000 | 233 ms | 46.1 ms |
+| Rare term | 1,000 | 0.86 ms | 0.10 ms |
+| Rare term | 10,000 | 11.8 ms | 0.65 ms |
+| Rare term | 100,000 | 123 ms | 6.45 ms |
+| Rare term, eligibility not cached | 1,000 | 0.86 ms | 0.58 ms |
+| Rare term, eligibility not cached | 10,000 | 11.7 ms | 5.41 ms |
+| Rare term, eligibility not cached | 100,000 | 121 ms | 64.5 ms |
 
-These estimates include the shared core ranking function and document/ordinal BM25 tie breaks. Criterion ran 10 samples per size. The earlier implementation measured 2.11, 32.84 and 344.16 ms respectively.
+An earlier run with identical vectors measured 360 ms at 100,000 chunks. It used a different corpus and a busier machine. These timings do not compare with the TypeScript exact scan, which has no eligibility or keyword step.
+
+The Release example with `EXPO_PUBLIC_CODE_PROBE=1` passed on an iPhone 17 Pro simulator (iOS 26.5) and a Pixel 8 Pro emulator (API 35). It backfills vectors, refuses a bad update by index, checks tie order, ranks, dated candidates and equality after reopening through the native bridge. It uses toy two-dimensional vectors and no model. The first iOS run failed because the probe compared JSON text and Swift dictionaries have no stable key order. The probe now compares fields. Only iOS was rebuilt after that change. Physical devices remain T7.
 
 Built `cargo build --locked --release -p evidence-store --example load --target aarch64-apple-ios-sim` and ran the executable via `xcrun simctl spawn booted` on iOS 26.5. The probe writes 100k synthetic 384-dimensional vectors, closes the workspace and times reopen through worker completion in the same process. The paged loader took 743 ms with varied vectors. Host `ps` sampling at roughly 50 ms intervals recorded a peak of 76,480 KiB (74.7 MiB) immediately after readiness, falling to 22,048 KiB by the end of the three-second hold. The earlier single-snapshot implementation took 2.689 s with 41,056 KiB sampled immediately after readiness. The initial constant-vector probe took 336 ms. These are single observations under differing host load. The low RSS readings cannot establish a memory budget. Vector components alone occupy 153.6 MB before row IDs, spare capacity, maps and SQLite. Repeat on device with a memory profiler.
 

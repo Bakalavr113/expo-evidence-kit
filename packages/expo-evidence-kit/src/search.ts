@@ -64,8 +64,11 @@ export type StoredRow = {
   section: { code: string; anchor: string; text: string } | null;
 };
 export interface EvidenceIndex {
+  /** Chunks in force on the date that still need an embedding, at most 100 per call. */
   missingVectors(limit: number, asOf?: string): Promise<MissingChunk[]>;
+  /** All or nothing. An unusable update fails with INVALID_DOCUMENT and its index. */
   setVectors(updates: readonly VectorUpdate[]): Promise<void>;
+  /** Up to five unverified candidates, unless the query names one exact code. */
   hybrid(
     options: SearchOptions & { vector?: readonly number[]; wait?: boolean }
   ): Promise<SearchResult>;
@@ -239,17 +242,18 @@ export async function openEvidenceKit({
     async missingVectors(limit, asOf) {
       if (!Number.isInteger(limit) || limit < 0 || limit > 100)
         throw new EvidenceError('INVALID_REQUEST');
+      if (asOf !== undefined && asOf.length !== 10) throw new EvidenceError('INVALID_QUERY');
       return run(() => native.missingVectors(handle, limit, asOf ?? null));
     },
     async setVectors(updates) {
       if (updates.length > 100) throw new EvidenceError('INVALID_REQUEST');
-      const batch = updates.map(({ id, revision, anchor, start, end, vector }) => {
+      const batch = updates.map(({ id, revision, anchor, start, end, vector }, index) => {
         if (
           ![revision, start, end].every((n) => Number.isSafeInteger(n) && n >= 0) ||
           vector.length !== vectors?.dimension ||
           !vector.every(Number.isFinite)
         )
-          throw new EvidenceError('INVALID_REQUEST');
+          throw new EvidenceError('INVALID_DOCUMENT', index);
         return { id, revision, anchor, start, end, vector: [...vector] };
       });
       return run(() => native.setVectors(handle, batch));
@@ -260,6 +264,8 @@ export async function openEvidenceKit({
         limit < 1 ||
         limit > 25 ||
         query.length > 1024 ||
+        (code?.length ?? 0) > 128 ||
+        (asOf !== undefined && asOf.length !== 10) ||
         (vector && (vector.length !== vectors?.dimension || !vector.every(Number.isFinite)))
       )
         throw new EvidenceError('INVALID_QUERY');

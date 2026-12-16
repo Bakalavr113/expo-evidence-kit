@@ -160,6 +160,14 @@ fn query_error(e: store::StoreError) -> StoreError {
         other => other.into(),
     }
 }
+fn batch_error((index, e): (Option<usize>, store::StoreError)) -> StoreError {
+    match e {
+        store::StoreError::Invalid(_) => StoreError::InvalidDocument {
+            index: index.map(|i| i as _),
+        },
+        other => other.into(),
+    }
+}
 fn insufficient() -> Answer {
     Answer::InsufficientEvidence {
         excluded_deleted: None,
@@ -268,7 +276,8 @@ impl Workspace {
         }
         self.with(|db| {
             Ok(db
-                .missing_vectors_at(limit as _, as_of.as_deref())?
+                .missing_vectors_at(limit as _, as_of.as_deref())
+                .map_err(query_error)?
                 .into_iter()
                 .map(|c| VectorChunk {
                     id: c.document,
@@ -299,7 +308,7 @@ impl Workspace {
                 })
             })
             .collect::<Result<Vec<_>, StoreError>>()?;
-        self.with(|db| Ok(db.set_vectors(&updates)?))
+        self.with(|db| db.set_vectors_indexed(&updates).map_err(batch_error))
     }
     pub fn hybrid(
         &self,
@@ -382,14 +391,7 @@ impl Workspace {
         let options = store::ApplyOptions {
             supersede_scheduled,
         };
-        self.with(|db| {
-            db.apply_indexed(&batch, options).map_err(|(i, e)| match e {
-                store::StoreError::Invalid(_) => StoreError::InvalidDocument {
-                    index: i.map(|v| v as _),
-                },
-                other => other.into(),
-            })
-        })
+        self.with(|db| db.apply_indexed(&batch, options).map_err(batch_error))
     }
     pub fn verify(&self, query_id: u64, scores: Vec<f32>) -> Result<Answer, StoreError> {
         self.with(|db| Ok(convert(db.verify(query_id, &scores)?)))
@@ -415,7 +417,6 @@ impl Workspace {
             let date = as_of.as_deref();
             if exact {
                 let code = db.requested_code(&text).unwrap_or_default().to_owned();
-
                 let mut answer = convert(
                     db.lookup_code(&store::Query {
                         text,

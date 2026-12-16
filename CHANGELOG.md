@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Added date-aware `missingVectors`, bounded `setVectors` and `hybrid` to Expo. Hybrid retrieval combines OR keywords with optional exact vector search and returns unverified candidates with channel ranks. Keyword and literal lookups can proceed during vector loading. Writes and workspace switches invalidate old query IDs. The answerability gate remains pending.
+- Added date-aware `missingVectors`, bounded `setVectors` and `hybrid` to Expo. Hybrid retrieval combines OR keywords with optional exact vector search and returns unverified candidates with channel ranks. Keyword and literal lookups can proceed during vector loading. Writes and workspace switches invalidate old query IDs. Equal scores follow document order on every device. Ordinary words that resemble a code, such as ПДВ-20 or Expo-2026, stay searchable. `setVectors` reports the index of an unusable update. The answerability gate remains pending.
 
 - **Breaking:** removed `rankEvidence` and the `lookupInvoice` alias before the first release. Use `search` and `lookupCode`.
 - A write that would hide a revision scheduled for a later date now fails with `SCHEDULED_CONFLICT`. Date the change, or pass `supersedeScheduled`.

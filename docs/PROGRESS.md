@@ -1,5 +1,13 @@
 # Progress · 16 December 2026
 
+## T5 review fixes · 16 December 2026
+
+A review found false refusals of ordinary text such as ПДВ-20, tie order that depended on insertion, slow eligibility checks, and differences between iOS and Android. All are fixed on `feature/t5-hybrid`, see decision 032 and the [measurements](VALIDATION.md#t5-hybrid-candidates). Fused queries at 100,000 chunks fell from 233 to 46 ms for a common term and from 123 to 6.5 ms for a rare one.
+
+Formatting, 102 workspace tests with the two T6 tests ignored, strict Clippy, the semantic example, 27 Jest tests, lint, typechecks, both binding smoke tests, six mobile Rust targets and both Release examples passed. The desktop acceptance suite does not use this code and was not repeated.
+
+Next is T6. Memory and speed on physical phones remain T7.
+
 ## T5 · Hybrid candidates · 16 December 2026
 
 On `feature/t5-hybrid`, Rust loads packed vectors on a worker and updates them after commits. Expo exposes dated backfill and opt-in hybrid search. All 79 semantic cases reached the verification boundary with eligible citations. The two T6 gate tests remain ignored.

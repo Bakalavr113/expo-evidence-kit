@@ -52,12 +52,19 @@ class InputQuery : Record {
 
 private typealias Payload = Map<String, Any?>
 
-private fun citation(c: Citation): Payload = mapOf(
-  "workspace" to c.workspace, "id" to c.id, "revision" to c.revision.toDouble(),
-  "anchor" to c.anchor, "quote" to c.quote, "code" to c.code,
-  "keywordRank" to c.keywordRank?.toInt(), "semanticRank" to c.semanticRank?.toInt(),
-  "start" to c.start.toDouble(), "end" to c.end.toDouble()
-)
+private fun citation(c: Citation): Payload = buildMap {
+  put("workspace", c.workspace)
+  put("id", c.id)
+  put("revision", c.revision.toDouble())
+  put("anchor", c.anchor)
+  put("quote", c.quote)
+  put("code", c.code)
+  put("start", c.start.toDouble())
+  put("end", c.end.toDouble())
+  // Leave an absent rank undefined in JavaScript, as on iOS.
+  c.keywordRank?.let { put("keywordRank", it.toInt()) }
+  c.semanticRank?.let { put("semanticRank", it.toInt()) }
+}
 
 private fun answer(result: Answer): Payload = when (result) {
   is Answer.Supported -> mapOf("status" to "supported", "hits" to result.hits.map(::citation))

@@ -195,3 +195,196 @@ fn quoted_terms_and_bm25_ties_follow_source_order() {
         );
     }
 }
+
+fn documents(ws: &Workspace, text: &str, vector: Option<Vec<f32>>) -> Vec<String> {
+    let answer = ws
+        .query(&Query {
+            text: text.into(),
+            vector,
+            limit: 5,
+            ..Default::default()
+        })
+        .unwrap();
+    match answer {
+        Answer::Candidates { citations, .. } => citations.into_iter().map(|c| c.document).collect(),
+        Answer::InsufficientEvidence { .. } => vec![],
+        other => panic!("{text}: {other:?}"),
+    }
+}
+
+#[test]
+fn only_malformed_codes_are_refused() {
+    let root = Root::new("refusals");
+    let mut config = WorkspaceConfig {
+        code_pattern: Some(invoices()),
+        ..Default::default()
+    };
+    let mut ws = open(&root, "invoices", config.clone());
+    ws.apply(&[
+        whole("vat", 1, "Ставка ПДВ-20 для готелів", &[], None, None),
+        whole("note", 1, "when is inv-418 due", &[], None, None),
+    ])
+    .unwrap();
+    assert_eq!(documents(&ws, "Яка ставка ПДВ-20?", None), ["vat"]);
+    for text in [
+        "when is inv-418 due",
+        "when is INV-４１８ due",
+        "when is INV-418-A due",
+        "when is INV- due",
+        "when are INV-1 and INV-2 due",
+    ] {
+        assert!(documents(&ws, text, None).is_empty(), "{text}");
+    }
+    config.code_pattern.as_mut().unwrap().prefix = "PO-".into();
+    let mut ws = open(&root, "orders", config);
+    ws.apply(&[whole("fair", 1, "Expo-2026 uses a po-box", &[], None, None)])
+        .unwrap();
+    for text in ["When does Expo-2026 open?", "Where is the po-box?"] {
+        assert_eq!(documents(&ws, text, None), ["fair"], "{text}");
+    }
+}
+
+#[test]
+fn insertion_order_never_decides_a_tie() {
+    let config = WorkspaceConfig {
+        embedding_model: Some("fixture".into()),
+        dimension: Some(2),
+        ..Default::default()
+    };
+    // One document leads by words and the other by meaning, so their scores are equal.
+    let mut pair = vec![
+        whole("b-words", 1, "payment", &[], None, None),
+        whole("a-meaning", 1, "other", &[], None, Some(vec![1., 0.])),
+    ];
+    // Identical vectors and text must also agree on which fifty survive.
+    let mut same: Vec<_> = (0..60)
+        .map(|i| {
+            whole(
+                &format!("{i:02}"),
+                1,
+                "payment",
+                &[],
+                None,
+                Some(vec![1., 0.]),
+            )
+        })
+        .collect();
+    for pass in 0..2 {
+        let root = Root::new("ties");
+        let mut ws = open(&root, "pair", config.clone());
+        for change in &pair {
+            ws.apply(std::slice::from_ref(change)).unwrap();
+        }
+        let found = documents(&ws, "payment", Some(vec![1., 0.]));
+        assert_eq!(found, ["a-meaning", "b-words"], "pass {pass}");
+        let mut ws = open(&root, "same", config.clone());
+        ws.apply(&same).unwrap();
+        for vector in [None, Some(vec![1., 0.])] {
+            let found = documents(&ws, "payment", vector.clone());
+            assert_eq!(found, ["00", "01", "02", "03", "04"], "{vector:?}");
+        }
+        assert_eq!(documents(&ws, "", Some(vec![1., 0.]))[0], "00");
+        pair.reverse();
+        same.reverse();
+    }
+}
+
+#[test]
+fn a_cached_scope_follows_dates_codes_and_every_write() {
+    let root = Root::new("scope");
+    let mut ws = open(
+        &root,
+        "hotel",
+        WorkspaceConfig {
+            embedding_model: Some("fixture".into()),
+            dimension: Some(2),
+            code_pattern: Some(invoices()),
+            ..Default::default()
+        },
+    );
+    let unit = || Some(vec![1., 0.]);
+    let found = |ws: &Workspace, as_of: Option<&str>, code: Option<&str>| {
+        let q = Query {
+            text: "due".into(),
+            vector: unit(),
+            codes: code.into_iter().map(Into::into).collect(),
+            limit: 5,
+            as_of: as_of.map(Into::into),
+        };
+        match ws.query(&q).unwrap() {
+            Answer::Candidates { citations, .. } => citations
+                .into_iter()
+                .map(|c| (c.document, c.revision))
+                .collect(),
+            _ => vec![],
+        }
+    };
+    let own = |id: &str, revision| (id.to_owned(), revision);
+    ws.apply(&[
+        whole("a", 1, "due", &["INV-1"], None, unit()),
+        whole("a", 2, "due", &["INV-1"], Some("2027-01-01"), unit()),
+        whole("b", 1, "due", &["INV-2"], None, unit()),
+    ])
+    .unwrap();
+    for _ in 0..2 {
+        assert_eq!(found(&ws, None, None), [own("a", 1), own("b", 1)]);
+        assert_eq!(
+            found(&ws, Some("2027-01-01"), None),
+            [own("a", 2), own("b", 1)]
+        );
+        assert_eq!(found(&ws, None, Some("INV-2")), [own("b", 1)]);
+    }
+    assert_eq!(found(&ws, None, None).len(), 2);
+    ws.apply(&[Change::Remove {
+        id: "b".into(),
+        revision: 2,
+        effective_from: None,
+    }])
+    .unwrap();
+    assert_eq!(found(&ws, None, None), [own("a", 1)]);
+    // Deleted text leaves the index by itself. New text depends on a fresh scope.
+    // Two documents, because SQLite gives the first one the row ID of the deleted one.
+    ws.apply(&[
+        whole("c", 1, "due", &["INV-3"], None, unit()),
+        whole("d", 1, "due", &["INV-4"], None, unit()),
+    ])
+    .unwrap();
+    assert_eq!(
+        found(&ws, None, None),
+        [own("a", 1), own("c", 1), own("d", 1)]
+    );
+    // Compaction keeps the rule in force but moves the undated answer.
+    ws.compact("2027-01-01").unwrap();
+    assert_eq!(found(&ws, None, None), [own("c", 1), own("d", 1)]);
+}
+
+#[test]
+fn backfill_errors_name_the_update() {
+    let root = Root::new("backfill");
+    let mut ws = open(
+        &root,
+        "hotel",
+        WorkspaceConfig {
+            embedding_model: Some("fixture".into()),
+            dimension: Some(2),
+            ..Default::default()
+        },
+    );
+    ws.apply(&[whole("a", 1, "due", &[], None, None)]).unwrap();
+    let update = |document: &str, vector: Vec<f32>| VectorUpdate {
+        document: document.into(),
+        revision: 1,
+        anchor: "body".into(),
+        start: 0,
+        end: 3,
+        vector,
+    };
+    let good = update("a", vec![1., 0.]);
+    for bad in [update("gone", vec![1., 0.]), update("a", vec![1.])] {
+        assert!(matches!(
+            ws.set_vectors_indexed(&[good.clone(), bad]),
+            Err((Some(1), StoreError::Invalid(_)))
+        ));
+    }
+    assert_eq!(ws.missing_vectors(5).unwrap().len(), 1);
+}

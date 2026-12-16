@@ -1,8 +1,9 @@
 use crate::StoreError;
+use evidence_core::store::tile_scores;
 use rusqlite::{Connection, OpenFlags, Transaction};
 use std::{
     cell::RefCell,
-    collections::{HashMap, HashSet},
+    collections::HashMap,
     path::Path,
     sync::{Arc, Mutex},
     thread::JoinHandle,
@@ -196,27 +197,41 @@ impl Index {
         }
         Ok(())
     }
-    pub fn rank(&self, q: &[f32], eligible: &HashSet<i64>) -> Vec<i64> {
+    /// The best fifty eligible chunks. `scope` maps each one to its source order.
+    pub fn rank(&self, q: &[f32], scope: &HashMap<i64, u32>) -> Best {
         let tiles = self.tiles.borrow();
-        let mut best = Vec::<(f64, i64)>::new();
+        let mut best = Best::default();
         for (tile, ids) in tiles.data.chunks_exact(q.len()).zip(tiles.ids.chunks(8)) {
-            for (lane, &id) in ids.iter().enumerate() {
-                if !eligible.contains(&id) {
-                    continue;
-                }
-                let score: f64 = tile
-                    .iter()
-                    .zip(q)
-                    .map(|(r, x)| f64::from(r[lane]) * f64::from(*x))
-                    .sum();
-                let pos = best.partition_point(|&(s, i)| s > score || (s == score && i < id));
-                if pos < 50 {
-                    best.insert(pos, (score, id));
-                    best.truncate(50);
+            let order = std::array::from_fn::<_, 8, _>(|i| ids.get(i).and_then(|id| scope.get(id)));
+            if order.iter().all(Option::is_none) {
+                continue;
+            }
+            for ((&id, order), score) in ids.iter().zip(order).zip(tile_scores(tile, q)) {
+                if let Some(&order) = order {
+                    best.offer(score.clamp(-1., 1.), (order, id));
                 }
             }
         }
-        best.into_iter().map(|(_, id)| id).collect()
+        best
+    }
+}
+
+/// A channel's top fifty. Equal scores keep source order, never insertion order.
+#[derive(Default)]
+pub(crate) struct Best(Vec<(f64, (u32, i64))>);
+
+impl Best {
+    pub fn offer(&mut self, score: f64, key: (u32, i64)) {
+        let at = self
+            .0
+            .partition_point(|&(s, k)| s > score || (s == score && k < key));
+        if at < 50 {
+            self.0.truncate(49);
+            self.0.insert(at, (score, key));
+        }
+    }
+    pub fn keys(self) -> impl Iterator<Item = (u32, i64)> {
+        self.0.into_iter().map(|(_, key)| key)
     }
 }
 
