@@ -189,7 +189,11 @@ impl Revision<'_> {
                 )
                 .optional()?;
             match stored {
-                Some((id, None, true)) => {
+                Some((id, old, true))
+                    if old
+                        .as_ref()
+                        .is_none_or(|b| crate::tiles::malformed(b, vector.len() / 4)) =>
+                {
                     tx.prepare_cached("UPDATE chunks SET vector=? WHERE rowid=?")?
                         .execute(params![vector, id])?;
                 }

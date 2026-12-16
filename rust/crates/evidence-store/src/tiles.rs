@@ -17,17 +17,20 @@ struct Tiles {
     data: Vec<[f32; 8]>,
 }
 
+pub(crate) fn malformed(bytes: &[u8], dim: usize) -> bool {
+    dim.checked_mul(4) != Some(bytes.len())
+        || bytes
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .any(|b| !f32::from_le_bytes(*b).is_finite())
+}
+
 impl Tiles {
     // Keep malformed rows addressable. Replacing or pruning the last bad
     // row restores semantic queries without losing any of the valid rows.
     fn push(&mut self, id: i64, bytes: &[u8], dim: usize) {
-        if dim.checked_mul(4) != Some(bytes.len())
-            || bytes
-                .as_chunks::<4>()
-                .0
-                .iter()
-                .any(|b| !f32::from_le_bytes(*b).is_finite())
-        {
+        if malformed(bytes, dim) {
             self.corrupt.insert(id);
             return;
         }
@@ -183,6 +186,11 @@ impl Index {
     pub fn checkpoint(&self, db: &Connection) -> Result<(), StoreError> {
         let _page = self.reader.lock().map_err(|_| StoreError::Io)?;
         crate::compact::truncate_log(db)
+    }
+
+    pub fn corrupt_rows(&self, wait: bool) -> Result<Vec<i64>, StoreError> {
+        self.finish_load(wait)?;
+        Ok(self.tiles.borrow().corrupt.iter().copied().collect())
     }
 
     pub fn ready(&self, wait: bool) -> Result<(), StoreError> {

@@ -119,7 +119,13 @@ impl Workspace {
             sequence: Default::default(),
             scope: Default::default(),
             issued: Default::default(),
-            index: crate::tiles::Index::start(&path, &opened.writer, config.dimension)?,
+            index: match config.dimension {
+                Some(dim) if creating || opened.enabled_embeddings => {
+                    crate::tiles::Index::track_changes(&opened.writer)?;
+                    crate::tiles::Index::empty(dim)
+                }
+                _ => crate::tiles::Index::start(&path, &opened.writer, config.dimension)?,
+            },
             config,
             reader: opened.reader,
             writer: opened.writer,
@@ -164,6 +170,7 @@ const VERSION: &str = "3";
 const TERMS: &str = include_str!("terms.sql");
 
 struct Opened {
+    enabled_embeddings: bool,
     writer: Connection,
     reader: Connection,
     compacted_through: Option<String>,
@@ -212,6 +219,7 @@ fn connect(
     if &stored != meta {
         return Err(StoreError::ConfigMismatch);
     }
+    let enabled_embeddings = enabled.contains(&"embedding_model");
     for key in enabled {
         tx.execute("INSERT INTO meta VALUES (?,?)", [key, &meta[key]])?;
     }
@@ -225,6 +233,7 @@ fn connect(
     let reader = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
     reader.execute_batch("PRAGMA foreign_keys=ON; PRAGMA synchronous=FULL;")?;
     Ok(Opened {
+        enabled_embeddings,
         writer,
         reader,
         compacted_through,

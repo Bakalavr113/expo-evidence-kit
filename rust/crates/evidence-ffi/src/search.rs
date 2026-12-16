@@ -322,7 +322,7 @@ impl Workspace {
         }
         self.with(|db| {
             Ok(db
-                .missing_vectors_at(limit as _, as_of.as_deref())
+                .missing_vectors_with_wait(limit as _, as_of.as_deref(), false)
                 .map_err(query_error)?
                 .into_iter()
                 .map(|c| VectorChunk {

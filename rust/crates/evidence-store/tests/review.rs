@@ -178,3 +178,67 @@ fn compact_reports_committed_deletions_with_pinned_reader() {
         0
     );
 }
+
+fn damaged(mode: &str) {
+    let root = Root::new("repair-same");
+    let cfg = WorkspaceConfig {
+        embedding_model: Some("m".into()),
+        dimension: Some(2),
+        ..Default::default()
+    };
+    let change = whole("bad", 1, "bad", &[], None, Some(vec![1., 0.]));
+    let mut ws = open(&root, "a", cfg.clone());
+    ws.apply(std::slice::from_ref(&change)).unwrap();
+    drop(ws);
+    let db = rusqlite::Connection::open(root.0.join("evidence-v2/61.sqlite")).unwrap();
+    db.execute(
+        "UPDATE chunks SET vector=?",
+        [if mode == "write" {
+            vec![1]
+        } else {
+            [f32::NAN.to_le_bytes(), 1f32.to_le_bytes()].concat()
+        }],
+    )
+    .unwrap();
+    drop(db);
+    let mut ws = open(&root, "a", cfg);
+    let mut update = VectorUpdate {
+        document: "bad".into(),
+        revision: 1,
+        anchor: "body".into(),
+        start: 0,
+        end: 3,
+        vector: vec![1., 0.],
+    };
+    match mode {
+        "list" => {
+            assert_eq!(ws.missing_vectors(1).unwrap()[0].document, "bad");
+            return;
+        }
+        "write" => ws.apply(&[change]).unwrap(),
+        _ => ws.set_vectors(std::slice::from_ref(&update)).unwrap(),
+    };
+    ws.wait_for_vectors().unwrap();
+    assert!(ws.missing_vectors(1).unwrap().is_empty());
+    update.vector = vec![0., 1.];
+    assert!(matches!(
+        ws.set_vectors(&[update]),
+        Err(StoreError::Conflict { .. })
+    ));
+    assert!(matches!(
+        ws.apply(&[whole("bad", 1, "bad", &[], None, Some(vec![0., 1.]))]),
+        Err(StoreError::Conflict { .. })
+    ));
+}
+#[test]
+fn corrupt_list() {
+    damaged("list")
+}
+#[test]
+fn corrupt_repeat() {
+    damaged("write")
+}
+#[test]
+fn corrupt_set() {
+    damaged("set")
+}

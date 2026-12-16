@@ -260,7 +260,15 @@ export async function openEvidenceKit({
       if (!Number.isInteger(limit) || limit < 0 || limit > 100)
         throw new EvidenceError('INVALID_REQUEST');
       if (asOf !== undefined && asOf.length !== 10) throw new EvidenceError('INVALID_QUERY');
-      return run(() => native.missingVectors(handle, limit, asOf ?? null));
+      for (;;) {
+        const result = await run<MissingChunk[] | null>(async () => {
+          const reply = await native.missingVectors(handle, limit, asOf ?? null);
+          if ('error' in reply && reply.error === 'BUSY') return { value: null };
+          return reply;
+        });
+        if (result !== null) return result;
+        await new Promise((resolve) => setTimeout(resolve, 16));
+      }
     },
     async setVectors(updates) {
       if (updates.length > 100) throw new EvidenceError('INVALID_REQUEST');

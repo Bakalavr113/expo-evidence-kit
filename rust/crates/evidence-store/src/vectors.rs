@@ -27,21 +27,42 @@ impl Workspace {
         limit: usize,
         date: Option<&str>,
     ) -> Result<Vec<ChunkRef>, StoreError> {
+        self.missing_vectors_with_wait(limit, date, true)
+    }
+
+    /// The bridge polls outside session locks while the initial scan checks stored bytes.
+    pub fn missing_vectors_with_wait(
+        &self,
+        limit: usize,
+        date: Option<&str>,
+        wait: bool,
+    ) -> Result<Vec<ChunkRef>, StoreError> {
         self.check_date(date)?;
-        let mut stmt = self.reader.prepare_cached(MISSING_VECTORS)?;
-        let rows = stmt.query_map(
-            params![i64::try_from(limit).unwrap_or(i64::MAX), date],
-            |row| {
-                Ok(ChunkRef {
-                    document: row.get(0)?,
-                    revision: row.get(1)?,
-                    anchor: row.get(2)?,
-                    start: row.get(3)?,
-                    end: row.get(4)?,
-                    quote: row.get(5)?,
-                })
-            },
-        )?;
+        let damaged = self.index.corrupt_rows(wait)?;
+
+        // Keep the normal partial-index plan. Only a damaged workspace needs extra row IDs.
+        let mut stmt = if damaged.is_empty() {
+            self.reader.prepare_cached(MISSING_VECTORS)?
+        } else {
+            self.reader.prepare_cached(&MISSING_VECTORS.replace(
+                "vector IS NULL",
+                "(vector IS NULL OR rowid IN (SELECT value FROM json_each(?3)))",
+            ))?
+        };
+        let damage_json = serde_json::to_string(&damaged).map_err(|_| StoreError::Corrupt)?;
+        let limit = i64::try_from(limit).unwrap_or(i64::MAX);
+        let bindings = params![limit, date, damage_json];
+        let count = stmt.parameter_count();
+        let rows = stmt.query_map(&bindings[..count], |row| {
+            Ok(ChunkRef {
+                document: row.get(0)?,
+                revision: row.get(1)?,
+                anchor: row.get(2)?,
+                start: row.get(3)?,
+                end: row.get(4)?,
+                quote: row.get(5)?,
+            })
+        })?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
@@ -92,7 +113,11 @@ impl Workspace {
                 if rows.next()?.is_some() {
                     return Err(invalid());
                 }
-                if let Some(old) = existing.as_ref().or_else(|| pending.get(&id)) {
+                if let Some(old) = existing
+                    .as_ref()
+                    .filter(|v| !crate::tiles::malformed(v, bytes.len() / 4))
+                    .or_else(|| pending.get(&id))
+                {
                     if old != &bytes {
                         return Err(StoreError::Conflict { index });
                     }
@@ -112,7 +137,7 @@ impl Workspace {
             .transaction_with_behavior(TransactionBehavior::Immediate)?;
         for (id, bytes) in pending {
             if tx
-                .prepare_cached("UPDATE chunks SET vector=? WHERE rowid=? AND vector IS NULL")?
+                .prepare_cached("UPDATE chunks SET vector=? WHERE rowid=?")?
                 .execute(params![bytes, id])?
                 != 1
             {

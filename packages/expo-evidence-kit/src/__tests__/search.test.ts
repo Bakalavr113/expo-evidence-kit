@@ -243,6 +243,7 @@ test('backfills dated chunks and snapshots vector inputs', async () => {
     'hotel',
     config({ model: 'test', dimension: 2 })
   );
+  mockRequest.mockResolvedValueOnce({ error: 'BUSY' });
   await index.missingVectors(2, '2026-03-01');
   expect(mockRequest).toHaveBeenLastCalledWith('missingVectors', 1, 2, '2026-03-01');
   const vector = [1, 0];
