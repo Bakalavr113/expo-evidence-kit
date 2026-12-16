@@ -60,13 +60,4 @@ impl Workspace {
         let _ = self.index.checkpoint(&self.writer);
         Ok(removed)
     }
-
-    /// Delete the original files kept after a v1 import. Returns whether any existed.
-    pub fn delete_v1_archive(&self) -> Result<bool, StoreError> {
-        match std::fs::remove_dir_all(&self.archive) {
-            Ok(()) => Ok(true),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
-            Err(_) => Err(StoreError::Io),
-        }
-    }
 }

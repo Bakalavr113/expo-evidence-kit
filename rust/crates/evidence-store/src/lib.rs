@@ -5,9 +5,9 @@
 //! store never reads the system clock, so results stay deterministic.
 mod compact;
 mod database;
-pub mod legacy;
 mod pattern;
 mod query;
+pub mod rows;
 mod tiles;
 mod vectors;
 mod write;
@@ -213,9 +213,7 @@ pub struct ChunkRef {
 pub struct Workspace {
     name: String,
     config: WorkspaceConfig,
-    skipped_codes: usize,
     compacted_through: Option<String>,
-    archive: PathBuf,
     // Fields drop in order. The read-only connection cannot remove the write-ahead
     // log, so the writer must close after it, and the lock after both.
     index: tiles::Index,

@@ -250,9 +250,6 @@ class ExpoEvidenceKitModule : Module() {
     AsyncFunction("closeIndex") { handle: Int ->
       runIndex(handle) { release(); null }
     }
-    AsyncFunction("migrationSkippedCodes") { handle: Int ->
-      runIndex(handle) { it.migrationSkippedCodes().toDouble() }
-    }
     AsyncFunction("changeGate") { handle: Int, name: String?, margin: Boolean, threshold: Double ->
       runIndex(handle) { db ->
         db.changeGate(name?.let { Gate(it, margin, threshold.toFloat()) })
@@ -273,9 +270,6 @@ class ExpoEvidenceKitModule : Module() {
     }
     AsyncFunction("compact") { handle: Int, asOf: String ->
       runIndex(handle) { it.compact(asOf).toDouble() }
-    }
-    AsyncFunction("deleteV1Archive") { handle: Int ->
-      runIndex(handle) { it.deleteV1Archive() }
     }
     AsyncFunction("readRow") { handle: Int, id: String, asOf: String? ->
       runIndex(handle) { db ->

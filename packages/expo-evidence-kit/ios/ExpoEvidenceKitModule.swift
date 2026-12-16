@@ -246,9 +246,6 @@ public class ExpoEvidenceKitModule: Module {
     AsyncFunction("closeIndex") { [session] (handle: Int) in
       session.close(handle)
     }
-    AsyncFunction("migrationSkippedCodes") { [session] (handle: Int) in
-      session.run(handle) { try Double($0.migrationSkippedCodes()) }
-    }
     AsyncFunction("changeGate") { [session] (handle: Int, name: String?, margin: Bool, threshold: Double) in
       session.run(handle) { db in
         try db.changeGate(gate: name.map { Gate(reranker: $0, margin: margin, threshold: Float(threshold)) })
@@ -272,9 +269,6 @@ public class ExpoEvidenceKitModule: Module {
     }
     AsyncFunction("compact") { [session] (handle: Int, asOf: String) in
       session.run(handle) { try Double($0.compact(asOf: asOf)) }
-    }
-    AsyncFunction("deleteV1Archive") { [session] (handle: Int) in
-      session.run(handle) { try $0.deleteV1Archive() }
     }
     AsyncFunction("readRow") { [session] (handle: Int, id: String, asOf: String?) in
       session.run(handle) { db -> Any in

@@ -127,15 +127,6 @@ test('code lookup uses the scoped native path and respects cancellation', async 
   expect(mockRequest).toHaveBeenCalledTimes(3);
 });
 
-test('migration count is scoped to the current workspace handle', async () => {
-  const index = await openEvidenceKit({ workspace: 'hotel' });
-  mockRequest.mockResolvedValueOnce({ value: 2 });
-  await expect(index.migrationSkippedCodes()).resolves.toBe(2);
-  expect(mockRequest).toHaveBeenLastCalledWith('migrationSkippedCodes', 1);
-  await index.close();
-  await expect(index.migrationSkippedCodes()).rejects.toMatchObject({ code: 'CLOSED' });
-});
-
 test('opens, looks up and changes patterns on the current native handle', async () => {
   const codePattern = { prefix: 'PO-', body: 'alphanumeric' } as const;
   const index = await openEvidenceKit({ workspace: 'orders', codePattern });
@@ -239,8 +230,6 @@ test('writes can cancel a schedule, and history can be erased', async () => {
   await expect(index.compact('2027-01-01')).resolves.toBe(2);
   expect(mockRequest).toHaveBeenLastCalledWith('compact', 1, '2027-01-01');
   await expect(index.compact('soon')).rejects.toMatchObject({ code: 'INVALID_QUERY' });
-  mockRequest.mockResolvedValueOnce({ value: true });
-  await expect(index.deleteV1Archive()).resolves.toBe(true);
   await index.close();
 });
 

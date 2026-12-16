@@ -14,6 +14,7 @@
 
 - Refuse ambiguous code continuations, deduplicate query terms and allow writes to repair corrupt vector rows. Embedding settings cannot override other workspace options.
 
+- **Breaking:** removed the import of v1 JSON workspaces with `migrationSkippedCodes()` and `deleteV1Archive()`. The format was never released.
 - **Breaking:** keyword `search` returns `candidates` instead of `supported`. Only an exact code or an accepted `verify` is `supported`. The demo labels unverified matches.
 - Added the answerability gate: `openEvidenceKit({ gate })` stores it and `verify(queryId, scores)` returns one supported citation or refuses. `UNIMPLEMENTED` is gone.
 - Added an optional on-device reranker with `openReranker`, `rerankerAvailable` and `compactReranker`. Enable it with the config plugin option `reranker: true`. It downloads a 303 MB model on first use.
@@ -23,7 +24,7 @@
 
 - **Breaking:** removed `rankEvidence` and the `lookupInvoice` alias before the first release. Use `search` and `lookupCode`.
 - A write that would hide a revision scheduled for a later date now fails with `SCHEDULED_CONFLICT`. Date the change, or pass `supersedeScheduled`.
-- Added `compact(asOf)`, which erases unreachable revisions and their text from disk, and `deleteV1Archive()`. Replaced text leaves the index as soon as no date can reach it, so old revisions no longer affect ranking or speed.
+- Added `compact(asOf)`, which erases unreachable revisions and their text from disk. Replaced text leaves the index as soon as no date can reach it, so old revisions no longer affect ranking or speed.
 - Keyword search treats ', ’ and ʼ as the same apostrophe and keeps vowel signs inside words. Existing databases are upgraded on first open.
 - Refused code lookups report `ambiguousDocuments`. Repeating a write with a vector fills a missing one or fails with `CONFLICT`.
 - Closing a workspace removes its write-ahead log. The example app disables Android backup.
@@ -34,7 +35,7 @@
 
 - Added per-workspace `codePattern`, `lookupCode` and atomic `changeCodePattern` with a removed-posting count. Existing invoice apps keep their default. The Purchasing example demonstrates alphanumeric purchase orders.
 
-- Switched the native search session and demo library to the SQLite workspace store. Existing v1 JSON rows migrate on first open. Original directories remain archived. Nonmatching codes are omitted and counted by `migrationSkippedCodes()`.
+- Switched the native search session and demo library to the SQLite workspace store.
 - Added crash-safe staged creation, one-time embedding configuration, indexed citation metadata reads and atomic vector backfill. Restored case-insensitive demo ID and invoice prefix input, corrected the SIGKILL writer test and extended the E05 probe to measure opens after app relaunch. Added compaction to the T5 brief.
 
 - Added the standalone SQLite workspace store with atomic revision batches, effective dates, tombstones, FTS5 maintenance and exact code citations. The Expo module still uses v1.

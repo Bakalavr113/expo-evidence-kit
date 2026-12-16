@@ -71,30 +71,13 @@ fn row(revision: u64, text: &str) -> Row {
     Row {
         id: "terms".into(),
         revision,
-        section: Some(LegacySection {
+        section: Some(RowSection {
             text: text.into(),
             anchor: "p2".into(),
             code: "INV-418".into(),
         }),
     }
 }
-#[test]
-fn partial_staging_file_does_not_replace_committed_row() {
-    let root = Temp::new("staging");
-    let dir = root.0.join("evidence-v1/686f74656c");
-    fs::create_dir_all(&dir).unwrap();
-    fs::write(
-        dir.join("7465726d73.json"),
-        serde_json::to_vec(&row(1, "original")).unwrap(),
-    )
-    .unwrap();
-    fs::write(dir.join("pending"), b"{").unwrap();
-    let reopened = open(&root.0, "hotel".into(), false).unwrap();
-    assert_eq!(reopened.read_row("terms").unwrap().unwrap().revision, 1);
-    reopened.write(row(2, "replacement")).unwrap();
-    assert_eq!(reopened.read_row("terms").unwrap().unwrap().revision, 2);
-}
-
 #[test]
 fn durable_revisions_and_locks() {
     let root = Temp::new("durable");
@@ -216,7 +199,7 @@ fn memory_profile() {
         let row = Row {
             id: format!("document-{i:032}"),
             revision: 1,
-            section: Some(LegacySection {
+            section: Some(RowSection {
                 text: text.into(),
                 anchor: "terms".into(),
                 code: format!("INV-{i}"),
@@ -252,31 +235,6 @@ fn memory_profile() {
     }
 }
 
-#[test]
-fn legacy_code_omissions_are_visible_to_the_current_handle() {
-    let root = Temp::new("migration-count");
-    let dir = root.0.join("evidence-v1/61");
-    fs::create_dir_all(&dir).unwrap();
-    let mut document = row(1, "original");
-    document.section.as_mut().unwrap().code = "PO-7".into();
-    fs::write(
-        dir.join("7465726d73.json"),
-        serde_json::to_vec(&document).unwrap(),
-    )
-    .unwrap();
-    for _ in 0..2 {
-        let db = open(&root.0, "a".into(), false).unwrap();
-        assert_eq!(db.migration_skipped_codes(), Ok(1));
-        let s = db
-            .read("terms".into(), None)
-            .unwrap()
-            .unwrap()
-            .section
-            .unwrap();
-        assert_eq!(s.code, "");
-        assert_eq!(s.text, "original");
-    }
-}
 #[test]
 fn change_pattern_and_close() {
     let root = Temp::new("pattern");
@@ -392,7 +350,7 @@ fn native_invoice_fixture() {
                 .write(Row {
                     id: step["id"].as_str().unwrap().into(),
                     revision: step["revision"].as_u64().unwrap(),
-                    section: (op == "upsert").then(|| LegacySection {
+                    section: (op == "upsert").then(|| RowSection {
                         text: step["quote"].as_str().unwrap().into(),
                         code: step["code"].as_str().unwrap().into(),
                         anchor: "p1".into(),
@@ -561,7 +519,6 @@ fn reads_follow_the_date_and_refusals_report_only_known_counts() {
     assert_eq!(db.compact("soon".into()), Err(StoreError::InvalidQuery));
     assert_eq!(db.compact("2027-06-01".into()), Ok(2));
     assert_eq!(read(Some("2027-01-01")), Err(StoreError::HistoryCompacted));
-    assert_eq!(db.delete_v1_archive(), Ok(false));
 }
 
 #[test]

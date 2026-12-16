@@ -84,8 +84,6 @@ export interface EvidenceIndex {
   hybrid(
     options: SearchOptions & { vector?: readonly number[]; wait?: boolean }
   ): Promise<SearchResult>;
-  /** Imported v1 sections retained without a nonmatching code. */
-  migrationSkippedCodes(): Promise<number>;
   read(id: string, asOf?: string): Promise<StoredRow | null>;
   apply(changes: readonly Change[], options?: WriteOptions): Promise<void>;
   /**
@@ -93,8 +91,6 @@ export interface EvidenceIndex {
    * Queries for earlier dates then fail with HISTORY_COMPACTED. Returns the number erased.
    */
   compact(asOf: string): Promise<number>;
-  /** Delete the original files kept after a v1 import. Returns whether any existed. */
-  deleteV1Archive(): Promise<boolean>;
   /**
    * Apply the workspace gate to one score per candidate, in hit order. Returns the single
    * supported citation or `insufficient_evidence`, and unchanged candidates without a gate.
@@ -309,7 +305,6 @@ export async function openEvidenceKit({
       if (asOf.length !== 10) throw new EvidenceError('INVALID_QUERY');
       return run(() => native.compact(handle, asOf));
     },
-    deleteV1Archive: () => run(() => native.deleteV1Archive(handle)),
     search: (options) => search(options),
     lookupCode,
     async verify(queryId, scores) {
@@ -323,7 +318,6 @@ export async function openEvidenceKit({
       const copy = [...scores];
       return run(() => native.verify(handle, queryId, copy));
     },
-    migrationSkippedCodes: () => run(() => native.migrationSkippedCodes(handle)),
     read(id, asOf) {
       if (!id || id.length > 96) return Promise.reject(new EvidenceError('INVALID_DOCUMENT'));
       if (asOf !== undefined && asOf.length !== 10)

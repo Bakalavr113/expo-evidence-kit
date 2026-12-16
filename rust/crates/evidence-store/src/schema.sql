@@ -1,7 +1,7 @@
 CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;
 -- schema_version, embedding_model, embedding_dimension, reranker_model,
 -- gate_kind ('score'|'margin'), gate_threshold, code_pattern, analyzer,
--- migration_skipped_codes, compacted_through
+-- compacted_through
 
 CREATE TABLE revisions (
   document       TEXT NOT NULL,

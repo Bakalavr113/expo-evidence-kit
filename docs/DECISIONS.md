@@ -265,3 +265,7 @@ Use a diagnostics subpath with its own type declarations. Keep the native diagno
 ## 041 · Keep both migration paths pending owner review
 
 No change to the v1 JSON import or the SQLite schema 2 upgrade. The [retirement options](MIGRATION-RETIREMENT.md) separate first-time import, recovery after interruption and continued access to existing archives. Each can affect a different set of users.
+
+## 042 · No import from the unreleased v1 format
+
+The JSON format before SQLite never left development, and the owner confirmed on 16 December 2026 that no such workspace needs to survive. The import, its archive handling and two public methods are removed. This supersedes decision 041 and decision 024, except for staged creation, which protects every new database. Files under `evidence-v1` are now ignored and never deleted. The upgrade from schema version 2 stays, because development devices hold databases with it.
