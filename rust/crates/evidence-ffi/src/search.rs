@@ -208,15 +208,6 @@ fn convert(a: store::Answer) -> Answer {
 }
 #[derive(uniffi::Object)]
 pub struct Workspace(Mutex<Option<store::Workspace>>);
-#[uniffi::export]
-pub fn open_workspace(
-    root: String,
-    name: String,
-    ukrainian: bool,
-    pattern: Pattern,
-) -> Result<Arc<Workspace>, StoreError> {
-    open_vector_workspace(root, name, ukrainian, pattern, None, None)
-}
 #[derive(uniffi::Record)]
 pub struct VectorChunk {
     pub id: String,
@@ -228,7 +219,7 @@ pub struct VectorChunk {
     pub vector: Vec<f32>,
 }
 #[uniffi::export]
-pub fn open_vector_workspace(
+pub fn open_workspace(
     root: String,
     name: String,
     ukrainian: bool,
@@ -326,20 +317,25 @@ impl Workspace {
         {
             return Err(StoreError::InvalidQuery);
         }
-        self.with(|db| {
-            db.query_with_wait(
-                &store::Query {
-                    text: query.text,
-                    vector,
-                    codes: query.code.into_iter().collect(),
-                    limit: query.limit as _,
-                    as_of: query.as_of,
-                },
-                wait,
-            )
-            .map(convert)
-            .map_err(query_error)
-        })
+        let q = store::Query {
+            text: query.text,
+            vector,
+            codes: query.code.into_iter().collect(),
+            limit: query.limit as _,
+            as_of: query.as_of,
+        };
+        loop {
+            let result = self.with(|db| {
+                db.query_with_wait(&q, false)
+                    .map(convert)
+                    .map_err(query_error)
+            });
+            if !wait || q.vector.is_none() || result != Err(StoreError::Busy) {
+                return result;
+            }
+            // Direct UniFFI callers may wait. Expo always requests one attempt.
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
     }
     pub fn shutdown(&self) -> Result<(), StoreError> {
         self.0.lock().map_err(|_| StoreError::Io)?.take();
@@ -419,11 +415,9 @@ impl Workspace {
             let date = as_of.as_deref();
             if exact {
                 let code = db.requested_code(&text).unwrap_or_default().to_owned();
-                if code.is_empty() {
-                    return Ok(insufficient());
-                }
+
                 let mut answer = convert(
-                    db.query(&store::Query {
+                    db.lookup_code(&store::Query {
                         text,
                         limit: 1,
                         as_of,

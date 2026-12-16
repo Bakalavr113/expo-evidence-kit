@@ -248,7 +248,14 @@ impl Workspace {
     }
 
     /// Apply the configured gate to reranker scores for the candidates of `query_id`.
-    pub fn verify(&self, _query_id: u64, _scores: &[f32]) -> Result<Answer, StoreError> {
+    pub fn verify(&self, query_id: u64, _scores: &[f32]) -> Result<Answer, StoreError> {
+        let sequence = query_id & ((1 << 21) - 1);
+        if query_id >> 21 != self.generation
+            || sequence == 0
+            || sequence > u64::from(self.sequence.get())
+        {
+            return Err(StoreError::Closed);
+        }
         Err(StoreError::Unimplemented)
     }
 }

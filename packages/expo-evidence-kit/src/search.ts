@@ -264,10 +264,17 @@ export async function openEvidenceKit({
       )
         throw new EvidenceError('INVALID_QUERY');
       const copy = vector ? [...vector] : null;
-      return run(
-        () => native.hybrid(handle, { query, code, limit, asOf, exact: false }, copy, wait),
-        signal
-      );
+      // Each native attempt releases the session locks and JS queue before retrying.
+      const options = { query, code, limit, asOf, exact: false };
+      for (;;) {
+        const result = await run<SearchResult | null>(async () => {
+          const reply = await native.hybrid(handle, options, copy);
+          if (wait && copy && 'error' in reply && reply.error === 'BUSY') return { value: null };
+          return reply;
+        }, signal);
+        if (result !== null) return result;
+        await new Promise((resolve) => setTimeout(resolve, 16));
+      }
     },
     upsert: (document, options) => apply([{ ...document, type: 'upsert' }], options),
     remove: (document, options) => apply([{ ...document, type: 'remove' }], options),

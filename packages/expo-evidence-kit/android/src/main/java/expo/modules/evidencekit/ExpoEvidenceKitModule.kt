@@ -122,7 +122,7 @@ class ExpoEvidenceKitModule : Module() {
         reply {
           release()
           val root = requireNotNull(appContext.reactContext).filesDir.absolutePath
-          current = openVectorWorkspace(root, name, uk, Pattern(prefix, alpha), model, dimension.toUInt())
+          current = openWorkspace(root, name, uk, Pattern(prefix, alpha), model, dimension.toUInt())
           ++generation
         }
       }
@@ -138,10 +138,10 @@ class ExpoEvidenceKitModule : Module() {
     AsyncFunction("setVectors") { handle: Int, updates: List<InputVector> ->
       runIndex(handle) { db -> db.setVectors(updates.map { it.update() }); null }
     }
-    AsyncFunction("hybrid") { handle: Int, q: InputQuery, vector: List<Double>?, wait: Boolean ->
+    AsyncFunction("hybrid") { handle: Int, q: InputQuery, vector: List<Double>? ->
       runIndex(handle) { db ->
         answer(db.hybrid(Query(q.query, q.code, q.limit.toUInt(), q.asOf, false),
-                         vector?.map { it.toFloat() }, wait))
+                         vector?.map { it.toFloat() }, false))
       }
     }
     AsyncFunction("openIndex") { name: String, uk: Boolean, prefix: String, alpha: Boolean ->
@@ -149,7 +149,7 @@ class ExpoEvidenceKitModule : Module() {
         reply {
           release()
           val root = requireNotNull(appContext.reactContext).filesDir.absolutePath
-          current = openWorkspace(root, name, uk, Pattern(prefix, alpha))
+          current = openWorkspace(root, name, uk, Pattern(prefix, alpha), null, null)
           ++generation
         }
       }

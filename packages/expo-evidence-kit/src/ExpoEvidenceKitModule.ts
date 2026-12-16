@@ -24,12 +24,7 @@ export default requireNativeModule<{
   ): Reply<number>;
   missingVectors(handle: number, limit: number, asOf: string | null): Reply<MissingChunk[]>;
   setVectors(handle: number, updates: VectorUpdate[]): Reply<void>;
-  hybrid(
-    handle: number,
-    query: NativeQuery,
-    vector: number[] | null,
-    wait: boolean
-  ): Reply<SearchResult>;
+  hybrid(handle: number, query: NativeQuery, vector: number[] | null): Reply<SearchResult>;
   openIndex(name: string, ukrainian: boolean, prefix: string, alphanumeric: boolean): Reply<number>;
   closeIndex(handle: number): Reply<void>;
   migrationSkippedCodes(handle: number): Reply<number>;

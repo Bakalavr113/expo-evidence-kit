@@ -6,11 +6,13 @@
 
 | Chunks | Criterion estimate | Interval |
 | ---: | ---: | ---: |
-| 1,000 | 2.11 ms | 1.97–2.46 ms |
-| 10,000 | 32.84 ms | 30.67–35.01 ms |
-| 100,000 | 344.16 ms | 304.24–393.49 ms |
+| 1,000 | 2.10 ms | 2.03–2.24 ms |
+| 10,000 | 38.17 ms | 35.01–41.92 ms |
+| 100,000 | 360.48 ms | 329.69–394.89 ms |
 
-Built `cargo build --locked --release -p evidence-store --example load --target aarch64-apple-ios-sim` and ran the executable via `xcrun simctl spawn booted` on iOS 26.5. The probe writes 100k synthetic 384-dimensional vectors, closes the workspace and times reopen through worker completion in the same process. One run with varied vectors took 2.689 s. Host `ps` sampling every ~50 ms showed 41,056 KiB RSS immediately after readiness and 15,408 KiB shortly afterwards. The initial constant-vector probe took 336 ms. These are single observations under differing host load. The low RSS readings cannot establish a memory budget. Vector components alone occupy 153.6 MB before row IDs, spare capacity, maps and SQLite. Repeat on device with a memory profiler.
+These estimates include the shared core ranking function and document/ordinal BM25 tie breaks. Criterion ran 10 samples per size. The earlier implementation measured 2.11, 32.84 and 344.16 ms respectively.
+
+Built `cargo build --locked --release -p evidence-store --example load --target aarch64-apple-ios-sim` and ran the executable via `xcrun simctl spawn booted` on iOS 26.5. The probe writes 100k synthetic 384-dimensional vectors, closes the workspace and times reopen through worker completion in the same process. The paged loader took 743 ms with varied vectors. Host `ps` sampling at roughly 50 ms intervals recorded a peak of 76,480 KiB (74.7 MiB) immediately after readiness, falling to 22,048 KiB by the end of the three-second hold. The earlier single-snapshot implementation took 2.689 s with 41,056 KiB sampled immediately after readiness. The initial constant-vector probe took 336 ms. These are single observations under differing host load. The low RSS readings cannot establish a memory budget. Vector components alone occupy 153.6 MB before row IDs, spare capacity, maps and SQLite. Repeat on device with a memory profiler.
 
 ## Store hardening
 

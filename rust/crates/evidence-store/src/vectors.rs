@@ -106,7 +106,7 @@ fn missing_vectors_use_the_partial_index() {
     let plan: Vec<String> = db
         .prepare(&format!("EXPLAIN QUERY PLAN {MISSING_VECTORS}"))
         .unwrap()
-        .query_map(params![1, None::<String>], |r| r.get(3))
+        .query_map(params![1, "2027-01-01"], |r| r.get(3))
         .unwrap()
         .collect::<Result<_, _>>()
         .unwrap();

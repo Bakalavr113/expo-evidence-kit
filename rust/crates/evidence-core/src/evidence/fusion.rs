@@ -93,17 +93,21 @@ fn validate(codes: &[&str], limit: usize) -> Result<(), EvidenceError> {
     validate_codes(codes)
 }
 
-fn combine<'a>(keyword: Vec<Scored<'a>>, semantic: Vec<Scored<'a>>, limit: usize) -> Outcome<'a> {
-    // Workspace and revision are fixed by the snapshot before either list votes.
-    let mut pooled = BTreeMap::new();
-    for (channel, mut hits) in [keyword, semantic].into_iter().enumerate() {
-        hits.sort_unstable_by(rank_order);
+/// Combine ordered, already scoped channels. Repeated keys vote once per
+/// channel and do not consume a rank. Equal fused scores use key order.
+pub fn reciprocal_rank_fusion<K: Ord>(
+    keyword: impl IntoIterator<Item = K>,
+    semantic: impl IntoIterator<Item = K>,
+) -> Vec<(K, FusionTrace)> {
+    fn vote<K: Ord>(
+        pool: &mut BTreeMap<K, FusionTrace>,
+        keys: impl IntoIterator<Item = K>,
+        keyword: bool,
+    ) {
         let mut rank = 0;
-        for hit in hits {
-            let key = (hit.source.document, hit.source.chunk);
-            let entry = pooled.entry(key).or_insert(hit);
-            let trace = entry.fusion.get_or_insert_default();
-            let slot = if channel == 0 {
+        for key in keys {
+            let trace = pool.entry(key).or_default();
+            let slot = if keyword {
                 &mut trace.keyword_rank
             } else {
                 &mut trace.semantic_rank
@@ -111,9 +115,38 @@ fn combine<'a>(keyword: Vec<Scored<'a>>, semantic: Vec<Scored<'a>>, limit: usize
             if slot.is_none() {
                 rank += 1;
                 *slot = Some(rank);
-                entry.source.score = trace.score();
             }
         }
     }
-    select(pooled.into_values().collect(), limit)
+    let mut pool = BTreeMap::new();
+    vote(&mut pool, keyword, true);
+    vote(&mut pool, semantic, false);
+    let mut hits: Vec<_> = pool.into_iter().collect();
+    hits.sort_by(|a, b| b.1.score().total_cmp(&a.1.score()));
+    hits
+}
+
+fn combine<'a>(
+    mut keyword: Vec<Scored<'a>>,
+    mut semantic: Vec<Scored<'a>>,
+    limit: usize,
+) -> Outcome<'a> {
+    keyword.sort_unstable_by(rank_order);
+    semantic.sort_unstable_by(rank_order);
+    let key = |hit: &Scored<'a>| (hit.source.document, hit.source.chunk);
+    let ranked = reciprocal_rank_fusion(keyword.iter().map(key), semantic.iter().map(key));
+    let mut sources = BTreeMap::new();
+    for hit in keyword.into_iter().chain(semantic) {
+        sources.entry(key(&hit)).or_insert(hit);
+    }
+    let hits = ranked
+        .into_iter()
+        .map(|(key, trace)| {
+            let mut hit = sources.remove(&key).expect("a vote has a source");
+            hit.source.score = trace.score();
+            hit.fusion = Some(trace);
+            hit
+        })
+        .collect();
+    select(hits, limit)
 }

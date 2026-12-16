@@ -260,10 +260,36 @@ test('backfills dated chunks and snapshots vector inputs', async () => {
     'hybrid',
     1,
     expect.objectContaining({ query: 'due' }),
-    [0, 1],
-    false
+    [0, 1]
   );
   await expect(index.hybrid({ query: 'due', vector: [0] })).rejects.toMatchObject({
     code: 'INVALID_QUERY',
   });
+});
+
+test('a waiting vector query releases the queue for keyword and exact requests', async () => {
+  const index = await openEvidenceKit({
+    workspace: 'loading',
+    embedding: { model: 'test', dimension: 2 },
+  });
+  let loaded = false;
+  mockRequest.mockImplementation(async (name) => {
+    if (name === 'hybrid' && !loaded) return { error: 'BUSY' };
+    return { value: { status: 'insufficient_evidence', hits: [] } };
+  });
+  const options = { query: 'payment', vector: [1, 0] };
+  await expect(index.hybrid({ ...options, wait: false })).rejects.toMatchObject({ code: 'BUSY' });
+  const pendingSearch = index.hybrid(options);
+  try {
+    await index.search({ query: 'payment' });
+    await index.lookupCode({ query: 'INV-1' });
+    expect(mockRequest.mock.calls.slice(-3).map(([name]) => name)).toEqual([
+      'hybrid',
+      'queryIndex',
+      'queryIndex',
+    ]);
+  } finally {
+    loaded = true;
+  }
+  await expect(pendingSearch).resolves.toMatchObject({ status: 'insufficient_evidence' });
 });

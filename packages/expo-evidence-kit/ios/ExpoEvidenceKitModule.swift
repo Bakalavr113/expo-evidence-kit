@@ -134,7 +134,7 @@ private final class Session {
       try release()
       let root = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
                                             appropriateFor: nil, create: true)
-      current = try openVectorWorkspace(root: root.path, name: name, ukrainian: ukrainian, pattern: pattern, model: model, dimension: dimension)
+      current = try openWorkspace(root: root.path, name: name, ukrainian: ukrainian, pattern: pattern, model: model, dimension: dimension)
       generation += 1
       return generation
     }
@@ -169,9 +169,9 @@ public class ExpoEvidenceKitModule: Module {
         return NSNull()
       }
     }
-    AsyncFunction("hybrid") { [session] (handle: Int, q: InputQuery, vector: [Double]?, wait: Bool) in
+    AsyncFunction("hybrid") { [session] (handle: Int, q: InputQuery, vector: [Double]?) in
       session.run(handle) { try answer($0.hybrid(query: Query(text: q.query, code: q.code,
-        limit: UInt32(clamping: q.limit), asOf: q.asOf, exact: false), vector: vector?.map(Float.init), wait: wait)) }
+        limit: UInt32(clamping: q.limit), asOf: q.asOf, exact: false), vector: vector?.map(Float.init), wait: false)) }
     }
     AsyncFunction("openIndex") { [session] (name: String, uk: Bool, prefix: String, alpha: Bool) in
       session.open(name, uk, Pattern(prefix: prefix, alphanumeric: alpha))

@@ -12,6 +12,8 @@ fn open(root: &Path, name: String, uk: bool) -> Result<Arc<Workspace>, StoreErro
             prefix: "INV-".into(),
             alphanumeric: false,
         },
+        None,
+        None,
     )
 }
 fn batch(row: Row) -> Change {
@@ -305,6 +307,8 @@ fn change_pattern_and_close() {
         "shop".into(),
         false,
         pattern("PO-"),
+        None,
+        None,
     )
     .unwrap();
     let Answer::Supported { hits } = db
@@ -361,7 +365,7 @@ fn atomic_batches_and_dates() {
         assert_eq!(hits[0].quote, "late");
     }
     assert!(db.search("late", None, 1).unwrap().is_empty());
-    assert_eq!(db.verify(1, vec![]), Err(StoreError::Unimplemented));
+    assert_eq!(db.verify(1, vec![]), Err(StoreError::Closed));
 }
 #[test]
 fn native_invoice_fixture() {
@@ -558,7 +562,7 @@ fn reads_follow_the_date_and_refusals_report_only_known_counts() {
 #[test]
 fn vectors_round_trip_through_mobile_records() {
     let root = Temp::new("mobile-vectors");
-    let db = open_vector_workspace(
+    let db = open_workspace(
         root.0.to_string_lossy().into(),
         "hotel".into(),
         false,
@@ -594,4 +598,42 @@ fn vectors_round_trip_through_mobile_records() {
         (hits[0].keyword_rank, hits[0].semantic_rank),
         (Some(1), Some(1))
     );
+}
+
+#[test]
+fn lookup_code_never_falls_through_to_candidates() {
+    let root = Temp::new("literal");
+    let db = open(&root.0, "hotel".into(), false).unwrap();
+    db.write(row(1, "payment due")).unwrap();
+    let query = |text: &str| Query {
+        text: text.into(),
+        exact: true,
+        limit: 1,
+        ..Default::default()
+    };
+    assert!(matches!(
+        db.hybrid(
+            Query {
+                exact: false,
+                ..query("payment")
+            },
+            None,
+            false
+        ),
+        Ok(Answer::Candidates { .. })
+    ));
+    let refused = |ambiguous| Answer::InsufficientEvidence {
+        excluded_deleted: Some(0),
+        excluded_superseded: Some(0),
+        ambiguous: Some(ambiguous),
+    };
+    assert_eq!(db.query(query("payment")), Ok(refused(0)));
+    assert!(matches!(
+        db.query(query("INV-418")),
+        Ok(Answer::Supported { .. })
+    ));
+    let mut second = row(1, "payment");
+    second.id = "second".into();
+    db.write(second).unwrap();
+    assert_eq!(db.query(query("payment INV-418")), Ok(refused(2)));
 }

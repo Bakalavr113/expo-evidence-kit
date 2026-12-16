@@ -4,9 +4,9 @@
 
 On `feature/t5-hybrid`, Rust loads packed vectors on a worker and updates them after commits. Expo exposes dated backfill and opt-in hybrid search. All 79 semantic cases reached the verification boundary with eligible citations. The two T6 gate tests remain ignored.
 
-macOS arm64, Rust 1.100.1, iOS 26.5 simulator. Formatting, locked workspace tests, strict all-feature Clippy, semantic example (41/53 Hit@1, zero leaks or ineligible citations), Expo lint, 25 Jest tests, example typecheck, six Rust mobile targets, Kotlin debug compilation and the Swift simulator module build passed. See [measurements](VALIDATION.md#t5-hybrid-candidates) and decision 030.
+macOS arm64, Rust 1.100.1, iOS 26.5 simulator. Formatting, 97 passing locked workspace tests, strict all-feature Clippy, semantic example (41/53 Hit@1, zero leaks or ineligible citations), Expo lint, 26 Jest tests, package and example typechecks, Swift and Kotlin host binding smoke tests, six Rust mobile targets, Kotlin debug compilation and the Swift simulator module build passed. See [measurements](VALIDATION.md#t5-hybrid-candidates) and decisions 030–031.
 
-Next implement T6 score verification and stale query rejection. Profile the eligibility SQL and RSS on physical devices before changing the scan. Native wrappers were compiled and the JS boundary was mocked. A full mobile app inference run remains outstanding.
+A paused loader test covers repeated-write vector fill, replacement, pruning, backfill, compaction, live/reopen parity and query ID invalidation. The app queue test confirms keyword and exact calls finish while a vector query retries. Next implement T6 score verification for current IDs. Profile the eligibility SQL and RSS on physical devices before changing the scan. Native wrappers were compiled and the JS boundary was mocked. A full mobile app inference run remains outstanding.
 
 ## Store hardening · 16 December 2026
 

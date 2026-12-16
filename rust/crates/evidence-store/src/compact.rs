@@ -55,7 +55,7 @@ impl Workspace {
         self.invalidate_queries();
         self.compacted_through = Some(as_of.into());
         // Committed pages can still hold the old text until the log is emptied.
-        truncate_log(&self.writer)?;
+        self.index.checkpoint(&self.writer)?;
         Ok(removed)
     }
 

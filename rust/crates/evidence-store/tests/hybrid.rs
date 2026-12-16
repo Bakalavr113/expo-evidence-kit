@@ -107,8 +107,26 @@ fn both_channels_filter_before_top_fifty() {
         Some(vec![-1., 0.]),
     ));
     ws.apply(&changes).unwrap();
+    // Also outnumber the cutoff with future rows satisfying both required codes.
+    ws.apply(
+        &(0..60)
+            .map(|id| {
+                whole(
+                    &format!("future-{id}"),
+                    1,
+                    "due",
+                    &["INV-1", "INV-2"],
+                    Some("2027-01-01"),
+                    Some(vec![1., 0.]),
+                )
+            })
+            .collect::<Vec<_>>(),
+    )
+    .unwrap();
+    ws.wait_for_vectors().unwrap();
     let mut q = Query {
         text: "due missing".into(),
+        as_of: Some("2026-12-31".into()),
         codes: vec!["INV-1".into(), "INV-2".into()],
         limit: 20,
         ..Default::default()
@@ -128,4 +146,52 @@ fn both_channels_filter_before_top_fifty() {
         panic!()
     };
     assert_eq!(citations.len(), 5);
+}
+
+#[test]
+fn quoted_terms_and_bm25_ties_follow_source_order() {
+    let root = Root::new("terms");
+    let mut ws = open(&root, "hotel", WorkspaceConfig::default());
+    let text = "tax-rate line_total";
+    let mut first = whole("a", 1, text, &[], None, None);
+    if let Change::Upsert {
+        sections, chunks, ..
+    } = &mut first
+    {
+        sections.push(Section {
+            anchor: "appendix".into(),
+            text: text.into(),
+        });
+        chunks.push(ChunkInput {
+            anchor: "appendix".into(),
+            start: 0,
+            end: text.len(),
+            vector: None,
+        });
+    }
+    ws.apply(&[whole("z", 1, text, &[], None, None), first])
+        .unwrap();
+    for term in ["tax-rate", "line_total"] {
+        let Answer::Candidates { citations, .. } = ws
+            .query(&Query {
+                text: term.into(),
+                limit: 5,
+                ..Default::default()
+            })
+            .unwrap()
+        else {
+            panic!()
+        };
+        assert_eq!(
+            citations
+                .iter()
+                .map(|c| (c.document.as_str(), c.anchor.as_str(), c.keyword_rank))
+                .collect::<Vec<_>>(),
+            [
+                ("a", "body", Some(1)),
+                ("a", "appendix", Some(2)),
+                ("z", "body", Some(3))
+            ]
+        );
+    }
 }

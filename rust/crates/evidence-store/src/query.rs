@@ -66,6 +66,23 @@ impl Workspace {
             }
             return self.hybrid(q, vector.as_deref(), wait, empty);
         };
+        self.exact(q, code)
+    }
+
+    /// Literal lookup never falls back to either candidate channel.
+    pub fn lookup_code(&self, q: &Query) -> Result<Answer, StoreError> {
+        self.check_date(q.as_of.as_deref())?;
+        match self.requested_code(&q.text) {
+            Some(code) => self.exact(q, code),
+            None => Ok(Answer::InsufficientEvidence {
+                excluded_deleted: 0,
+                excluded_superseded: 0,
+                ambiguous: 0,
+            }),
+        }
+    }
+
+    fn exact(&self, q: &Query, code: &str) -> Result<Answer, StoreError> {
         let mut matches = self.reader.prepare_cached(MATCHES)?;
         let mut rows = matches.query(params![code, q.as_of])?;
         let mut required = self.reader.prepare_cached(
@@ -145,8 +162,7 @@ impl Workspace {
         wait: bool,
         empty: Answer,
     ) -> Result<Answer, StoreError> {
-        use evidence_core::evidence::FusionTrace;
-        use std::collections::BTreeMap;
+        use evidence_core::evidence::reciprocal_rank_fusion;
         if q.limit == 0 {
             return Ok(empty);
         }
@@ -161,7 +177,7 @@ impl Workspace {
             AND NOT EXISTS(SELECT 1 FROM json_each(?2) f WHERE NOT EXISTS(
                 SELECT 1 FROM codes k WHERE k.document=c.document
                 AND k.revision=c.revision AND k.code=f.value))";
-        let mut ranks = BTreeMap::<i64, FusionTrace>::new();
+        let mut keyword = Vec::<i64>::new();
         let terms = self
             .config
             .terms(&q.text)
@@ -173,16 +189,13 @@ impl Workspace {
             let mut stmt = self.reader.prepare_cached(&format!(
                 "SELECT c.rowid FROM chunk_terms JOIN chunks c ON c.rowid=chunk_terms.rowid
                  WHERE chunk_terms MATCH ?3 AND {scope}
-                 ORDER BY bm25(chunk_terms),c.rowid LIMIT 50"
+                 ORDER BY bm25(chunk_terms),c.document,c.ordinal LIMIT 50"
             ))?;
-            for (i, id) in stmt
+            keyword = stmt
                 .query_map(params![q.as_of, codes, terms], |r| r.get(0))?
-                .enumerate()
-            {
-                ranks.entry(id?).or_default().keyword_rank = Some(i + 1);
-            }
+                .collect::<rusqlite::Result<_>>()?;
         }
-        if let Some(v) = vector {
+        let semantic = if let Some(v) = vector {
             let eligible = self
                 .reader
                 .prepare_cached(&format!(
@@ -190,15 +203,14 @@ impl Workspace {
                 ))?
                 .query_map(params![q.as_of, codes], |r| r.get(0))?
                 .collect::<rusqlite::Result<_>>()?;
-            for (i, id) in self.index.rank(v, &eligible).into_iter().enumerate() {
-                ranks.entry(id).or_default().semantic_rank = Some(i + 1);
-            }
-        }
-        if ranks.is_empty() {
+            self.index.rank(v, &eligible)
+        } else {
+            Vec::new()
+        };
+        let hits = reciprocal_rank_fusion(keyword, semantic);
+        if hits.is_empty() {
             return Ok(empty);
         }
-        let mut hits: Vec<_> = ranks.into_iter().collect();
-        hits.sort_by(|a, b| b.1.score().total_cmp(&a.1.score()));
         let mut stmt = self.reader.prepare_cached(
             "SELECT document,revision,anchor,start,end,quote FROM chunks WHERE rowid=?",
         )?;

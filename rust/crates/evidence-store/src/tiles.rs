@@ -4,6 +4,7 @@ use std::{
     cell::RefCell,
     collections::{HashMap, HashSet},
     path::Path,
+    sync::{Arc, Mutex},
     thread::JoinHandle,
 };
 
@@ -59,50 +60,83 @@ impl Tiles {
     }
 }
 
+// A short SQLite read per page lets compact checkpoint the WAL and close
+// revoke access without joining the loader. Packing runs outside this lock.
+type LoaderReader = Arc<Mutex<Option<Connection>>>;
+
+fn load(reader: LoaderReader, dim: usize) -> Result<Tiles, StoreError> {
+    let mut tiles = Tiles::default();
+    let mut after = i64::MIN;
+    loop {
+        let page = {
+            let mut guard = reader.lock().map_err(|_| StoreError::Io)?;
+            let db = guard.as_ref().ok_or(StoreError::Closed)?;
+            let page = db
+                .prepare_cached(
+                    "SELECT rowid,vector FROM chunks WHERE rowid>?
+                 ORDER BY rowid LIMIT 128",
+                )?
+                .query_map([after], |row| {
+                    Ok((row.get::<_, i64>(0)?, row.get::<_, Option<Vec<u8>>>(1)?))
+                })?
+                .collect::<Result<Vec<_>, _>>()?;
+            if page.is_empty() {
+                guard.take();
+                return Ok(tiles);
+            }
+            page
+        };
+        for (id, bytes) in page {
+            if let Some(bytes) = bytes {
+                tiles.push(id, &bytes, dim)?;
+            }
+            after = id;
+        }
+    }
+}
+
 #[derive(Debug, Default)]
 pub(crate) struct Index {
     worker: RefCell<Option<JoinHandle<Result<Tiles, StoreError>>>>,
+    reader: LoaderReader,
+    // Last committed value wins even when SQLite reuses a deleted rowid.
+    pending: RefCell<HashMap<i64, Option<Vec<u8>>>>,
+    dim: usize,
     tiles: RefCell<Tiles>,
     failed: std::cell::Cell<bool>,
 }
 impl Drop for Index {
     fn drop(&mut self) {
-        if let Some(worker) = self.worker.take() {
-            let _ = worker.join();
+        if let Ok(mut reader) = self.reader.lock() {
+            reader.take();
         }
     }
 }
 impl Index {
     pub fn start(path: &Path, db: &Connection, dim: Option<usize>) -> Result<Self, StoreError> {
-        let index = Self::default();
+        let mut index = Self::default();
         let Some(dim) = dim else { return Ok(index) };
         // Transaction-local changes include cascades and rowid reuse.
         db.execute_batch("CREATE TEMP TABLE dirty(id INTEGER PRIMARY KEY);
  CREATE TEMP TRIGGER added AFTER INSERT ON chunks WHEN new.vector IS NOT NULL BEGIN INSERT OR IGNORE INTO dirty VALUES(new.rowid); END;
  CREATE TEMP TRIGGER filled AFTER UPDATE OF vector ON chunks BEGIN INSERT OR IGNORE INTO dirty VALUES(new.rowid); END;
  CREATE TEMP TRIGGER removed AFTER DELETE ON chunks WHEN old.vector IS NOT NULL BEGIN INSERT OR IGNORE INTO dirty VALUES(old.rowid); END;")?;
-        let path = path.to_owned();
+        let reader = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+        *index.reader.lock().map_err(|_| StoreError::Io)? = Some(reader);
+        let source = index.reader.clone();
         index.worker.replace(Some(
             std::thread::Builder::new()
-                .spawn(move || {
-                    let db = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
-                    let mut tiles = Tiles::default();
-                    let mut stmt =
-                        db.prepare("SELECT rowid,vector FROM chunks WHERE vector IS NOT NULL")?;
-                    let mut rows = stmt.query([])?;
-                    while let Some(row) = rows.next()? {
-                        tiles.push(
-                            row.get(0)?,
-                            row.get_ref(1)?.as_blob().map_err(|_| StoreError::Corrupt)?,
-                            dim,
-                        )?;
-                    }
-                    Ok(tiles)
-                })
+                .spawn(move || load(source, dim))
                 .map_err(|_| StoreError::Io)?,
         ));
+        index.dim = dim;
         Ok(index)
     }
+    pub fn checkpoint(&self, db: &Connection) -> Result<(), StoreError> {
+        let _page = self.reader.lock().map_err(|_| StoreError::Io)?;
+        crate::compact::truncate_log(db)
+    }
+
     pub fn ready(&self, wait: bool) -> Result<(), StoreError> {
         if self.failed.get() {
             return Err(StoreError::Corrupt);
@@ -120,6 +154,13 @@ impl Index {
             self.failed.set(true);
             self.tiles
                 .replace(worker.join().map_err(|_| StoreError::Io)??);
+            let mut tiles = self.tiles.borrow_mut();
+            for (id, bytes) in self.pending.take() {
+                tiles.remove(id, self.dim);
+                if let Some(bytes) = bytes {
+                    tiles.push(id, &bytes, self.dim)?;
+                }
+            }
             self.failed.set(false);
         }
         Ok(())
@@ -128,7 +169,12 @@ impl Index {
         let Some(dim) = dim else {
             return Ok(tx.commit()?);
         };
-        self.ready(true)?;
+        // Never block a writer on a cold index. A write may race any page.
+        let loading = match self.ready(false) {
+            Ok(()) => false,
+            Err(StoreError::Busy) => true,
+            Err(e) => return Err(e),
+        };
         let changes = tx
             .prepare("SELECT d.id,c.vector FROM dirty d LEFT JOIN chunks c ON c.rowid=d.id")?
             .query_map([], |r| {
@@ -137,6 +183,10 @@ impl Index {
             .collect::<Result<Vec<_>, _>>()?;
         tx.execute("DELETE FROM dirty", [])?;
         tx.commit()?;
+        if loading {
+            self.pending.get_mut().extend(changes);
+            return Ok(());
+        }
         let tiles = self.tiles.get_mut();
         for (id, bytes) in changes {
             tiles.remove(id, dim);
@@ -194,4 +244,138 @@ fn nonblocking_readiness_and_swap_removal() {
     tiles.remove(9, 1);
     assert!(!tiles.slots.contains_key(&9));
     assert_eq!(tiles.data[0][7], 0.);
+}
+
+#[test]
+fn commits_during_load_override_stale_pages_and_invalidate_queries() {
+    use crate::{
+        Answer, Change, ChunkInput, CodeBody, CodePattern, OpenOptions, Query, Section,
+        VectorUpdate, Workspace, WorkspaceConfig,
+    };
+    let root = tempfile::tempdir().unwrap();
+    let options = OpenOptions {
+        root: root.path().into(),
+        workspace: "tiles".into(),
+        config: WorkspaceConfig {
+            embedding_model: Some("fixture".into()),
+            dimension: Some(2),
+            code_pattern: Some(CodePattern {
+                prefix: "INV-".into(),
+                body: CodeBody::Digits,
+            }),
+            ..Default::default()
+        },
+    };
+    let mut ws = Workspace::open(options.clone()).unwrap();
+    let date = "2027-01-01";
+    let change = |id: &str, revision, dated: bool, vector| Change::Upsert {
+        id: id.into(),
+        revision,
+        effective_from: dated.then(|| date.to_owned()),
+        hash: format!("{id}-{revision}"),
+        sections: vec![Section {
+            anchor: "body".into(),
+            text: "due".into(),
+        }],
+        chunks: vec![ChunkInput {
+            anchor: "body".into(),
+            start: 0,
+            end: 3,
+            vector,
+        }],
+        codes: if id == "a" {
+            vec!["INV-1".into()]
+        } else {
+            vec![]
+        },
+    };
+    ws.apply(&[
+        change("a", 1, false, Some(vec![1., 0.])),
+        change("b", 1, false, None),
+        change("c", 1, false, None),
+        change("d", 1, false, Some(vec![0., 1.])),
+    ])
+    .unwrap();
+    ws.wait_for_vectors().unwrap();
+    // Hold a real pre-write snapshot until all four mutation paths finish.
+    let stale = ws.index.tiles.take();
+    let (release, latch) = std::sync::mpsc::channel();
+    ws.index.worker.replace(Some(std::thread::spawn(move || {
+        latch
+            .recv_timeout(std::time::Duration::from_secs(10))
+            .map_err(|_| StoreError::Io)?;
+        Ok(stale)
+    })));
+    let keyword = Query {
+        text: "due".into(),
+        limit: 5,
+        as_of: Some(date.into()),
+        ..Default::default()
+    };
+    let semantic = Query {
+        vector: Some(vec![1., 0.]),
+        text: String::new(),
+        ..keyword.clone()
+    };
+    let issued = |db: &Workspace| {
+        let Answer::Candidates { query_id, .. } = db.query(&keyword).unwrap() else {
+            panic!()
+        };
+        assert_eq!(db.verify(query_id, &[]), Err(StoreError::Unimplemented));
+        query_id
+    };
+    let old = issued(&ws);
+    ws.apply(&[
+        change("a", 2, false, Some(vec![-1., 0.])),
+        change("b", 1, false, Some(vec![1., 0.])),
+        change("d", 2, true, Some(vec![0., -1.])),
+    ])
+    .unwrap();
+    assert_eq!(ws.verify(old, &[]), Err(StoreError::Closed));
+    let old = issued(&ws);
+    ws.set_vectors(&[VectorUpdate {
+        document: "c".into(),
+        revision: 1,
+        anchor: "body".into(),
+        start: 0,
+        end: 3,
+        vector: vec![0.5, 1.],
+    }])
+    .unwrap();
+    assert_eq!(ws.verify(old, &[]), Err(StoreError::Closed));
+    let old = issued(&ws);
+    ws.compact(date).unwrap();
+    assert_eq!(ws.verify(old, &[]), Err(StoreError::Closed));
+    assert_eq!(ws.query_with_wait(&semantic, false), Err(StoreError::Busy));
+    assert!(matches!(
+        ws.query_with_wait(
+            &Query {
+                text: "INV-1".into(),
+                ..semantic.clone()
+            },
+            false
+        ),
+        Ok(Answer::Supported { .. })
+    ));
+    release.send(()).unwrap();
+    let read = |db: &Workspace| {
+        let Answer::Candidates { citations, .. } = db.query(&semantic).unwrap() else {
+            panic!()
+        };
+        assert_eq!(db.index.tiles.borrow().ids.len(), 4);
+        assert_eq!(
+            citations
+                .iter()
+                .map(|c| c.document.as_str())
+                .collect::<Vec<_>>(),
+            ["b", "c", "d", "a"]
+        );
+        citations
+    };
+    let live = read(&ws);
+    let old = issued(&ws);
+    drop(ws);
+    let reopened = Workspace::open(options).unwrap();
+    assert_eq!(reopened.verify(old, &[]), Err(StoreError::Closed));
+    assert_eq!(live, read(&reopened));
 }

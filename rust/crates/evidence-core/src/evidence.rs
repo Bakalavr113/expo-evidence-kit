@@ -4,7 +4,7 @@ use crate::{
     store::{DocumentId, WorkspaceId},
     vector::{UnitVector, VectorError},
 };
-pub use fusion::FusionTrace;
+pub use fusion::{FusionTrace, reciprocal_rank_fusion};
 use std::{collections::BTreeMap, fmt, ops::Range};
 
 /// Offsets are half-open UTF-8 byte positions in the original anchored section.
