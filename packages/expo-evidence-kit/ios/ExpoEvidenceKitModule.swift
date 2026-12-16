@@ -67,8 +67,10 @@ private func citation(_ c: Citation) -> Payload {
 private func answer(_ result: Answer) -> Payload {
   switch result {
   case .supported(let reason, let hits):
-    return ["status": "supported", "reason": reason == .exactCode ? "exact_code" : "verified",
-            "hits": hits.map(citation)]
+    return [
+      "status": "supported", "reason": reason == .exactCode ? "exact_code" : "verified",
+      "hits": hits.map(citation),
+    ]
   case .candidates(let id, let hits):
     return ["status": "candidates", "queryId": Double(id), "hits": hits.map(citation)]
   case .insufficientEvidence(let deleted, let superseded, let ambiguous):
@@ -224,7 +226,10 @@ public class ExpoEvidenceKitModule: Module {
     Events("downloadProgress")
     AsyncFunction("rerankerAvailable") { () -> Bool in Reranker.available }
     AsyncFunction("pruneRerankerCache") { (keep: [String]) in
-      reply { try ModelDownload.prune(keeping: keep); return NSNull() }
+      reply {
+        try ModelDownload.prune(keeping: keep)
+        return NSNull()
+      }
     }.runOnQueue(reranker.queue)
     AsyncFunction("downloadFile") { [weak self] (url: String, sha256: String, bytes: Int) async -> Payload in
       do {
@@ -246,15 +251,20 @@ public class ExpoEvidenceKitModule: Module {
     AsyncFunction("closeIndex") { [session] (handle: Int) in
       session.close(handle)
     }
-    AsyncFunction("changeGate") { [session] (handle: Int, name: String?, margin: Bool, threshold: Double) in
+    AsyncFunction("changeGate") {
+      [session] (handle: Int, name: String?, margin: Bool, threshold: Double) in
       session.run(handle) { db in
-        try db.changeGate(gate: name.map { Gate(reranker: $0, margin: margin, threshold: Float(threshold)) })
+        try db.changeGate(
+          gate: name.map { Gate(reranker: $0, margin: margin, threshold: Float(threshold)) })
         return NSNull()
       }
     }
-    AsyncFunction("changeEmbeddingModel") { [session] (handle: Int, model: String, dimension: Int) in
+    AsyncFunction("changeEmbeddingModel") {
+      [session] (handle: Int, model: String, dimension: Int) in
       session.run(handle) { db in
-        try Double(db.changeEmbeddingModel(embedding: Embedding(model: model, dimension: UInt32(clamping: dimension))))
+        try Double(
+          db.changeEmbeddingModel(
+            embedding: Embedding(model: model, dimension: UInt32(clamping: dimension))))
       }
     }
     AsyncFunction("changeCodePattern") { [session] (handle: Int, prefix: String, alpha: Bool) in

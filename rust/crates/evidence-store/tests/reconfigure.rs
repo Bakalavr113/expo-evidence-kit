@@ -45,7 +45,12 @@ fn explicit_changes_are_atomic_and_retire_issued_queries() {
     assert!(db.change_embedding_model("new".into(), 0).is_err());
     assert!(db.missing_vectors(5).unwrap().is_empty());
     let external = rusqlite::Connection::open(root.0.join("evidence-v2/61.sqlite")).unwrap();
-    external.execute_batch("CREATE TRIGGER fail BEFORE UPDATE OF vector ON chunks BEGIN SELECT RAISE(ABORT,'rollback'); END;").unwrap();
+    external
+        .execute_batch(
+            "CREATE TRIGGER fail BEFORE UPDATE OF vector ON chunks
+             BEGIN SELECT RAISE(ABORT,'rollback'); END;",
+        )
+        .unwrap();
     assert!(db.change_embedding_model("new".into(), 3).is_err());
     assert!(db.missing_vectors(5).unwrap().is_empty());
     external.execute_batch("DROP TRIGGER fail").unwrap();

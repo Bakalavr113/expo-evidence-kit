@@ -45,8 +45,8 @@ export default requireNativeModule<{
   verify(handle: number, id: number, scores: number[]): Reply<SearchResult>;
 
   rerankerAvailable(): Promise<boolean>;
-  /** Returns the path of the verified file in the cache directory. */
   pruneRerankerCache(keep: string[]): Reply<void>;
+  /** Returns the path of the verified file in the cache directory. */
   downloadFile(url: string, sha256: string, bytes: number): Reply<string>;
   openReranker(model: string, tokenizer: string): Reply<number>;
   scorePairs(handle: number, question: string, passages: string[]): Reply<number[]>;

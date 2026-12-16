@@ -1,8 +1,52 @@
 # Progress · 16 December 2026
 
+## Review T6 follow-up · 16 December 2026
+
+Merged refactor/remove-v1 at 3877613. Decision 042 supersedes 041. The schema 2 upgrade test still passes. Reproduced joined code false positives, prose false negatives, cache eviction masking inference errors, deferred WAL cleanup and three corrupt-vector backfill failures. A pinned reader left 107,152 bytes after a later write before the retry fix. After the fix that write emptied the log. Backfill retries outside bridge locks while the loader checks for damaged rows.
+
+The JVM reload harness with a real Rust workspace lock returned BUSY before the bounded retry and passed afterward. The Android Release reload probe invoked reloadAppAsync during a synchronized write delayed by 800 ms. Expo delivered OnDestroy just after the call completed. The new JS instance read the committed row without BUSY. The timing instrumentation was removed.
+
+On macOS arm64, 114 Rust tests passed, including the schema 2 upgrade. The separate tokenizer reference test, rustfmt, both Clippy configurations, the release semantic example, package build, lint, both TypeScript checks, 35 Jest tests and Swift and Kotlin binding smoke tests passed. Built all three Android and three Apple Rust targets.
+
+Both platforms passed the code and gate probes on clean Release installs, with the reranker disabled for code and enabled for gate. Each gate returned 35 correct citations and 44 abstentions in 79 cases with zero wrong citations, false supports or leaks. Both Android builds ran R8. APK sizes were 26,077,777 and 59,542,115 bytes respectively. Median scoring was 119.6 ms on Android and 176.6 ms on iOS. The iOS pod host had a certificate mismatch. Used the SHA-512 verified Microsoft NuGet framework and matching v1.30.0 Objective-C sources locally, then restored the generated project. No physical devices tested. See [VALIDATION.md](VALIDATION.md) for paired cached load measurements on both virtual devices.
+
+Follow-up for retrieval quality. On the shipped store, vector-only retrieval ranks the expected document first in 41/53 cases and hybrid in 38/53. Investigate the difference separately. No ranking changes in this review round.
+
 ## v1 import removed · 16 December 2026
 
 Branch `refactor/remove-v1`, from `feature/t6-gate`, removes the import of the unreleased JSON format, see decision 042. 103 workspace tests, strict Clippy, the semantic example, 29 Jest tests, lint, typecheck and both binding smoke tests passed. Nine tests that covered only the import are gone. The native modules lost two functions, and the apps were not rebuilt.
+
+## Review T6 · E3 and final checks
+
+Listed retirement options in [MIGRATION-RETIREMENT.md](MIGRATION-RETIREMENT.md). No migration code removed. Decision 042 subsequently resolved this question.
+
+On macOS arm64, formatting, 119 workspace tests, both Clippy invocations, the release semantic example and the separate tokenizer reference test passed. Both binding smoke tests and JVM cache and teardown tests passed. Built all six Rust targets, the arm64 iOS simulator module with reranking disabled, and the Android arm64 R8 Release example with reranking disabled (26,094,517 bytes, no ONNX entries). No physical device testing.
+
+Final enabled Android R8 probe passed all 79 cases on fresh synthetic app data with zero false supports and leaks. Repeating against already seeded workspaces returned STALE. See VALIDATION.md. A future probe could isolate fixture workspaces per run.
+
+## Review T6 · E2
+
+The root export test failed before extraction. Updated the playground and examples to use expo-evidence-kit/diagnostics. The package build, both typechecks, lint and all 36 Jest tests passed.
+
+## Review T6 · E1
+
+Moved semantic CI and invoice examples to evidence-store. Six ported regression tests initially failed on whitespace, duplicate coordinates and overlapping results. Store tests now pass. The invoice example returns v2 p2 bytes 12..58 and abstains for INV-4180. See VALIDATION.md for the change in hybrid ranking.
+
+## Review T6 · D
+
+The pre-change reservation regression failed at 201.3 MB. After exact reservation it passed at 153.6 MB, falling to 15.36 MB after pruning 90%. The post-edit scope cost remains by decision 038. See VALIDATION.md for timings and the successful Android R8 gate probe.
+
+## Review T6 · C
+
+The new reason, configuration change and rollback tests failed before implementation. Store and FFI tests, 35 Jest tests, both typechecks and both binding smoke tests passed. The [mobile chunk proposal](MOBILE-CHUNKS.md) remains design only. Next measure tile capacity and scope rebuilds.
+
+## Review T6 · B
+
+Reproduced duplicate opens, missing cache pruning/eviction and missing web support in Jest. Extracted the synchronous teardown into a JVM regression test, where a held monitor blocked destroy. The asynchronous version passed, as did 34 Jest tests and the package typecheck. The device probe requires an explicitly regenerated Metro bundle when toggling its environment flag.
+
+## Review T6 · A
+
+On fix/review-t6 from 0a4f67a, macOS arm64. Reproduced suffix and mixed-code matches, blocked repair, repeated-term reweighting, config injection and a post-commit Busy with a pinned reader. The store suite and 18 search Jest tests passed after correction. Native lifecycle checks follow.
 
 ## T6 · Answerability gate · 16 December 2026
 
@@ -195,35 +239,3 @@ cargo build --release --lib \
 The native API currently searches whole sections. Hybrid chunk ranking and vector persistence remain separate work. There is one JSON file per document and opening a workspace rebuilds postings. Cancellation suppresses late replies but cannot preempt synchronous native work. No calibrated semantic relevance threshold, physical-device performance run, heap profiler run or remote CI verification yet.
 
 In the engineering backlog, R03 and R04 cover shared owned ranking and a typed UniFFI boundary. R05 covers storage scaling and durability. Keep the fixture contract and account isolation checks throughout.
-
-## Review T6 · A
-
-On fix/review-t6 from 0a4f67a, macOS arm64. Reproduced suffix and mixed-code matches, blocked repair, repeated-term reweighting, config injection and a post-commit Busy with a pinned reader. The store suite and 18 search Jest tests passed after correction. Native lifecycle checks follow.
-
-## Review T6 · B
-
-Reproduced duplicate opens, missing cache pruning/eviction and missing web support in Jest. Extracted the synchronous teardown into a JVM regression test, where a held monitor blocked destroy. The asynchronous version passed, as did 34 Jest tests and the package typecheck. The device probe requires an explicitly regenerated Metro bundle when toggling its environment flag.
-
-## Review T6 · C
-
-The new reason, configuration change and rollback tests failed before implementation. Store and FFI tests, 35 Jest tests, both typechecks and both binding smoke tests passed. The [mobile chunk proposal](MOBILE-CHUNKS.md) remains design only. Next measure tile capacity and scope rebuilds.
-
-## Review T6 · D
-
-The pre-change reservation regression failed at 201.3 MB. After exact reservation it passed at 153.6 MB, falling to 15.36 MB after pruning 90%. The post-edit scope cost remains by decision 038. See VALIDATION.md for timings and the successful Android R8 gate probe.
-
-## Review T6 · E1
-
-Moved semantic CI and invoice examples to evidence-store. Six ported regression tests initially failed on whitespace, duplicate coordinates and overlapping results. Store tests now pass. The invoice example returns v2 p2 bytes 12..58 and abstains for INV-4180. See VALIDATION.md for the change in hybrid ranking.
-
-## Review T6 · E2
-
-The root export test failed before extraction. Updated the playground and examples to use expo-evidence-kit/diagnostics. The package build, both typechecks, lint and all 36 Jest tests passed.
-
-## Review T6 · E3 and final checks
-
-Listed retirement options in [MIGRATION-RETIREMENT.md](MIGRATION-RETIREMENT.md). No migration code removed. Awaiting the owner's minimum supported versions and recovery policy.
-
-On macOS arm64, formatting, 119 workspace tests, both Clippy invocations, the release semantic example and the separate tokenizer reference test passed. Both binding smoke tests and JVM cache and teardown tests passed. Built all six Rust targets, the arm64 iOS simulator module with reranking disabled, and the Android arm64 R8 Release example with reranking disabled (26,094,517 bytes, no ONNX entries). No physical device testing.
-
-Final enabled Android R8 probe passed all 79 cases on fresh synthetic app data with zero false supports and leaks. Repeating against already seeded workspaces returned STALE. See VALIDATION.md. A future probe could isolate fixture workspaces per run.

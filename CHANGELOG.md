@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Check both sides of exact codes, preserve verified model files after runtime failures and retry Android workspace opens during teardown.
+- Retry deferred log truncation after writes and allow backfill or a repeated write to repair malformed vector bytes.
+
 - Import benchmarkBatch, probeAsync, cosineSimilarity and residentMB from `expo-evidence-kit/diagnostics`.
 
 - Run semantic CI on persisted workspaces and remove Snapshot. Reject blank or duplicate chunk ranges and suppress overlapping hybrid results.

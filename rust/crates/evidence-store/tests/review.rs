@@ -124,7 +124,7 @@ fn repair() {
     ws.apply(&[whole("bad", 2, "fixed", &[], None, Some(vec![1., 0.]))])
         .unwrap();
     assert!(
-        matches!(ws.query(&q).unwrap(),Answer::Candidates{citations,..} if citations[0].quote=="fixed")
+        matches!(ws.query(&q).unwrap(), Answer::Candidates { citations, .. } if citations[0].quote == "fixed")
     );
 }
 #[test]

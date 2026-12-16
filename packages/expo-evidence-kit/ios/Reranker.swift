@@ -24,14 +24,16 @@ final class ModelDownload: NSObject, URLSessionDownloadDelegate {
     self.progress = progress
   }
 
-  static func prune(keeping names:[String]) throws {
-    let files=FileManager.default
-    let folder=try files.url(for: .cachesDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-      .appendingPathComponent("evidence-reranker", isDirectory: true)
+  static func prune(keeping names: [String]) throws {
+    let files = FileManager.default
+    let folder = try files.url(
+      for: .cachesDirectory, in: .userDomainMask, appropriateFor: nil, create: true
+    )
+    .appendingPathComponent("evidence-reranker", isDirectory: true)
     if !files.fileExists(atPath: folder.path) { return }
     for file in try files.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
-        where !names.contains(file.lastPathComponent) {
-      try files.removeItem(at:file)
+    where !names.contains(file.lastPathComponent) {
+      try files.removeItem(at: file)
     }
   }
 
@@ -45,10 +47,13 @@ final class ModelDownload: NSObject, URLSessionDownloadDelegate {
       .appendingPathComponent("evidence-reranker", isDirectory: true)
     try files.createDirectory(at: folder, withIntermediateDirectories: true)
     let target = folder.appendingPathComponent(sha256)
-    if files.fileExists(atPath:target.path) {
+    if files.fileExists(atPath: target.path) {
       if let size = try? target.resourceValues(forKeys: [.fileSizeKey]).fileSize,
-         size == bytes, (try? digest(target)) == sha256 { return target.path }
-      try files.removeItem(at:target)
+        size == bytes, (try? digest(target)) == sha256
+      {
+        return target.path
+      }
+      try files.removeItem(at: target)
     }
     let staged = folder.appendingPathComponent(UUID().uuidString)
     defer { try? files.removeItem(at: staged) }
@@ -59,7 +64,9 @@ final class ModelDownload: NSObject, URLSessionDownloadDelegate {
       download.continuation = $0
       session.downloadTask(with: source).resume()
     }
-    guard try staged.resourceValues(forKeys: [.fileSizeKey]).fileSize == bytes, try digest(staged) == sha256 else { throw RerankerFailure.checksum }
+    guard try staged.resourceValues(forKeys: [.fileSizeKey]).fileSize == bytes,
+      try digest(staged) == sha256
+    else { throw RerankerFailure.checksum }
     try files.moveItem(at: staged, to: target)
     return target.path
   }
