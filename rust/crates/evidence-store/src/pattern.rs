@@ -76,7 +76,7 @@ impl Workspace {
             [encoded],
         )?;
         tx.commit()?;
-        self.invalidate_queries();
+        self.after_commit();
         self.config.code_pattern = Some(new_pattern);
         Ok(removed)
     }

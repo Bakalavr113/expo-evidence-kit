@@ -124,6 +124,7 @@ impl Workspace {
             reader: opened.reader,
             writer: opened.writer,
             compacted_through: opened.compacted_through,
+            checkpoint_pending: false,
             _lock: lock,
         })
     }
@@ -287,7 +288,7 @@ impl Workspace {
         }
         tx.commit()?;
         self.config = config;
-        self.invalidate_queries();
+        self.after_commit();
         Ok(())
     }
 
@@ -325,7 +326,7 @@ impl Workspace {
         // Drop the old loader and every pending update, including stale pages.
         self.index = crate::tiles::Index::empty(dimension);
         self.config = config;
-        self.invalidate_queries();
+        self.after_commit();
         Ok(cleared)
     }
 }

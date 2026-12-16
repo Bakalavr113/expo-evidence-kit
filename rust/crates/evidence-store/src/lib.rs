@@ -214,6 +214,7 @@ pub struct Workspace {
     name: String,
     config: WorkspaceConfig,
     compacted_through: Option<String>,
+    checkpoint_pending: bool,
     // Fields drop in order. The read-only connection cannot remove the write-ahead
     // log, so the writer must close after it, and the lock after both.
     index: tiles::Index,
@@ -234,10 +235,14 @@ impl Workspace {
     }
 
     /// Call after every commit. Old query IDs and the cached scope no longer apply.
-    fn invalidate_queries(&mut self) {
+    fn after_commit(&mut self) {
         self.generation = Self::next_generation();
         self.sequence.set(0);
         self.scope.take();
         self.issued.take();
+        // Logical deletion already committed. A pinned reader can delay physical cleanup.
+        if self.checkpoint_pending {
+            self.checkpoint_pending = self.index.checkpoint(&self.writer).is_err();
+        }
     }
 }

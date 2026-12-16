@@ -120,7 +120,7 @@ impl Workspace {
             }
         }
         self.index.commit(tx, self.config.dimension)?;
-        self.invalidate_queries();
+        self.after_commit();
         Ok(())
     }
 }

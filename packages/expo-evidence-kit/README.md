@@ -182,7 +182,7 @@ The native module uses an unencrypted SQLite database per workspace in `evidence
 
 ## Erasing data and backups
 
-Replaced and deleted text is removed from the database, but the write-ahead log can keep it until the workspace closes. `await index.compact('2026-12-16')` erases everything that cannot be in force on or after that date, including revision history, and empties the log. Later queries for earlier dates fail with `HISTORY_COMPACTED`.
+Replaced and deleted text is removed from the database, but the write-ahead log can keep it until the workspace closes. `await index.compact('2026-12-16')` erases everything that cannot be in force on or after that date, including revision history, and attempts to truncate the log. If a reader blocks truncation, the committed deletion count still stands. Later writes on the same open workspace retry cleanup. Later queries for earlier dates fail with `HISTORY_COMPACTED`.
 
 The database is not encrypted by this library. It relies on the app sandbox and the device's own storage encryption. Backups are the host app's decision: on Android set `"allowBackup": false` in app.json or exclude `evidence-v2` from backup rules. On iOS the files are in Application Support, which iCloud and computer backups include by default. Copies in existing backups are not erased by `compact`.
 

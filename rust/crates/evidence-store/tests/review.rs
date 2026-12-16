@@ -168,4 +168,13 @@ fn compact_reports_committed_deletions_with_pinned_reader() {
     let db = rusqlite::Connection::open(root.0.join("evidence-v2/61.sqlite")).unwrap();
     db.execute_batch("BEGIN; SELECT * FROM chunks;").unwrap();
     assert_eq!(ws.compact("2026-01-01"), Ok(1));
+    db.execute_batch("ROLLBACK").unwrap();
+    ws.apply(&[whole("next", 1, "next", &[], None, None)])
+        .unwrap();
+    assert_eq!(
+        std::fs::metadata(root.0.join("evidence-v2/61.sqlite-wal"))
+            .unwrap()
+            .len(),
+        0
+    );
 }

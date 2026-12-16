@@ -52,12 +52,9 @@ impl Workspace {
         )?;
         remember(&tx, as_of)?;
         self.index.commit(tx, self.config.dimension)?;
-        self.invalidate_queries();
+        self.checkpoint_pending = true;
+        self.after_commit();
         self.compacted_through = Some(as_of.into());
-        // Committed pages can still hold the old text until the log is emptied.
-        // A pinned reader can delay physical WAL cleanup. Retrying the write
-        // would misreport the already committed number of deleted revisions.
-        let _ = self.index.checkpoint(&self.writer);
         Ok(removed)
     }
 }

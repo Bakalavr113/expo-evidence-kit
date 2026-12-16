@@ -325,7 +325,7 @@ impl Workspace {
         self.index
             .commit(tx, self.config.dimension)
             .map_err(|e| (None, e))?;
-        self.invalidate_queries();
+        self.after_commit();
         Ok(())
     }
 }
