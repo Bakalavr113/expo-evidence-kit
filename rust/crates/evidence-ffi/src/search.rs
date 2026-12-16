@@ -1,7 +1,7 @@
 //! Typed one-section mobile API. Only the native module supplies the storage root.
 use evidence_store::{
     self as store, Analyzer, CodeBody, CodePattern, OpenOptions, WorkspaceConfig,
-    legacy::{LegacySection, Row},
+    rows::{Row, RowSection},
 };
 use std::sync::{Arc, Mutex};
 
@@ -90,7 +90,7 @@ impl From<StoredRow> for Row {
         Self {
             id: r.id,
             revision: r.revision,
-            section: r.section.map(|s| LegacySection {
+            section: r.section.map(|s| RowSection {
                 text: s.text,
                 anchor: s.anchor,
                 code: s.code,
@@ -379,9 +379,6 @@ impl Workspace {
         self.0.lock().map_err(|_| StoreError::Io)?.take();
         Ok(())
     }
-    pub fn migration_skipped_codes(&self) -> Result<u64, StoreError> {
-        self.with(|db| Ok(db.migration_skipped_codes() as _))
-    }
     pub fn change_code_pattern(&self, pattern: Pattern) -> Result<u64, StoreError> {
         self.with(|db| Ok(db.change_code_pattern(pattern.checked()?)? as _))
     }
@@ -399,9 +396,6 @@ impl Workspace {
     pub fn compact(&self, as_of: String) -> Result<u64, StoreError> {
         self.with(|db| Ok(db.compact(&as_of).map_err(query_error)? as _))
     }
-    pub fn delete_v1_archive(&self) -> Result<bool, StoreError> {
-        self.with(|db| Ok(db.delete_v1_archive()?))
-    }
     pub fn apply(&self, changes: Vec<Change>, supersede_scheduled: bool) -> Result<(), StoreError> {
         if changes.len() > 100 {
             return Err(StoreError::InvalidRequest);
@@ -410,11 +404,11 @@ impl Workspace {
             .into_iter()
             .enumerate()
             .map(|(i, c)| {
-                Row::from(c.row)
-                    .into_change_at(c.effective_from)
-                    .map_err(|_| StoreError::InvalidDocument {
+                Row::from(c.row).into_change(c.effective_from).map_err(|_| {
+                    StoreError::InvalidDocument {
                         index: Some(i as _),
-                    })
+                    }
+                })
             })
             .collect::<Result<Vec<_>, _>>()?;
         let options = store::ApplyOptions {

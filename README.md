@@ -38,7 +38,7 @@ Use `await index.lookupCode({ query: 'When is INV-418 due?' })` for one invoice.
 
 All query words must match. BM25 ranks eligible sections before the result limit. The optional code filter uses exact equality. Each result quotes one complete section and includes the workspace, ID, revision, anchor and UTF-8 byte range. Opening a workspace invalidates the previous handle. SQLite persists revisions, tombstones and FTS5 postings in a separate database per workspace.
 
-The separate [Expo SQLite storage experiment](docs/VALIDATION.md#e05-storage-comparison) indexed 100,000 short synthetic invoices on Android and iOS virtual devices. The library screen uses the Rust SQLite store. On first open it imports an existing v1 JSON workspace and archives the original directory. See the [migration notes](packages/expo-evidence-kit/README.md#storage-and-migration).
+The separate [Expo SQLite storage experiment](docs/VALIDATION.md#e05-storage-comparison) indexed 100,000 short synthetic invoices on Android and iOS virtual devices. The library screen uses the Rust SQLite store. See the [storage notes](packages/expo-evidence-kit/README.md#storage).
 
 [Workspace memory tests](docs/VALIDATION.md#workspace-memory) cover 10,000 short synthetic documents on both mobile simulators. Use [atomic batches](packages/expo-evidence-kit/README.md#batches-and-dates) of up to 100 changes and await each batch. A full queue returns `BUSY`. See [module limits](packages/expo-evidence-kit/README.md#memory-and-unicode).
 

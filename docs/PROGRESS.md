@@ -1,5 +1,9 @@
 # Progress · 16 December 2026
 
+## v1 import removed · 16 December 2026
+
+Branch `refactor/remove-v1`, from `feature/t6-gate`, removes the import of the unreleased JSON format, see decision 035. 103 workspace tests, strict Clippy, the semantic example, 29 Jest tests, lint, typecheck and both binding smoke tests passed. Nine tests that covered only the import are gone. The native modules lost two functions, and the apps were not rebuilt.
+
 ## T6 · Answerability gate · 16 December 2026
 
 On `feature/t6-gate`, `verify` applies the stored gate to issued candidates, keyword `search` returns unverified candidates, and an optional reranker runs on iOS and Android. Only an exact code or an accepted gate is `supported`. See decisions 033 and 034. Both gate acceptance tests passed with only their ignore attributes removed.

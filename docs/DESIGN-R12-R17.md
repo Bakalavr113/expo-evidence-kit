@@ -147,17 +147,9 @@ The FFI exposes two calls, so the reranker can run in any runtime (ONNX Runtime 
 
 The defaults come from decision 021: `multilingual-reranker-small`, score threshold calibrated on the semantic fixture. `bge-reranker-v2-m3` with a margin gate is the quality reference. Thresholds are stored in `meta` together with both model IDs. A workspace with no embedding configuration may enable one model and positive dimension together at open. A workspace without a gate may likewise enable a reranker, kind and threshold together. All other configuration must match. Once enabled, model replacement, removal and dimension changes fail with `ConfigMismatch`. Changing an existing model requires a separate migration and recalibration.
 
-## Migration from evidence-v1
+## Creating and filling a workspace
 
-Fresh creation and migration both build a complete database in `evidence-v2/<hex>.staging` and rename the closed file into place. Remove a stale stage for this workspace only after taking its lock. An existing truncated file is corrupt and must stay untouched.
-
-On `open`, if `evidence-v2/<hex>.sqlite` is absent and `evidence-v1/<hex>/` exists:
-
-1. Import every JSON row in one transaction. An active row becomes one chunk covering its whole section, with no vector. A `section: null` row becomes a tombstone.
-2. Write `meta.schema_version = 2`, then rename the JSON directory to `<hex>.migrated-v1`. Never delete it automatically.
-3. Expose `missing_vectors(limit) -> Vec<ChunkRef>` so the host can embed the imported chunks later. Until then, those chunks take part only in keyword and code search.
-
-If a nonempty v1 code does not match the configured pattern, retain the text without the code and persist the number of such rows in `meta.migration_skipped_codes`. A corrupt row aborts the migration with `Corrupt`. The source stays intact and no v2 database or SQLite sidecars remain.
+Creation builds a complete database in `evidence-v2/<hex>.staging` and renames the closed file into place. Remove a stale stage for this workspace only after taking its lock. An existing truncated file is corrupt and must stay untouched. The planned import of `evidence-v1` JSON workspaces was built and later removed before any release, see decision 035.
 
 `set_vectors(&[VectorUpdate])` fills existing chunks by document, revision, anchor and UTF-8 byte range. Validate the entire batch before one write transaction. Unknown or ambiguous addresses fail. Equal normalized bytes are idempotent and a different vector conflicts. The current undated `missing_vectors` excludes dated revisions, superseded rows and deletions.
 
@@ -184,14 +176,13 @@ If a nonempty v1 code does not match the configured pattern, retain the text wit
 | Semantic | `fixtures/semantic.json` through `query` + `verify` with scores replayed from `fixtures/semantic-scores.json`: zero leaks, zero ineligible citations, zero false support; correct answers within two of the recorded gate |
 | Effective dates | A dated revision is ineligible before its date and without a date, and becomes eligible on it |
 | Durability | Kill between write and commit (child process) → old or new revision only; reopen rebuilds tiles identically |
-| Migration | v1 workspace with active rows and tombstones → same answers; directory renamed; corrupt row leaves state untouched |
 | Concurrency | Write during query, workspace switch during query, verify after switch → `Closed` |
 | Performance | Criterion: write batch, keyword, semantic, fused query at 1k/10k/100k chunks; cold open and tile load on phones |
 
 ## Work order for implementation
 
 1. Create `evidence-store`: schema, `apply`, tombstones and the contract fixture on the host (R12, part 1).
-2. Add the v1 migration and remove the JSON session path from `evidence-ffi` (R12, part 2).
+2. Remove the JSON session path from `evidence-ffi` (R12, part 2).
 3. Add the typed UniFFI API and update the Expo module and `src/search.ts` (R13).
 4. Replace `INV-` with a configurable code pattern (R14).
 5. Add the vector BLOBs, the tile index, the OR keyword channel and fusion (R17, part 1).

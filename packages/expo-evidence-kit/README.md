@@ -170,17 +170,15 @@ Without it `rerankerAvailable()` is false and `openReranker` fails with `RERANKE
 
 The model is [multilingual-reranker-small](https://huggingface.co/Horizon-Labs/multilingual-reranker-small), Apache-2.0. Ship its licence and notice with your app if you distribute the files.
 
-## Storage and migration
+## Storage
 
 The native module uses an unencrypted SQLite database per workspace in `evidence-v2`. Keep sensitive data out of the demo. Choose the Ukrainian analyzer at first open and use the same setting on every reopen. Omit the code for documents without a matching identifier.
 
-On first open, a v1 workspace is imported in one transaction. Each active section becomes one chunk. Deleted rows retain their revision. A nonempty code outside the configured pattern is omitted while its text stays searchable. Call `await index.migrationSkippedCodes()` for the persisted number of affected rows. The original directory is renamed to `<hex>.migrated-v1` and kept. A corrupt row aborts the import. Repair the source before retrying. The separate Expo SQLite experiment is outside the v1 JSON migration.
-
 ## Erasing data and backups
 
-Replaced and deleted text is removed from the database, but the write-ahead log can keep it until the workspace closes. `await index.compact('2026-12-16')` erases everything that cannot be in force on or after that date, including revision history, and empties the log. Later queries for earlier dates fail with `HISTORY_COMPACTED`. `await index.deleteV1Archive()` deletes the original v1 files once you no longer need them.
+Replaced and deleted text is removed from the database, but the write-ahead log can keep it until the workspace closes. `await index.compact('2026-12-16')` erases everything that cannot be in force on or after that date, including revision history, and empties the log. Later queries for earlier dates fail with `HISTORY_COMPACTED`.
 
-The database is not encrypted by this library. It relies on the app sandbox and the device's own storage encryption. Backups are the host app's decision: on Android set `"allowBackup": false` in app.json or exclude `evidence-v2` and `evidence-v1` from backup rules. On iOS the files are in Application Support, which iCloud and computer backups include by default. Copies in existing backups are not erased by `compact`.
+The database is not encrypted by this library. It relies on the app sandbox and the device's own storage encryption. Backups are the host app's decision: on Android set `"allowBackup": false` in app.json or exclude `evidence-v2` from backup rules. On iOS the files are in Application Support, which iCloud and computer backups include by default. Copies in existing backups are not erased by `compact`.
 
 ## Memory and Unicode
 

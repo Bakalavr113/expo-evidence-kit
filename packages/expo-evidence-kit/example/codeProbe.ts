@@ -50,7 +50,6 @@ async function rules() {
     await db.remove({ id: 'terms', revision: 4 });
     const gone = await ask('INV-1');
     expect(gone.status === 'insufficient_evidence' && gone.excludedDeleted === 1, 'deleted count');
-    expect((await db.deleteV1Archive()) === false, 'archive');
   } finally {
     await db.close();
   }

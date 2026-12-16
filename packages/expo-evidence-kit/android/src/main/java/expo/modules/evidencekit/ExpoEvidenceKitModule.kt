@@ -238,9 +238,6 @@ class ExpoEvidenceKitModule : Module() {
     AsyncFunction("closeIndex") { handle: Int ->
       runIndex(handle) { release(); null }
     }
-    AsyncFunction("migrationSkippedCodes") { handle: Int ->
-      runIndex(handle) { it.migrationSkippedCodes().toDouble() }
-    }
     AsyncFunction("changeCodePattern") { handle: Int, prefix: String, alpha: Boolean ->
       runIndex(handle) { it.changeCodePattern(Pattern(prefix, alpha)).toDouble() }
     }
@@ -252,9 +249,6 @@ class ExpoEvidenceKitModule : Module() {
     }
     AsyncFunction("compact") { handle: Int, asOf: String ->
       runIndex(handle) { it.compact(asOf).toDouble() }
-    }
-    AsyncFunction("deleteV1Archive") { handle: Int ->
-      runIndex(handle) { it.deleteV1Archive() }
     }
     AsyncFunction("readRow") { handle: Int, id: String, asOf: String? ->
       runIndex(handle) { db ->

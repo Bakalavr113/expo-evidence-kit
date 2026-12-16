@@ -305,7 +305,7 @@ fn upgrades_a_version_2_database_in_place() {
     db.execute_batch(include_str!("schema-v2.sql")).unwrap();
     db.execute_batch(
         "INSERT INTO meta VALUES ('schema_version','2'),('analyzer','plain'),
-           ('code_pattern','digits:INV-'),('migration_skipped_codes','3');
+           ('code_pattern','digits:INV-');
          INSERT INTO revisions VALUES ('a',1,NULL,'h1'),('a',2,NULL,'h2'),('b',1,NULL,'h'),
            ('b',2,NULL,NULL),('c',1,NULL,'h'),('c',2,'2027-01-01','h');
          INSERT INTO chunks(document,revision,ordinal,anchor,start,end,quote,terms) VALUES
@@ -318,7 +318,6 @@ fn upgrades_a_version_2_database_in_place() {
     drop(db);
     for _ in 0..2 {
         let store = open(&root, "a", config());
-        assert_eq!(store.migration_skipped_codes(), 3);
         assert_eq!(store.keyword_ids("об'єкт", None, 5).unwrap(), ["a"]);
         assert_eq!(quote(&store, None).unwrap(), "обʼєкт");
         assert!(store.keyword_ids("zebraolds", None, 5).unwrap().is_empty());
@@ -341,22 +340,4 @@ fn upgrades_a_version_2_database_in_place() {
         config: config(),
     });
     assert_eq!(newer.unwrap_err(), StoreError::ConfigMismatch);
-}
-
-#[test]
-fn the_v1_archive_is_deleted_only_on_request() {
-    let root = Root::new("archive");
-    let source = root.0.join("evidence-v1/61");
-    std::fs::create_dir_all(&source).unwrap();
-    std::fs::write(
-        source.join("61.json"),
-        r#"{"id":"a","revision":1,"section":null}"#,
-    )
-    .unwrap();
-    let store = open(&root, "a", config());
-    let archive = root.0.join("evidence-v1/61.migrated-v1");
-    assert!(archive.exists());
-    assert_eq!(store.delete_v1_archive(), Ok(true));
-    assert!(!archive.exists());
-    assert_eq!(store.delete_v1_archive(), Ok(false));
 }

@@ -1,33 +1,22 @@
-//! Compatibility with the one-section API and v1 imports.
-use crate::{Change, ChunkInput, Section, StoreError, Workspace, WorkspaceConfig, database::valid};
-use rusqlite::{OptionalExtension, Transaction, params};
-use serde::{Deserialize, Serialize};
+//! The one-section documents of the mobile API and their AND keyword search.
+use crate::{Change, ChunkInput, Section, StoreError, Workspace, database::valid};
+use rusqlite::{OptionalExtension, params};
+use serde::Serialize;
 use sha2::{Digest, Sha256};
-use std::{fmt::Write, fs, path::Path};
 
-#[derive(Debug, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct LegacySection {
+/// Its JSON form is the content hash. Changing a field would conflict with stored rows.
+#[derive(Debug, Serialize, PartialEq)]
+pub struct RowSection {
     pub text: String,
     pub anchor: String,
     pub code: String,
 }
 
-#[derive(Debug, Serialize, Deserialize, PartialEq)]
-#[serde(deny_unknown_fields)]
+#[derive(Debug, PartialEq)]
 pub struct Row {
     pub id: String,
     pub revision: u64,
-    #[serde(deserialize_with = "Deserialize::deserialize")]
-    pub section: Option<LegacySection>,
-}
-
-pub(crate) fn hex(value: &str) -> String {
-    let mut key = String::new();
-    for byte in value.bytes() {
-        write!(key, "{byte:02x}").unwrap();
-    }
-    key
+    pub section: Option<RowSection>,
 }
 
 impl Row {
@@ -41,10 +30,7 @@ impl Row {
             })
     }
 
-    pub fn into_change(self) -> Result<Change, StoreError> {
-        self.into_change_at(None)
-    }
-    pub fn into_change_at(self, effective_from: Option<String>) -> Result<Change, StoreError> {
+    pub fn into_change(self, effective_from: Option<String>) -> Result<Change, StoreError> {
         if !self.valid() {
             return Err(StoreError::Invalid("document".into()));
         }
@@ -64,7 +50,7 @@ impl Row {
             "{:x}",
             Sha256::digest(serde_json::to_vec(&section).map_err(|_| StoreError::Corrupt)?)
         );
-        let LegacySection { text, anchor, code } = section;
+        let RowSection { text, anchor, code } = section;
         Ok(Change::Upsert {
             id,
             revision,
@@ -80,59 +66,6 @@ impl Row {
             codes: if code.is_empty() { vec![] } else { vec![code] },
         })
     }
-}
-
-pub(crate) fn lock_source(dir: &Path) -> Result<Option<fs::File>, StoreError> {
-    let file = match fs::File::open(dir.join("writer")) {
-        Ok(file) => file,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(_) => return Err(StoreError::Io),
-    };
-    file.try_lock().map_err(|_| StoreError::Busy)?;
-    Ok(Some(file))
-}
-
-pub(crate) fn import(
-    tx: &Transaction<'_>,
-    dir: &Path,
-    config: &WorkspaceConfig,
-) -> Result<(), StoreError> {
-    let mut skipped = 0usize;
-    for (index, entry) in fs::read_dir(dir).map_err(|_| StoreError::Io)?.enumerate() {
-        let path = entry.map_err(|_| StoreError::Io)?.path();
-        if path.extension().is_none_or(|e| e != "json") {
-            continue;
-        }
-        let info = fs::symlink_metadata(&path).map_err(|_| StoreError::Io)?;
-        if !info.is_file() || info.len() > 110000 {
-            return Err(StoreError::Corrupt);
-        }
-        let mut row: Row = serde_json::from_slice(&fs::read(&path).map_err(|_| StoreError::Io)?)
-            .map_err(|_| StoreError::Corrupt)?;
-        if path != dir.join(hex(&row.id) + ".json") {
-            return Err(StoreError::Corrupt);
-        }
-        if let Some(s) = &mut row.section
-            && !s.code.is_empty()
-            && !config
-                .code_pattern
-                .as_ref()
-                .is_some_and(|p| p.matches(&s.code))
-        {
-            s.code.clear();
-            skipped += 1;
-        }
-        let change = row.into_change().map_err(|_| StoreError::Corrupt)?;
-        config
-            .prepare(&change)
-            .map_err(|_| StoreError::Corrupt)?
-            .insert(tx, index, crate::ApplyOptions::default(), None)?;
-    }
-    tx.execute(
-        "INSERT INTO meta VALUES ('migration_skipped_codes',?)",
-        [skipped.to_string()],
-    )?;
-    Ok(())
 }
 
 const READ_ROW: &str = "SELECT r.revision,r.hash IS NULL,c.quote,c.anchor,coalesce(k.code,'')
@@ -159,7 +92,7 @@ impl Workspace {
                 let section = if r.get::<_, bool>(1)? {
                     None
                 } else {
-                    Some(LegacySection {
+                    Some(RowSection {
                         text: r.get(2)?,
                         anchor: r.get(3)?,
                         code: r.get(4)?,
@@ -185,7 +118,7 @@ impl Workspace {
             .optional()?)
     }
 
-    /// Legacy AND search. Scope the matching rows before ordering or limiting.
+    /// AND search. Scope the matching rows before ordering or limiting.
     pub fn keyword_ids(
         &self,
         text: &str,
@@ -254,14 +187,13 @@ impl Workspace {
     }
 }
 
-#[cfg(test)]
 #[test]
 fn read_row_uses_persistent_code_index() {
     let dir = tempfile::tempdir().unwrap();
     let store = Workspace::open(crate::OpenOptions {
         root: dir.path().to_owned(),
         workspace: "plan".into(),
-        config: WorkspaceConfig::default(),
+        config: Default::default(),
     })
     .unwrap();
     let mut explain = store

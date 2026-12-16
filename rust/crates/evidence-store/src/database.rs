@@ -77,7 +77,7 @@ impl Workspace {
         let meta = config.metadata()?;
         let dir = root.join("evidence-v2");
         fs::create_dir_all(&dir).map_err(|_| StoreError::Io)?;
-        let key = crate::legacy::hex(&name);
+        let key = hex(&name);
         let path = dir.join(format!("{key}.sqlite"));
         let lock = fs::File::options()
             .create(true)
@@ -99,21 +99,10 @@ impl Workspace {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => true,
             Err(_) => return Err(StoreError::Io),
         };
-        let source = root.join("evidence-v1").join(&key);
-        let archive = source.with_extension("migrated-v1");
-        let importing = creating && source.try_exists().map_err(|_| StoreError::Io)?;
-        let _source_lock = if importing {
-            if archive.try_exists().map_err(|_| StoreError::Io)? {
-                return Err(StoreError::Io);
-            }
-            crate::legacy::lock_source(&source)?
-        } else {
-            None
-        };
         if creating {
             fs::create_dir(&stage).map_err(|_| StoreError::Io)?;
             let staged = stage.join("workspace.sqlite");
-            let result = initialize(&staged, &meta, importing.then_some((&source, &config)))
+            let result = initialize(&staged, &meta)
                 .and_then(|()| fs::rename(&staged, &path).map_err(|_| StoreError::Io));
             // Once published, cleanup can be retried on the next open.
             let cleanup = clear_stage(&stage);
@@ -123,32 +112,7 @@ impl Workspace {
             }
         }
 
-        // Keep v1 authoritative until the published database can be opened.
-        let result = connect(&path, &meta, &config).and_then(|opened| {
-            // A crash between publishing and archiving leaves a committed marker.
-            if opened.skipped_codes.is_some()
-                && source.try_exists().map_err(|_| StoreError::Io)?
-                && !archive.try_exists().map_err(|_| StoreError::Io)?
-            {
-                let _retry_lock = if importing {
-                    None
-                } else {
-                    crate::legacy::lock_source(&source)?
-                };
-                fs::rename(&source, &archive).map_err(|_| StoreError::Io)?;
-            }
-            Ok(opened)
-        });
-        if importing && result.is_err() {
-            for ext in ["sqlite-wal", "sqlite-shm", "sqlite"] {
-                match fs::remove_file(path.with_extension(ext)) {
-                    Ok(()) => {}
-                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-                    Err(_) => return Err(StoreError::Io),
-                }
-            }
-        }
-        let opened = result?;
+        let opened = connect(&path, &meta, &config)?;
         Ok(Self {
             name,
             generation: Self::next_generation(),
@@ -159,17 +123,14 @@ impl Workspace {
             config,
             reader: opened.reader,
             writer: opened.writer,
-            skipped_codes: opened.skipped_codes.unwrap_or_default(),
             compacted_through: opened.compacted_through,
-            archive,
             _lock: lock,
         })
     }
+}
 
-    /// Number of imported rows whose nonempty code did not match the pattern.
-    pub fn migration_skipped_codes(&self) -> usize {
-        self.skipped_codes
-    }
+fn hex(value: &str) -> String {
+    value.bytes().map(|byte| format!("{byte:02x}")).collect()
 }
 
 fn clear_stage(stage: &Path) -> Result<(), StoreError> {
@@ -180,11 +141,7 @@ fn clear_stage(stage: &Path) -> Result<(), StoreError> {
     }
 }
 
-fn initialize(
-    staged: &Path,
-    meta: &BTreeMap<String, String>,
-    migration: Option<(&Path, &WorkspaceConfig)>,
-) -> Result<(), StoreError> {
+fn initialize(staged: &Path, meta: &BTreeMap<String, String>) -> Result<(), StoreError> {
     let mut db = Connection::open(staged)?;
     db.execute_batch(
         "PRAGMA journal_mode=DELETE; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON;
@@ -197,9 +154,6 @@ fn initialize(
     for (key, value) in meta {
         tx.execute("INSERT INTO meta VALUES (?,?)", [key, value])?;
     }
-    if let Some((source, config)) = migration {
-        crate::legacy::import(&tx, source, config)?;
-    }
     tx.commit()?;
     db.close().map_err(|(_, err)| StoreError::from(err))
 }
@@ -211,7 +165,6 @@ const TERMS: &str = include_str!("terms.sql");
 struct Opened {
     writer: Connection,
     reader: Connection,
-    skipped_codes: Option<usize>,
     compacted_through: Option<String>,
 }
 
@@ -231,10 +184,6 @@ fn connect(
         .prepare("SELECT key,value FROM meta")?
         .query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?
         .collect::<rusqlite::Result<BTreeMap<String, String>>>()?;
-    let skipped_codes = stored
-        .remove("migration_skipped_codes")
-        .map(|s| s.parse::<usize>().map_err(|_| StoreError::Corrupt))
-        .transpose()?;
     let compacted_through = stored.remove("compacted_through");
     let upgrading = match stored.remove("schema_version").as_deref() {
         Some(VERSION) => false,
@@ -277,7 +226,6 @@ fn connect(
     Ok(Opened {
         writer,
         reader,
-        skipped_codes,
         compacted_through,
     })
 }

@@ -231,3 +231,7 @@ The model runs in the official ONNX Runtime 1.30.0 on both platforms, the versio
 Token IDs come from one small Rust implementation instead of separate Swift and Kotlin ones. The Hugging Face `tokenizers` crate would add many dependencies for one layout. The parser refuses any other layout. All 287 recorded texts match the reference library. One difference is deliberate: markers such as `<eos>` inside a document stay plain text, so a source cannot end its own passage early.
 
 The quantized model stores int8 weights but computes in floating point. Scores therefore do not depend on the other passages in the batch, and the phones reproduced the desktop scores.
+
+## 035 · No import from the unreleased v1 format
+
+The JSON format before SQLite never left development, and the owner confirmed on 16 December 2026 that no such workspace needs to survive. The import, its archive handling and two public methods are removed. This supersedes decision 024, except for staged creation, which protects every new database. Files under `evidence-v1` are now ignored and never deleted. The upgrade from schema version 2 stays, because development devices hold databases with it.
