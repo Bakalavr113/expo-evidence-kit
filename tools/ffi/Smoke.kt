@@ -1,3 +1,6 @@
+import expo.modules.evidencekit.Lifetime
+import java.util.concurrent.CountDownLatch
+import kotlin.concurrent.thread
 import expo.modules.evidencekit.rust.*
 import kotlin.io.path.createTempDirectory
 import kotlin.math.abs
@@ -15,6 +18,7 @@ fun main() {
 
     val root = createTempDirectory().toFile()
     try {
+        reloadDuringCall(root.path)
         openWorkspace(root.path, "smoke", Config(false, Pattern("PO-", true), null, null)).use { db ->
             fun change(id: String, text: String) =
                 Change(StoredRow(id, 1uL, Section(text, "page", "PO-A1")), null)
@@ -46,4 +50,30 @@ fun main() {
         println("Kotlin hybrid retrieval passed")
     } finally { root.deleteRecursively() }
     println("Kotlin typed workspace passed")
+}
+
+// Simulate the native side of a JS reload during a synchronized module call.
+private fun reloadDuringCall(root: String) {
+    val config = Config(false, Pattern("PO-", true), null, null)
+    val old = Lifetime()
+    val db = openWorkspace(root, "reload", config)
+    val started = CountDownLatch(1)
+    val attempted = CountDownLatch(1)
+    val monitor = Any()
+    val call = thread {
+        synchronized(monitor) {
+            db.read("doc", null)
+            started.countDown()
+            attempted.await()
+            Thread.sleep(100)
+        }
+    }
+    started.await()
+    old.destroy({ synchronized(monitor) { db.use { it.shutdown() } } }, {})
+    val next = Lifetime()
+    next.openAfterReload {
+        attempted.countDown()
+        openWorkspace(root, "reload", config)
+    }.use { it.shutdown() }
+    call.join()
 }

@@ -236,14 +236,17 @@ class ExpoEvidenceKitModule : Module() {
                          vector?.map { it.toFloat() }, false))
       }
     }
-    AsyncFunction("openIndex") { name: String, config: InputConfig ->
-      synchronized(this@ExpoEvidenceKitModule) {
-        reply {
-          if (lifetime.closed) throw StoreException.Closed()
-          release()
-          val root = requireNotNull(appContext.reactContext).filesDir.absolutePath
-          current = openWorkspace(root, name, config.config())
-          ++generation
+    AsyncFunction("openIndex") Coroutine { name: String, config: InputConfig ->
+      withContext(Dispatchers.IO) {
+        synchronized(this@ExpoEvidenceKitModule) {
+          reply {
+            if (lifetime.closed) throw StoreException.Closed()
+            release()
+            val root = requireNotNull(appContext.reactContext).filesDir.absolutePath
+            val options = config.config()
+            current = lifetime.openAfterReload { openWorkspace(root, name, options) }
+            ++generation
+          }
         }
       }
     }
