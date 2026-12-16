@@ -55,7 +55,9 @@ impl Workspace {
         self.invalidate_queries();
         self.compacted_through = Some(as_of.into());
         // Committed pages can still hold the old text until the log is emptied.
-        self.index.checkpoint(&self.writer)?;
+        // A pinned reader can delay physical WAL cleanup. Retrying the write
+        // would misreport the already committed number of deleted revisions.
+        let _ = self.index.checkpoint(&self.writer);
         Ok(removed)
     }
 

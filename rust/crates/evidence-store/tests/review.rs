@@ -1,0 +1,144 @@
+mod common;
+use common::*;
+use evidence_store::*;
+
+fn exact(text: &str) {
+    let root = Root::new("boundary");
+    let mut ws = open(
+        &root,
+        "hotel",
+        WorkspaceConfig {
+            code_pattern: Some(invoices()),
+            ..Default::default()
+        },
+    );
+    ws.apply(&[whole("a", 1, "INV-418", &["INV-418"], None, None)])
+        .unwrap();
+    let q = Query {
+        text: text.into(),
+        limit: 5,
+        ..Default::default()
+    };
+    for a in [ws.lookup_code(&q), ws.query(&q)] {
+        assert!(
+            matches!(a, Ok(Answer::InsufficientEvidence { .. })),
+            "{text}: {a:?}"
+        );
+    }
+}
+#[test]
+fn suffixes() {
+    for suffix in [
+        "/2",
+        ".1",
+        ":7",
+        "+9",
+        "#3",
+        ",5",
+        "\u{200b}9",
+        "/INV-419",
+        "/a",
+    ] {
+        exact(&format!("INV-418{suffix}"));
+    }
+    let root = Root::new("punctuation");
+    let mut ws = open(
+        &root,
+        "hotel",
+        WorkspaceConfig {
+            code_pattern: Some(invoices()),
+            ..Default::default()
+        },
+    );
+    ws.apply(&[whole("a", 1, "due", &["INV-418"], None, None)])
+        .unwrap();
+    for text in ["INV-418.", "INV-418?", "(INV-418)", "INV-418, INV-418?"] {
+        assert!(matches!(
+            ws.query(&Query {
+                text: text.into(),
+                limit: 1,
+                ..Default::default()
+            }),
+            Ok(Answer::Supported { .. })
+        ));
+    }
+}
+#[test]
+fn malformed_neighbor() {
+    for text in ["INV-418 inv-999", "INV-418 INV-", "INV- INV-418"] {
+        exact(text)
+    }
+}
+#[test]
+fn repair() {
+    let root = Root::new("repair");
+    let config = WorkspaceConfig {
+        dimension: Some(2),
+        embedding_model: Some("m".into()),
+        ..Default::default()
+    };
+    let mut ws = open(&root, "a", config.clone());
+    ws.apply(&[whole("bad", 1, "bad", &[], None, Some(vec![1., 0.]))])
+        .unwrap();
+    drop(ws);
+    let db = rusqlite::Connection::open(root.0.join("evidence-v2/61.sqlite")).unwrap();
+    db.execute("UPDATE chunks SET vector=x'00'", []).unwrap();
+    drop(db);
+    let mut ws = open(&root, "a", config);
+    let q = Query {
+        vector: Some(vec![1., 0.]),
+        limit: 1,
+        ..Default::default()
+    };
+    assert_eq!(ws.query(&q), Err(StoreError::Corrupt));
+    ws.apply(&[whole("other", 1, "other", &[], None, None)])
+        .unwrap();
+    assert_eq!(ws.query(&q), Err(StoreError::Corrupt));
+    ws.apply(&[whole("bad", 2, "fixed", &[], None, Some(vec![1., 0.]))])
+        .unwrap();
+    assert!(
+        matches!(ws.query(&q).unwrap(),Answer::Candidates{citations,..} if citations[0].quote=="fixed")
+    );
+}
+#[test]
+fn repeated_terms_do_not_reweight() {
+    let root = Root::new("repeat");
+    let mut ws = open(&root, "a", WorkspaceConfig::default());
+    ws.apply(&[
+        whole("a", 1, "payment due due", &[], None, None),
+        whole("b", 1, "payment payment due", &[], None, None),
+    ])
+    .unwrap();
+    for hybrid in [false, true] {
+        let run = |text: &str| {
+            let a = if hybrid {
+                ws.query(&Query {
+                    text: text.into(),
+                    limit: 2,
+                    ..Default::default()
+                })
+            } else {
+                ws.keyword(text, None, 2, None)
+            };
+            let Answer::Candidates { citations, .. } = a.unwrap() else {
+                panic!()
+            };
+            citations
+        };
+        assert_eq!(run("payment due"), run("payment payment due"));
+        assert_eq!(run("payment due"), run("payment due due"));
+    }
+}
+#[test]
+fn compact_reports_committed_deletions_with_pinned_reader() {
+    let root = Root::new("reader");
+    let mut ws = open(&root, "a", WorkspaceConfig::default());
+    ws.apply(&[
+        whole("a", 1, "before", &[], None, None),
+        whole("a", 2, "after", &[], Some("2026-01-01"), None),
+    ])
+    .unwrap();
+    let db = rusqlite::Connection::open(root.0.join("evidence-v2/61.sqlite")).unwrap();
+    db.execute_batch("BEGIN; SELECT * FROM chunks;").unwrap();
+    assert_eq!(ws.compact("2026-01-01"), Ok(1));
+}

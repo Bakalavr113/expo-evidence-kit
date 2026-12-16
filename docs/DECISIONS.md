@@ -231,3 +231,9 @@ The model runs in the official ONNX Runtime 1.30.0 on both platforms, the versio
 Token IDs come from one small Rust implementation instead of separate Swift and Kotlin ones. The Hugging Face `tokenizers` crate would add many dependencies for one layout. The parser refuses any other layout. All 287 recorded texts match the reference library. One difference is deliberate: markers such as `<eos>` inside a document stay plain text, so a source cannot end its own passage early.
 
 The quantized model stores int8 weights but computes in floating point. Scores therefore do not depend on the other passages in the batch, and the phones reproduced the desktop scores.
+
+## 035 · Refuse code continuations and isolate vector corruption
+
+Reject a code immediately followed by punctuation or an invisible non-space separator and another letter or number. Refuse mixed valid and malformed identifiers. Deduplicate analyzed query terms, preserving document term frequencies.
+
+Keep malformed vector row IDs outside the packed data. Semantic scans fail closed until the last bad row is removed or replaced. Apply committed changes without another fallible parse. A successful compaction returns its committed count even if another reader prevents WAL truncation. Such readers can delay physical cleanup until the next checkpoint or close.

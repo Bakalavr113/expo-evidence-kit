@@ -48,9 +48,26 @@ impl Workspace {
     /// The single distinct code mentioned in `text`, if there is exactly one.
     pub fn requested_code<'t>(&self, text: &'t str) -> Option<&'t str> {
         let pattern = self.config.code_pattern.as_ref()?;
-        let mut tokens = code_tokens(text).filter(|token| pattern.matches(token));
-        let code = tokens.next()?;
-        tokens.all(|other| other == code).then_some(code)
+        let mut found = None;
+        let mut rest = text;
+        for token in code_tokens(text) {
+            // code_tokens splits on one Unicode scalar at a time, keeping empty fields.
+            let mut suffix = rest[token.len()..].chars();
+            let separator = suffix.next();
+            rest = suffix.as_str();
+            if pattern.matches(token) {
+                if found.is_some_and(|code| code != token)
+                    || (separator.is_some_and(|c| !c.is_whitespace())
+                        && rest.starts_with(char::is_alphanumeric))
+                {
+                    return None;
+                }
+                found = Some(token);
+            } else if pattern.resembles(token) {
+                return None;
+            }
+        }
+        found
     }
 
     pub fn query(&self, q: &Query) -> Result<Answer, StoreError> {
@@ -216,7 +233,7 @@ impl Workspace {
         let mut keyword = Best::default();
         let terms = self
             .config
-            .terms(&q.text)
+            .query_terms(&q.text)
             .iter()
             .map(|t| format!("\"{t}\""))
             .collect::<Vec<_>>()

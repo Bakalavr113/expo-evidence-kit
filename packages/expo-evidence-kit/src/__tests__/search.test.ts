@@ -335,3 +335,15 @@ test('passes the gate to the workspace and rejects an unusable one', async () =>
       openEvidenceKit({ workspace: 'gated', gate: { ...gate, ...bad } as typeof gate })
     ).rejects.toMatchObject({ code: 'INVALID_REQUEST' });
 });
+
+test('embedding fields cannot override workspace options', async () => {
+  const embedding = { model: 'm', dimension: 2, prefix: 'X', ukrainian: true, reranker: 'bad' };
+  await openEvidenceKit({ workspace: 'hotel', embedding });
+  expect(mockRequest).toHaveBeenLastCalledWith('openIndex', 'hotel', {
+    prefix: 'INV-',
+    alphanumeric: false,
+    ukrainian: false,
+    model: 'm',
+    dimension: 2,
+  });
+});

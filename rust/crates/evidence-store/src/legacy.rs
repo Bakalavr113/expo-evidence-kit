@@ -217,7 +217,7 @@ impl Workspace {
         date: Option<&str>,
     ) -> Result<Vec<i64>, StoreError> {
         self.check_date(date)?;
-        let terms = self.config.terms(text);
+        let terms = self.config.query_terms(text);
         if terms.is_empty() {
             if let Some(code) = code
                 && text.trim().is_empty()

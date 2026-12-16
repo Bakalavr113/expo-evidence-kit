@@ -191,3 +191,7 @@ cargo build --release --lib \
 The native API currently searches whole sections. Hybrid chunk ranking and vector persistence remain separate work. There is one JSON file per document and opening a workspace rebuilds postings. Cancellation suppresses late replies but cannot preempt synchronous native work. No calibrated semantic relevance threshold, physical-device performance run, heap profiler run or remote CI verification yet.
 
 In the engineering backlog, R03 and R04 cover shared owned ranking and a typed UniFFI boundary. R05 covers storage scaling and durability. Keep the fixture contract and account isolation checks throughout.
+
+## Review T6 · A
+
+On fix/review-t6 from 0a4f67a, macOS arm64. Reproduced suffix and mixed-code matches, blocked repair, repeated-term reweighting, config injection and a post-commit Busy with a pinned reader. The store suite and 18 search Jest tests passed after correction. Native lifecycle checks follow.

@@ -3,7 +3,7 @@ use evidence_core::store::tile_scores;
 use rusqlite::{Connection, OpenFlags, Transaction};
 use std::{
     cell::RefCell,
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     path::Path,
     sync::{Arc, Mutex},
     thread::JoinHandle,
@@ -11,15 +11,25 @@ use std::{
 
 #[derive(Debug, Default)]
 struct Tiles {
+    corrupt: HashSet<i64>,
     ids: Vec<i64>,
     slots: HashMap<i64, usize>,
     data: Vec<[f32; 8]>,
 }
 
 impl Tiles {
-    fn push(&mut self, id: i64, bytes: &[u8], dim: usize) -> Result<(), StoreError> {
-        if bytes.len() != dim * 4 {
-            return Err(StoreError::Corrupt);
+    // Keep malformed rows addressable. Replacing or pruning the last bad
+    // row restores semantic queries without losing any of the valid rows.
+    fn push(&mut self, id: i64, bytes: &[u8], dim: usize) {
+        if dim.checked_mul(4) != Some(bytes.len())
+            || bytes
+                .as_chunks::<4>()
+                .0
+                .iter()
+                .any(|b| !f32::from_le_bytes(*b).is_finite())
+        {
+            self.corrupt.insert(id);
+            return;
         }
         let slot = self.ids.len();
         if slot.is_multiple_of(8) {
@@ -31,15 +41,11 @@ impl Tiles {
             .iter_mut()
             .zip(bytes.as_chunks::<4>().0)
         {
-            let x = f32::from_le_bytes(*b);
-            if !x.is_finite() {
-                return Err(StoreError::Corrupt);
-            }
-            row[slot % 8] = x;
+            row[slot % 8] = f32::from_le_bytes(*b);
         }
-        Ok(())
     }
     fn remove(&mut self, id: i64, dim: usize) {
+        self.corrupt.remove(&id);
         let Some(slot) = self.slots.remove(&id) else {
             return;
         };
@@ -89,7 +95,7 @@ fn load(reader: LoaderReader, dim: usize) -> Result<Tiles, StoreError> {
         };
         for (id, bytes) in page {
             if let Some(bytes) = bytes {
-                tiles.push(id, &bytes, dim)?;
+                tiles.push(id, &bytes, dim);
             }
             after = id;
         }
@@ -139,6 +145,14 @@ impl Index {
     }
 
     pub fn ready(&self, wait: bool) -> Result<(), StoreError> {
+        self.finish_load(wait)?;
+        if self.tiles.borrow().corrupt.is_empty() {
+            Ok(())
+        } else {
+            Err(StoreError::Corrupt)
+        }
+    }
+    fn finish_load(&self, wait: bool) -> Result<(), StoreError> {
         if self.failed.get() {
             return Err(StoreError::Corrupt);
         }
@@ -159,7 +173,7 @@ impl Index {
             for (id, bytes) in self.pending.take() {
                 tiles.remove(id, self.dim);
                 if let Some(bytes) = bytes {
-                    tiles.push(id, &bytes, self.dim)?;
+                    tiles.push(id, &bytes, self.dim);
                 }
             }
             self.failed.set(false);
@@ -171,7 +185,7 @@ impl Index {
             return Ok(tx.commit()?);
         };
         // Never block a writer on a cold index. A write may race any page.
-        let loading = match self.ready(false) {
+        let loading = match self.finish_load(false) {
             Ok(()) => false,
             Err(StoreError::Busy) => true,
             Err(e) => return Err(e),
@@ -192,7 +206,7 @@ impl Index {
         for (id, bytes) in changes {
             tiles.remove(id, dim);
             if let Some(bytes) = bytes {
-                tiles.push(id, &bytes, dim)?;
+                tiles.push(id, &bytes, dim);
             }
         }
         Ok(())
@@ -250,7 +264,7 @@ fn nonblocking_readiness_and_swap_removal() {
 
     let mut tiles = index.tiles.borrow_mut();
     for id in 1..=9 {
-        tiles.push(id, &(id as f32).to_le_bytes(), 1).unwrap();
+        tiles.push(id, &(id as f32).to_le_bytes(), 1);
     }
     tiles.remove(2, 1);
     assert_eq!(tiles.data.len(), 1);

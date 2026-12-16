@@ -162,7 +162,7 @@ export async function openEvidenceKit({
   gate?: Gate;
 }): Promise<EvidenceIndex> {
   if (pending >= maxPending) throw new EvidenceError('BUSY');
-  const vectors = embedding && { ...embedding };
+  const vectors = embedding && { model: embedding.model, dimension: embedding.dimension };
   const decision = gate && { ...gate };
   const epoch = ++generation;
   const config = { ...(codePattern ?? defaultCodePattern) };

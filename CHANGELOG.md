@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Refuse ambiguous code continuations, deduplicate query terms and allow writes to repair corrupt vector rows. Embedding settings cannot override other workspace options.
+
 - **Breaking:** keyword `search` returns `candidates` instead of `supported`. Only an exact code or an accepted `verify` is `supported`. The demo labels unverified matches.
 - Added the answerability gate: `openEvidenceKit({ gate })` stores it and `verify(queryId, scores)` returns one supported citation or refuses. `UNIMPLEMENTED` is gone.
 - Added an optional on-device reranker with `openReranker`, `rerankerAvailable` and `compactReranker`. Enable it with the config plugin option `reranker: true`. It downloads a 303 MB model on first use.

@@ -61,6 +61,14 @@ impl WorkspaceConfig {
         lexical::tokens(text, analyzer)
     }
 
+    // Deduplicate only queries. Document frequencies still matter for BM25.
+    pub(crate) fn query_terms(&self, text: &str) -> Vec<String> {
+        let mut terms = self.terms(text);
+        terms.sort_unstable();
+        terms.dedup();
+        terms
+    }
+
     pub(crate) fn validate_vector(&self, v: &[f32]) -> Result<Vec<f32>, StoreError> {
         if self.dimension != Some(v.len()) {
             return Err(StoreError::Invalid("vector dimension".into()));
