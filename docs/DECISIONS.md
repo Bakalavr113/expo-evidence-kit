@@ -247,3 +247,9 @@ Android teardown marks the module closed immediately. A separate cleanup thread 
 ## 037 · Explicit model changes and support reasons
 
 Opening never replaces configured models implicitly. A gate change writes all three metadata keys together, or removes all three to disable scoring. An embedding change clears all BLOBs and installs an empty live index only after the metadata transaction succeeds. A failed update leaves the original index, configuration and issued IDs usable. A repeated identical encoder request preserves completed backfill. Support reasons cross UniFFI as an enum and the public JS API as a discriminated union.
+
+## 038 · Reserve packed rows and rebuild scope after edits
+
+Count non-null vectors for an exact initial reservation rounded to eight rows. Concurrent writes can still grow the allocation. Reclaim spare capacity after a batch leaves a quarter or less occupied. The count adds an extra SQL pass.
+
+Keep scope invalidation. A replacement can change row IDs, code membership, eligibility on the cached date and the ordinal positions of every subsequent chunk. Updating the dense order map incrementally would duplicate the eligibility SQL or require a new ordering representation. The measured first-query penalty remains a follow-up.

@@ -511,3 +511,17 @@ On macOS arm64 with Rust 1.100.1, run `cargo bench --locked -p evidence-store --
 | 1,000 | 2.355 | 2.046–2.810 |
 | 10,000 | 3.019 | 2.175–4.484 |
 | 100,000 | 2.558 | 2.461–2.683 |
+
+## T6 review · memory and scope
+
+16 December 2026, macOS arm64, release. Run `EVIDENCE_LARGE_TILES=1 cargo test --release --locked -p evidence-store --lib load_reserves -- --nocapture`. The test uses in-memory SQLite, 100,000 rows of 384 f32 components and a 90% deletion. These are allocated component bytes, excluding hash tables and process overhead.
+
+| Measurement | Before | After |
+| --- | ---: | ---: |
+| Loaded component capacity | 201,326,592 | 153,600,000 |
+| Capacity after deletion | 201,326,592 | 15,360,000 |
+| Load, one run | 77.5 ms | 88.7 ms |
+
+`cargo run --release --locked -p evidence-store --example scope` measured 11 query pairs on 20k synthetic chunks. Median first scan after one edit was 11.50 ms before and 11.67 ms after, versus 1.25 and 1.27 ms warm. After query deduplication, AND search with one and 100 repetitions of “payment” took 21.06 and 21.05 ms in the final run.
+
+The R8 arm64 Release build with the reranker enabled ran the gate probe on a Pixel 8 Pro API 35 emulator. APK 59,537,623 bytes. All 79 cases ran with 35 correct citations, 44 abstentions, no wrong citations, false supports or leaks. Median scoring was 105.8 ms and maximum 218.2 ms. First open took 34.8 s, cached load 1.23 s. Sampled resident memory was 152.4 MB before loading, 530.2 MB loaded, 544.6 MB peak and 214.3 MB after close. The run used the Group B build before later API changes.

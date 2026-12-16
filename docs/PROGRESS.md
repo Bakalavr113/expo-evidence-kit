@@ -203,3 +203,7 @@ Reproduced duplicate opens, missing cache pruning/eviction and missing web suppo
 ## Review T6 · C
 
 The new reason, configuration change and rollback tests failed before implementation. Store and FFI tests, 35 Jest tests, both typechecks and both binding smoke tests passed. The [mobile chunk proposal](MOBILE-CHUNKS.md) remains design only. Next measure tile capacity and scope rebuilds.
+
+## Review T6 · D
+
+The pre-change reservation regression failed at 201.3 MB. After exact reservation it passed at 153.6 MB, falling to 15.36 MB after pruning 90%. The post-edit scope cost remains by decision 038. See VALIDATION.md for timings and the successful Android R8 gate probe.

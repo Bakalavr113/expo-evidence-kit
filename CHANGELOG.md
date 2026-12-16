@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Reserve packed vectors to the loaded row count and shrink after large deletions.
+
 - Supported citations now distinguish exact codes and verified answers. Added explicit gate and embedding model changes.
 
 - Share concurrent model downloads, recheck cached digests, clean retired files and release Android resources asynchronously. Web reports native features as unavailable.

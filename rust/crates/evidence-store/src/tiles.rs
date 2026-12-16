@@ -44,6 +44,15 @@ impl Tiles {
             row[slot % 8] = f32::from_le_bytes(*b);
         }
     }
+    // Shrink only after substantial deletion, never once per removed row.
+    fn reclaim(&mut self) {
+        if self.data.len() <= self.data.capacity() / 4 {
+            self.data.shrink_to_fit();
+            self.ids.shrink_to_fit();
+            self.slots.shrink_to_fit();
+        }
+    }
+
     fn remove(&mut self, id: i64, dim: usize) {
         self.corrupt.remove(&id);
         let Some(slot) = self.slots.remove(&id) else {
@@ -73,6 +82,27 @@ type LoaderReader = Arc<Mutex<Option<Connection>>>;
 
 fn load(reader: LoaderReader, dim: usize) -> Result<Tiles, StoreError> {
     let mut tiles = Tiles::default();
+    // The count is only a reservation hint. Concurrent commits still replay.
+    let rows: usize = reader
+        .lock()
+        .map_err(|_| StoreError::Io)?
+        .as_ref()
+        .ok_or(StoreError::Closed)?
+        .query_row(
+            "SELECT count(*) FROM chunks WHERE vector IS NOT NULL",
+            [],
+            |row| row.get(0),
+        )?;
+    let components = rows
+        .div_ceil(8)
+        .checked_mul(dim)
+        .ok_or(StoreError::Corrupt)?;
+    tiles
+        .data
+        .try_reserve_exact(components)
+        .map_err(|_| StoreError::Io)?;
+    tiles.ids.reserve_exact(rows);
+    tiles.slots.reserve(rows);
     let mut after = i64::MIN;
     loop {
         let page = {
@@ -187,6 +217,7 @@ impl Index {
                     tiles.push(id, &bytes, self.dim);
                 }
             }
+            tiles.reclaim();
             self.failed.set(false);
         }
         Ok(())
@@ -220,6 +251,7 @@ impl Index {
                 tiles.push(id, &bytes, dim);
             }
         }
+        tiles.reclaim();
         Ok(())
     }
     /// The best fifty eligible chunks. `scope` maps each one to its source order.
@@ -421,4 +453,45 @@ fn commits_during_load_override_stale_pages_and_invalidate_queries() {
     let reopened = Workspace::open(options).unwrap();
     assert_eq!(reopened.verify(old, &[]), Err(StoreError::Closed));
     assert_eq!(live, read(&reopened));
+}
+
+#[test]
+fn load_reserves_exact_tiles_and_pruning_reclaims_capacity() {
+    let n = if std::env::var_os("EVIDENCE_LARGE_TILES").is_some() {
+        100_000usize
+    } else {
+        1_000
+    };
+    let dim = 384;
+    let db = Connection::open_in_memory().unwrap();
+    db.execute_batch("CREATE TABLE chunks(rowid INTEGER PRIMARY KEY,vector BLOB);")
+        .unwrap();
+    let blob: Vec<_> = (0..dim)
+        .flat_map(|i| if i == 0 { 1f32 } else { 0f32 }.to_le_bytes())
+        .collect();
+    db.execute(
+        "WITH RECURSIVE seq(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM seq WHERE i<?1)
+ INSERT INTO chunks SELECT i,?2 FROM seq",
+        rusqlite::params![n, blob],
+    )
+    .unwrap();
+    let start = std::time::Instant::now();
+    let mut tiles = load(Arc::new(Mutex::new(Some(db))), dim).unwrap();
+    let elapsed = start.elapsed();
+    let capacity = tiles.data.capacity() * size_of::<[f32; 8]>();
+    let needed = tiles.data.len() * size_of::<[f32; 8]>();
+    let mut index = Index::empty(dim);
+    std::mem::swap(index.tiles.get_mut(), &mut tiles);
+    let mut writer = Connection::open_in_memory().unwrap();
+    writer.execute_batch("CREATE TEMP TABLE dirty(id INTEGER PRIMARY KEY);CREATE TABLE chunks(rowid INTEGER PRIMARY KEY,vector BLOB);").unwrap();
+    writer.execute("WITH RECURSIVE seq(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM seq WHERE i<?1) INSERT INTO dirty SELECT i FROM seq",[n*9/10]).unwrap();
+    index
+        .commit(writer.transaction().unwrap(), Some(dim))
+        .unwrap();
+    let remaining = index.tiles.borrow();
+    let after = remaining.data.capacity() * size_of::<[f32; 8]>();
+    eprintln!("rows={n} load={elapsed:?} capacity={capacity} data={needed} after={after}");
+    assert_eq!(capacity, needed);
+    assert_eq!(remaining.ids.len(), n / 10);
+    assert!(after <= needed / 4);
 }
