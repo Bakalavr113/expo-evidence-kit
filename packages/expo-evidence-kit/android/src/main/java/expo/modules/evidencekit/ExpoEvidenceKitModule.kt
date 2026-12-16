@@ -124,12 +124,13 @@ class InputConfig : Record {
 }
 
 /** Loads and scores under its own lock, so a slow model cannot hold up the store. */
-private class RerankerHost {
+private class RerankerHost(private val lifetime: Lifetime) {
   private var current: Reranker? = null
   private var generation = 0
 
   @Synchronized
   fun open(model: String, tokenizer: String): Payload = reply {
+    if (lifetime.closed) throw StoreException.Closed()
     if (!rerankerAvailable) throw RerankerFailure("RERANKER_UNAVAILABLE")
     release()
     current = try { Reranker(model, tokenizer) } catch (error: StoreException) { throw error }
@@ -140,7 +141,7 @@ private class RerankerHost {
   @Synchronized
   fun score(handle: Int, question: String, passages: List<String>): Payload {
     val reranker = current
-    if (handle != generation || reranker == null) return mapOf("error" to "CLOSED")
+    if (lifetime.closed || handle != generation || reranker == null) return mapOf("error" to "CLOSED")
     return reply {
       try { reranker.score(question, passages) } catch (error: StoreException) { throw error }
         catch (_: Exception) { throw RerankerFailure("INFERENCE_FAILED") }
@@ -164,12 +165,13 @@ private class RerankerHost {
 class ExpoEvidenceKitModule : Module() {
   private var current: Workspace? = null
   private var generation = 0
-  private val reranker = RerankerHost()
+  private val lifetime = Lifetime()
+  private val reranker = RerankerHost(lifetime)
 
   @Synchronized
   private fun runIndex(handle: Int, call: (Workspace) -> Any?): Payload {
     val db = current
-    if (handle != generation || db == null) return mapOf("error" to "CLOSED")
+    if (lifetime.closed || handle != generation || db == null) return mapOf("error" to "CLOSED")
     return reply { call(db) }
   }
 
@@ -184,11 +186,19 @@ class ExpoEvidenceKitModule : Module() {
     Name("ExpoEvidenceKit")
 
     OnDestroy {
-      release()
-      reranker.release()
+      lifetime.destroy(::release, reranker::release)
     }
     Events("downloadProgress")
     AsyncFunction("rerankerAvailable") { rerankerAvailable }
+    AsyncFunction("pruneRerankerCache") Coroutine { keep: List<String> ->
+      withContext(Dispatchers.IO) {
+        reply {
+          try { pruneCache(requireNotNull(appContext.reactContext).cacheDir, keep) }
+          catch (_: java.io.IOException) { throw StoreException.Io() }
+          null
+        }
+      }
+    }
     AsyncFunction("downloadFile") Coroutine { url: String, sha256: String, bytes: Double ->
       withContext(Dispatchers.IO) {
         val cache = requireNotNull(appContext.reactContext).cacheDir
@@ -228,6 +238,7 @@ class ExpoEvidenceKitModule : Module() {
     AsyncFunction("openIndex") { name: String, config: InputConfig ->
       synchronized(this@ExpoEvidenceKitModule) {
         reply {
+          if (lifetime.closed) throw StoreException.Closed()
           release()
           val root = requireNotNull(appContext.reactContext).filesDir.absolutePath
           current = openWorkspace(root, name, config.config())

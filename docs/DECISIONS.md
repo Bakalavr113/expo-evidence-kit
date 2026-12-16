@@ -237,3 +237,9 @@ The quantized model stores int8 weights but computes in floating point. Scores t
 Reject a code immediately followed by punctuation or an invisible non-space separator and another letter or number. Refuse mixed valid and malformed identifiers. Deduplicate analyzed query terms, preserving document term frequencies.
 
 Keep malformed vector row IDs outside the packed data. Semantic scans fail closed until the last bad row is removed or replaced. Apply committed changes without another fallible parse. A successful compaction returns its committed count even if another reader prevents WAL truncation. Such readers can delay physical cleanup until the next checkpoint or close.
+
+## 036 · Reranker cache and lifetime
+
+The dedicated cache belongs to one source pair. Before opening, remove retired assets and abandoned staging files. Check cached content against SHA-256, including files of the expected length. Evict the pair if construction fails. Concurrent opens of the same pair share one operation and each release their own reference. A different pair receives BUSY until the open finishes. A later open replaces the previous native session.
+
+Android teardown marks the module closed immediately. A separate cleanup thread acquires the store and reranker monitors after any running operation. The native objects remain alive until those operations finish.

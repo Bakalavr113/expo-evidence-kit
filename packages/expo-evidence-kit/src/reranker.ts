@@ -40,27 +40,16 @@ export function rerankerAvailable(): Promise<boolean> {
   return native.rerankerAvailable();
 }
 
-/**
- * Downloads the files once, checks their SHA-256 and loads the model. The system may clear
- * the cache, so a later call can download again. Ask before using mobile data.
- */
-export async function openReranker({
-  source = compactReranker,
-  onProgress,
-}: {
-  source?: RerankerModel;
-  /** Fraction of all bytes received, from 0 to 1. */
-  onProgress?: (fraction: number) => void;
-} = {}): Promise<Reranker> {
-  if (!(await rerankerAvailable())) throw new EvidenceError('RERANKER_UNAVAILABLE');
-  const files = [source.tokenizer, source.model];
-  if (
-    files.some(
-      ({ url, sha256, bytes }) =>
-        !url.startsWith('https://') || !/^[0-9a-f]{64}$/.test(sha256) || !(bytes > 0)
-    )
-  )
-    throw new EvidenceError('INVALID_REQUEST');
+type Flight = {
+  key: string;
+  handle: Promise<number>;
+  users: number;
+  listeners: Set<(fraction: number) => void>;
+};
+let opening: Flight | undefined;
+
+async function load(files: RemoteFile[], onProgress: (fraction: number) => void) {
+  await request(native.pruneRerankerCache(files.map((file) => file.sha256)));
   const total = files.reduce((sum, { bytes }) => sum + bytes, 0);
   const paths: string[] = [];
   let done = 0;
@@ -77,15 +66,68 @@ export async function openReranker({
     onProgress?.(done / total);
   }
   const [tokenizer, model] = paths;
-  const handle = await request(native.openReranker(model, tokenizer));
+  try {
+    return await request(native.openReranker(model, tokenizer));
+  } catch (error) {
+    // Neither file is safe to reuse after the runtime rejects the pair.
+    await request(native.pruneRerankerCache([]));
+    throw error;
+  }
+}
+
+/**
+ * Downloads the files once, checks their SHA-256 and loads the model. The system may clear
+ * the cache, so a later call can download again. Ask before using mobile data.
+ */
+export async function openReranker({
+  source = compactReranker,
+  onProgress,
+}: {
+  source?: RerankerModel;
+  /** Fraction of all bytes received, from 0 to 1. */
+  onProgress?: (fraction: number) => void;
+} = {}): Promise<Reranker> {
+  const files = [{ ...source.tokenizer }, { ...source.model }];
+  if (!(await rerankerAvailable())) throw new EvidenceError('RERANKER_UNAVAILABLE');
+  if (
+    files.some(
+      ({ url, sha256, bytes }) =>
+        !url.startsWith('https://') ||
+        !/^[0-9a-f]{64}$/.test(sha256) ||
+        !Number.isSafeInteger(bytes) ||
+        bytes <= 0
+    )
+  )
+    throw new EvidenceError('INVALID_REQUEST');
+  const key = JSON.stringify(files.map(({ sha256, bytes }) => [sha256, bytes]));
+  if (opening && opening.key !== key) throw new EvidenceError('BUSY');
+  if (!opening) {
+    const listeners = new Set<(value: number) => void>();
+    const handle = load(files, (value) => listeners.forEach((listener) => listener(value)));
+    opening = { key, handle, users: 0, listeners };
+  }
+  const flight = opening;
+  if (onProgress) flight.listeners.add(onProgress);
+  let handle: number;
+  try {
+    handle = await flight.handle;
+    flight.users++;
+  } finally {
+    if (onProgress) flight.listeners.delete(onProgress);
+    if (opening === flight) opening = undefined;
+  }
+  let closed = false;
   return {
     async score(question, passages) {
+      if (closed) throw new EvidenceError('CLOSED');
       if (!question.trim() || question.length > 1024 || !passages.length || passages.length > 25)
         throw new EvidenceError('INVALID_QUERY');
       return request(native.scorePairs(handle, question, [...passages]));
     },
     async close() {
-      await request(native.closeReranker(handle));
+      if (closed) return;
+      closed = true;
+      if (--flight.users === 0) await request(native.closeReranker(handle));
     },
   };
 }

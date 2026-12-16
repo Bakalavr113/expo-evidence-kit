@@ -1,14 +1,30 @@
+async function unavailable(): Promise<never> {
+  throw new Error('ExpoEvidenceKit requires an iOS or Android development build.');
+}
 export default {
-  async benchmarkBatch(): Promise<never> {
-    throw new Error('Native benchmark unavailable');
+  async rerankerAvailable() {
+    return false;
   },
-  async residentMB(): Promise<never> {
-    throw new Error('Native memory sampling unavailable');
-  },
-  async cosineSimilarity(): Promise<never> {
-    throw new Error('ExpoEvidenceKit requires iOS or Android.');
-  },
-  async probeAsync(_text: string): Promise<never> {
-    throw new Error('ExpoEvidenceKit requires an iOS or Android development build.');
-  },
+  missingVectors: unavailable,
+  setVectors: unavailable,
+  hybrid: unavailable,
+  openIndex: unavailable,
+  closeIndex: unavailable,
+  migrationSkippedCodes: unavailable,
+  changeCodePattern: unavailable,
+  readRow: unavailable,
+  applyChanges: unavailable,
+  compact: unavailable,
+  deleteV1Archive: unavailable,
+  queryIndex: unavailable,
+  verify: unavailable,
+  pruneRerankerCache: unavailable,
+  downloadFile: unavailable,
+  openReranker: unavailable,
+  scorePairs: unavailable,
+  closeReranker: unavailable,
+  benchmarkBatch: unavailable,
+  residentMB: unavailable,
+  cosineSimilarity: unavailable,
+  probeAsync: unavailable,
 };

@@ -221,6 +221,9 @@ public class ExpoEvidenceKitModule: Module {
     }
     Events("downloadProgress")
     AsyncFunction("rerankerAvailable") { () -> Bool in Reranker.available }
+    AsyncFunction("pruneRerankerCache") { (keep: [String]) in
+      reply { try ModelDownload.prune(keeping: keep); return NSNull() }
+    }.runOnQueue(reranker.queue)
     AsyncFunction("downloadFile") { [weak self] (url: String, sha256: String, bytes: Int) async -> Payload in
       do {
         let path = try await ModelDownload.fetch(url, sha256: sha256, bytes: bytes) { received in

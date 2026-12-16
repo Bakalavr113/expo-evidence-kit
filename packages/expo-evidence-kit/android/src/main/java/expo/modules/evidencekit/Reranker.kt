@@ -22,8 +22,19 @@ internal fun downloadModel(cache: File, url: String, sha256: String, bytes: Long
   if (!url.startsWith("https://") || !Regex("[0-9a-f]{64}").matches(sha256)) throw StoreException.InvalidRequest()
   val folder = File(cache, "evidence-reranker").apply { mkdirs() }
   val target = File(folder, sha256)
-  // The name is the checksum and only verified files get it.
-  if (target.length() == bytes) return target.path
+  if (target.isFile) {
+    val hash = MessageDigest.getInstance("SHA-256")
+    target.inputStream().use { input ->
+      val buffer = ByteArray(1 shl 16)
+      while (true) {
+        val n = input.read(buffer)
+        if (n < 0) break
+        hash.update(buffer, 0, n)
+      }
+    }
+    if (target.length() == bytes && hash.digest().joinToString("") { "%02x".format(it) } == sha256) return target.path
+    if (!target.delete()) throw StoreException.Io()
+  }
   val staged = File(folder, UUID.randomUUID().toString())
   try {
     val digest = MessageDigest.getInstance("SHA-256")
@@ -42,6 +53,7 @@ internal fun downloadModel(cache: File, url: String, sha256: String, bytes: Long
             while (true) {
               val count = input.read(buffer)
               if (count < 0) break
+              if (received + count > bytes) throw RerankerFailure("CHECKSUM_MISMATCH")
               digest.update(buffer, 0, count)
               output.write(buffer, 0, count)
               received += count
@@ -51,7 +63,7 @@ internal fun downloadModel(cache: File, url: String, sha256: String, bytes: Long
         }
       } finally { connection.disconnect() }
     } catch (_: java.io.IOException) { throw RerankerFailure("DOWNLOAD_FAILED") }
-    if (digest.digest().joinToString("") { "%02x".format(it) } != sha256) throw RerankerFailure("CHECKSUM_MISMATCH")
+    if (staged.length() != bytes || digest.digest().joinToString("") { "%02x".format(it) } != sha256) throw RerankerFailure("CHECKSUM_MISMATCH")
     if (!staged.renameTo(target)) throw StoreException.Io()
     return target.path
   } finally { staged.delete() }

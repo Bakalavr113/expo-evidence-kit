@@ -3,6 +3,7 @@ import { compactReranker, openReranker } from '../reranker';
 const mockNative = {
   rerankerAvailable: jest.fn(),
   downloadFile: jest.fn(),
+  pruneRerankerCache: jest.fn(),
   openReranker: jest.fn(),
   scorePairs: jest.fn(),
   closeReranker: jest.fn(),
@@ -25,6 +26,7 @@ jest.mock('expo', () => ({
 beforeEach(() => {
   jest.resetAllMocks();
   mockNative.rerankerAvailable.mockResolvedValue(true);
+  mockNative.pruneRerankerCache.mockResolvedValue({ value: null });
   mockNative.addListener.mockReturnValue({ remove: jest.fn() });
   mockNative.downloadFile.mockImplementation(async (url) => ({ value: 'cache/' + url.slice(-4) }));
   mockNative.openReranker.mockResolvedValue({ value: 3 });
@@ -64,4 +66,33 @@ test('refuses without the build option, over plain HTTP and on a bad download', 
   expect(mockNative.openReranker).not.toHaveBeenCalled();
   mockNative.rerankerAvailable.mockResolvedValue(false);
   await expect(openReranker()).rejects.toMatchObject({ code: 'RERANKER_UNAVAILABLE' });
+});
+
+test('concurrent opens share downloads and independently close their handles', async () => {
+  const [a, b] = await Promise.all([openReranker(), openReranker()]);
+  expect(mockNative.downloadFile).toHaveBeenCalledTimes(2);
+  expect(mockNative.openReranker).toHaveBeenCalledTimes(1);
+  await a.close();
+  expect(mockNative.closeReranker).not.toHaveBeenCalled();
+  await b.score('a', ['b']);
+  await b.close();
+  expect(mockNative.closeReranker).toHaveBeenCalledTimes(1);
+});
+
+test('prunes retired cache files and discards files after a failed open', async () => {
+  mockNative.openReranker.mockResolvedValueOnce({ error: 'INFERENCE_FAILED' });
+  await expect(openReranker()).rejects.toMatchObject({ code: 'INFERENCE_FAILED' });
+  expect(mockNative.pruneRerankerCache.mock.calls).toEqual([
+    [[compactReranker.tokenizer.sha256, compactReranker.model.sha256]],
+    [[]],
+  ]);
+  const retry = await openReranker();
+  await retry.close();
+});
+
+test('web reports native-only operations explicitly', async () => {
+  const web = require('../ExpoEvidenceKitModule.web').default;
+  await expect(web.rerankerAvailable()).resolves.toBe(false);
+  await expect(web.openIndex('hotel', {})).rejects.toThrow(/iOS or Android/);
+  await expect(web.scorePairs(1, 'question', ['source'])).rejects.toThrow(/iOS or Android/);
 });

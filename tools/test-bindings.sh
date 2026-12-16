@@ -16,5 +16,7 @@ lib="$GRADLE_HOME/lib"
 cp="$lib/kotlin-stdlib-2.3.0.jar:$lib/plugins/jna-5.17.0.jar"
 java -cp "$lib/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
   -no-stdlib -no-reflect -classpath "$cp" -d "$out/kotlin-smoke.jar" \
-  "$src/expo/modules/evidencekit/rust/evidence_ffi.kt" tools/ffi/Smoke.kt
+  "$src/expo/modules/evidencekit/rust/evidence_ffi.kt" tools/ffi/Smoke.kt \
+  packages/expo-evidence-kit/android/src/main/java/expo/modules/evidencekit/Lifetime.kt tools/ffi/LifetimeTest.kt
 java -Djna.library.path="$out/debug" -cp "$out/kotlin-smoke.jar:$cp" SmokeKt
+java -cp "$out/kotlin-smoke.jar:$cp" expo.modules.evidencekit.LifetimeTestKt

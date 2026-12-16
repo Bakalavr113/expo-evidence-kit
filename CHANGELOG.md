@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Share concurrent model downloads, recheck cached digests, clean retired files and release Android resources asynchronously. Web reports native features as unavailable.
+
 - Refuse ambiguous code continuations, deduplicate query terms and allow writes to repair corrupt vector rows. Embedding settings cannot override other workspace options.
 
 - **Breaking:** keyword `search` returns `candidates` instead of `supported`. Only an exact code or an accepted `verify` is `supported`. The demo labels unverified matches.
