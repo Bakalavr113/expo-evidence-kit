@@ -50,10 +50,10 @@ The separate [Expo SQLite storage experiment](docs/VALIDATION.md#e05-storage-com
 
 ```sh
 cd rust
-cargo run --locked -p evidence-core --example invoice
+cargo run --locked -p evidence-store --example invoice
 ```
 
-The [Rust example](rust/crates/evidence-core/examples/invoice.rs) uses synthetic keyword hits and vectors. A higher-scoring stale result is discarded. The current Ukrainian clause points to revision 2, section p2, bytes 12..58. The similar code `INV-4180` has no eligible source in this snapshot.
+The [Rust example](rust/crates/evidence-store/examples/invoice.rs) stores two revisions with synthetic vectors. The old revision is excluded before ranking. The current Ukrainian clause points to revision 2, section p2, bytes 12..58. The similar code `INV-4180` has no eligible source in this workspace.
 
 ## On-device comparison playground
 
@@ -91,12 +91,12 @@ flowchart TD
     G -->|"typed workspace"| S["Native workspace · persistent sections and tombstones"]
     S --> T["Keyword postings · exact code filter · BM25"]
     T --> J
-    G -. "planned hybrid API" .-> I["evidence-core · snapshot and ranking"]
+    G --> I["evidence-store · hybrid retrieval"]
     I --> H
     I --> J["Scoped citations · document, revision, anchor, UTF-8 byte range"]
 ```
 
-- **Rust core** stores normalized embeddings and scans exact top-K. The mutable store rejects stale revisions and retains deletion tombstones in memory. Multi-chunk snapshots filter by workspace, revision and canonical codes before reciprocal rank fusion and overlap removal.
+- **Rust core** stores normalized embeddings and scans exact top-K. The mutable store rejects stale revisions and retains deletion tombstones in memory. SQLite workspaces filter by workspace, revision and canonical codes before reciprocal rank fusion and overlap removal.
 - **Native boundary** uses Expo Modules and generated UniFFI bindings. The benchmark generates vectors locally in each engine. Only small ranked lists and measurements return to JavaScript. The planned ranking API keeps corpus-sized data native.
 - **Desktop reference** implements the [adapter contract](tools/acceptance/contract.mts) with one SQLite database per workspace. The Ukrainian and Hebrew fixture questions exercise explicit invoice codes. Semantic language quality remains unmeasured.
 

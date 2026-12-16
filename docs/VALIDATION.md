@@ -118,7 +118,7 @@ Vector Hit@1 by class: effective date 5/5, Ukrainian 9/12, English paraphrase 10
 
 Vector search never abstains. Top-1 cosine for correct answers ranged 0.747–0.897 and for questions without an eligible answer 0.721–0.847, so raw similarity cannot implement "no current source". The answerability study below addresses this.
 
-Reproduce with `npm --prefix tools/semantic ci`, `node tools/semantic/embed.mjs` and `cargo run --locked --release -p evidence-core --example semantic` from rust/. The embedding run downloads model weights into node_modules.
+Reproduce with `npm --prefix tools/semantic ci`, `node tools/semantic/embed.mjs` and `cargo run --locked --release -p evidence-store --example semantic` from rust/. The embedding run downloads model weights into node_modules.
 
 ## Answerability gate · 15 December 2026
 
@@ -525,3 +525,7 @@ On macOS arm64 with Rust 1.100.1, run `cargo bench --locked -p evidence-store --
 `cargo run --release --locked -p evidence-store --example scope` measured 11 query pairs on 20k synthetic chunks. Median first scan after one edit was 11.50 ms before and 11.67 ms after, versus 1.25 and 1.27 ms warm. After query deduplication, AND search with one and 100 repetitions of “payment” took 21.06 and 21.05 ms in the final run.
 
 The R8 arm64 Release build with the reranker enabled ran the gate probe on a Pixel 8 Pro API 35 emulator. APK 59,537,623 bytes. All 79 cases ran with 35 correct citations, 44 abstentions, no wrong citations, false supports or leaks. Median scoring was 105.8 ms and maximum 218.2 ms. First open took 34.8 s, cached load 1.23 s. Sampled resident memory was 152.4 MB before loading, 530.2 MB loaded, 544.6 MB peak and 214.3 MB after close. The run used the Group B build before later API changes.
+
+## Store semantic check
+
+Historical Snapshot benchmark commands above apply to feature/t6-gate. Use `cargo bench --locked --bench store` for the live implementation. Running the semantic example before and after the port gave 4/53 keyword hits at ranks one and three and 41/53 and 49/53 vector hits. Hybrid changed from 41/53 and 49/53 to 38/53 and 48/53 with the store's OR channel and top-fifty pools. No workspace leaks or stale citations occurred. These are candidate rankings before verification.

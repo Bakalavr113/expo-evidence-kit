@@ -495,3 +495,25 @@ fn load_reserves_exact_tiles_and_pruning_reclaims_capacity() {
     assert_eq!(remaining.ids.len(), n / 10);
     assert!(after <= needed / 4);
 }
+
+#[test]
+fn signed_zero_ties_use_chunk_id() {
+    let mut best = Best::default();
+    best.offer(0., (4, 4));
+    best.offer(-0., (3, 3));
+    assert_eq!(best.keys().next(), Some((3, 3)));
+}
+
+#[test]
+fn inactive_nan_cannot_break_active_results() {
+    let index = Index::default();
+    let scope = HashMap::from([(1, 0)]);
+    index.tiles.borrow_mut().push(1, &(-1_f32).to_le_bytes(), 1);
+    let expected = index.rank(&[1.], &scope).0;
+    assert_eq!(expected, vec![(-1., (0, 1))]);
+    let mut tiles = index.tiles.borrow_mut();
+    tiles.push(3, &1_f32.to_le_bytes(), 1);
+    tiles.data[0][1] = f32::NAN;
+    drop(tiles);
+    assert_eq!(index.rank(&[1.], &scope).0, expected);
+}

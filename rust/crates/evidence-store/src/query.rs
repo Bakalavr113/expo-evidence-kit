@@ -256,8 +256,27 @@ impl Workspace {
         if hits.is_empty() {
             return Ok(empty);
         }
-        let hits = hits.into_iter().map(|((_, id), trace)| (id, trace));
-        self.candidates(hits.take(q.limit.min(5)).collect())
+        // One eligible revision per document. Suppress overlap only after both channels vote.
+        let mut selected = Vec::new();
+        let mut ranges = Vec::new();
+        let mut stmt = self
+            .reader
+            .prepare_cached("SELECT document,anchor,start,end FROM chunks WHERE rowid=?")?;
+        for ((_, id), trace) in hits {
+            let range: (String, String, usize, usize) =
+                stmt.query_row([id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?;
+            if ranges.iter().any(|(doc, anchor, start, end)| {
+                doc == &range.0 && anchor == &range.1 && *start < range.3 && range.2 < *end
+            }) {
+                continue;
+            }
+            ranges.push(range);
+            selected.push((id, trace));
+            if selected.len() == q.limit.min(5) {
+                break;
+            }
+        }
+        self.candidates(selected)
     }
 
     /// AND keyword search. A match is related text and not a verified answer.

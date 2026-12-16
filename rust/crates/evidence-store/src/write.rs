@@ -130,11 +130,15 @@ impl WorkspaceConfig {
                     return Err(StoreError::Invalid("section anchor".into()));
                 }
             }
+            let mut ranges = std::collections::HashSet::new();
             for chunk in chunks {
+                if !ranges.insert((&chunk.anchor, chunk.start, chunk.end)) {
+                    return Err(StoreError::Invalid("duplicate chunk".into()));
+                }
                 let quote = sources
                     .get(&chunk.anchor)
                     .and_then(|text| text.get(chunk.start..chunk.end))
-                    .filter(|q| !q.is_empty())
+                    .filter(|q| !q.trim().is_empty())
                     .ok_or_else(|| StoreError::Invalid("chunk range or anchor".into()))?;
                 let vector = chunk
                     .vector

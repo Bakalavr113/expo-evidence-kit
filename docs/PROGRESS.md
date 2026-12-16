@@ -207,3 +207,7 @@ The new reason, configuration change and rollback tests failed before implementa
 ## Review T6 · D
 
 The pre-change reservation regression failed at 201.3 MB. After exact reservation it passed at 153.6 MB, falling to 15.36 MB after pruning 90%. The post-edit scope cost remains by decision 038. See VALIDATION.md for timings and the successful Android R8 gate probe.
+
+## Review T6 · E1
+
+Moved semantic CI and invoice examples to evidence-store. Six ported regression tests initially failed on whitespace, duplicate coordinates and overlapping results. Store tests now pass. The invoice example returns v2 p2 bytes 12..58 and abstains for INV-4180. See VALIDATION.md for the change in hybrid ranking.

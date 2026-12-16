@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Run semantic CI on persisted workspaces and remove Snapshot. Reject blank or duplicate chunk ranges and suppress overlapping hybrid results.
+
 - Reserve packed vectors to the loaded row count and shrink after large deletions.
 
 - Supported citations now distinguish exact codes and verified answers. Added explicit gate and embedding model changes.

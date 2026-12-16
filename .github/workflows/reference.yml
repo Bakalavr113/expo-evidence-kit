@@ -28,7 +28,7 @@ jobs:
       - run: cargo test --workspace --locked
       - run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
       # Recorded vectors, no model download. Fails on any workspace leak or ineligible citation.
-      - run: cargo run --locked --release -p evidence-core --example semantic > /dev/null
+      - run: cargo run --locked --release -p evidence-store --example semantic > /dev/null
   expo:
     runs-on: ubuntu-latest
     defaults:

@@ -253,3 +253,7 @@ Opening never replaces configured models implicitly. A gate change writes all th
 Count non-null vectors for an exact initial reservation rounded to eight rows. Concurrent writes can still grow the allocation. Reclaim spare capacity after a batch leaves a quarter or less occupied. The count adds an extra SQL pass.
 
 Keep scope invalidation. A replacement can change row IDs, code membership, eligibility on the cached date and the ordinal positions of every subsequent chunk. Updating the dense order map incrementally would duplicate the eligibility SQL or require a new ordering representation. The measured first-query penalty remains a follow-up.
+
+## 039 · Exercise the shipped retriever
+
+Remove Snapshot and its private vector scan. Keep ordered reciprocal rank fusion in core. Run range validation, overlap selection and ranking regressions on persisted chunks. Suppress overlapping ranges on the same document and anchor after voting, within the two top-fifty channels. The semantic check computes eligibility independently and searches with each excluded passage's text and vector because callers cannot inject external scored candidates into SQLite.

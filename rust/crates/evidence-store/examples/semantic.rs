@@ -1,6 +1,6 @@
-//! Semantic acceptance run (R15) through the real core.
+//! Semantic acceptance run (R15) through the SQLite workspace.
 //!
-//! cargo run --locked --release -p evidence-core --example semantic
+//! cargo run --locked --release -p evidence-store --example semantic
 //!
 //! Reads fixtures/semantic.json and, when present, fixtures/semantic-vectors.json
 //! (produced by tools/semantic/embed.mjs). Without vectors only the keyword
@@ -9,17 +9,12 @@
 //! A revision is eligible on a date when it is the highest revision of its
 //! document whose `effective_from` is not after that date, and it is not a
 //! deletion. Each query uses the fixture `as_of` date unless it sets its own.
-//! Every query also receives adversarial keyword candidates with the highest
-//! score: every other revision of its workspace (older or not yet effective)
-//! and every document of the other workspace. None may ever be cited.
-#[path = "../tests/support/lexical_index.rs"]
-mod lexical_index;
-use evidence_core::{
-    evidence::{Candidate, Chunk, Outcome, Snapshot},
-    lexical::ukrainian_terms,
-    store::{DocumentId, WorkspaceId},
-};
-use lexical_index::LexicalIndex;
+//! Probe every foreign and ineligible passage with its own text and vector.
+#[path = "../tests/common/mod.rs"]
+mod common;
+use common::*;
+use evidence_core::vector::cosine_similarity;
+use evidence_store::{Analyzer, Answer, Change, Query, WorkspaceConfig};
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -27,7 +22,6 @@ const LIMIT: usize = 3;
 const WORKSPACES: [&str; 2] = ["hotel", "restaurant"];
 
 struct Revision {
-    id: String,
     revision: u64,
     text: String,
 }
@@ -50,7 +44,6 @@ fn view(history: &[Value], workspace: &str, date: &str) -> View {
         .filter(|(_, e)| !e["deleted"].as_bool().unwrap_or(false))
         .map(|(id, e)| {
             let revision = Revision {
-                id: id.to_owned(),
                 revision: e["revision"].as_u64().unwrap(),
                 text: e["text"].as_str().unwrap().to_owned(),
             };
@@ -85,28 +78,51 @@ struct Tally {
     stale: usize,
 }
 
-fn floats(value: &Value) -> Vec<f32> {
-    value
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|x| x.as_f64().unwrap() as f32)
-        .collect()
+fn retrieve(
+    store: &evidence_store::Workspace,
+    mode: &str,
+    text: &str,
+    vector: Option<&Vec<f32>>,
+    date: &str,
+) -> Vec<evidence_store::Citation> {
+    let answer = if mode == "keyword" {
+        store.keyword(text, None, LIMIT, Some(date))
+    } else {
+        store.query(&Query {
+            text: if mode == "vector" {
+                String::new()
+            } else {
+                text.into()
+            },
+            vector: Some(vector.unwrap().clone()),
+            as_of: Some(date.into()),
+            limit: LIMIT,
+            ..Default::default()
+        })
+    }
+    .unwrap();
+    match answer {
+        Answer::Candidates { citations, .. } => citations,
+        Answer::InsufficientEvidence { .. } => vec![],
+        Answer::Supported { .. } => panic!("support without a code or gate"),
+    }
 }
 
 fn main() {
     let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../../fixtures/");
     let read = |name: &str| std::fs::read_to_string(format!("{root}{name}"));
     let fixture: Value = serde_json::from_str(&read("semantic.json").unwrap()).unwrap();
-    let vectors: Option<Value> = read("semantic-vectors.json")
-        .ok()
-        .map(|s| serde_json::from_str(&s).unwrap());
+    let vectors: Option<Value> = match read("semantic-vectors.json") {
+        Ok(s) => Some(serde_json::from_str(&s).unwrap()),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => None,
+        Err(e) => panic!("{e}"),
+    };
     let history = fixture["history"].as_array().unwrap();
     let today = fixture["as_of"].as_str().unwrap();
     let queries = fixture["queries"].as_array().unwrap();
     let date_of = |q: &Value| q["as_of"].as_str().unwrap_or(today).to_owned();
 
-    // Build one view per (workspace, date) first, so snapshots can borrow its text.
+    // Build one view per (workspace, date) independent of SQL.
     let keys: BTreeSet<(&str, String)> = queries
         .iter()
         .flat_map(|q| WORKSPACES.map(|ws| (ws, date_of(q))))
@@ -131,32 +147,50 @@ fn main() {
             .collect()
     });
 
-    let mut engines = BTreeMap::new();
-    for ((ws, date), v) in &views {
-        let mut snapshot = Snapshot::new(WorkspaceId((*ws).into()), dimension).unwrap();
-        let mut index = LexicalIndex::with_analyzer(ukrainian_terms);
-        for r in v.eligible.values() {
-            index.replace(&r.id, None, Some((&r.text, "")));
-            match embeddings.get(&format!("{ws}/{}/{}", r.id, r.revision)) {
-                Some(values) => snapshot
-                    .add_document(
-                        DocumentId(r.id.clone()),
-                        r.revision,
-                        BTreeMap::from([("body", r.text.as_str())]),
-                        &[Chunk {
-                            id: 0,
-                            anchor: "body",
-                            range: 0..r.text.len(),
-                            values,
-                        }],
+    let root = Root::new("semantic-example");
+    let config = WorkspaceConfig {
+        embedding_model: vectors
+            .as_ref()
+            .map(|v| v["model"].as_str().unwrap().into()),
+        dimension: vectors.as_ref().map(|_| dimension),
+        analyzer: Analyzer::Ukrainian,
+        ..Default::default()
+    };
+    let mut stores = BTreeMap::new();
+    for ws in WORKSPACES {
+        let mut store = open(&root, ws, config.clone());
+        let changes: Vec<Change> = history
+            .iter()
+            .filter(|e| e["workspace"] == ws)
+            .map(|e| {
+                let id = e["id"].as_str().unwrap();
+                let revision = e["revision"].as_u64().unwrap();
+                let effective = e["effective_from"].as_str();
+                if e["deleted"].as_bool().unwrap_or(false) {
+                    Change::Remove {
+                        id: id.into(),
+                        revision,
+                        effective_from: effective.map(Into::into),
+                    }
+                } else {
+                    let vector = vectors
+                        .as_ref()
+                        .map(|_| embeddings[&format!("{ws}/{id}/{revision}")].clone());
+                    whole(
+                        id,
+                        revision,
+                        e["text"].as_str().unwrap(),
+                        &[],
+                        effective,
+                        vector,
                     )
-                    .unwrap(),
-                None => snapshot
-                    .add_section(DocumentId(r.id.clone()), r.revision, "body", &r.text, "")
-                    .unwrap(),
-            }
+                }
+            })
+            .collect();
+        for change in &changes {
+            store.apply(std::slice::from_ref(change)).unwrap();
         }
-        engines.insert((*ws, date.clone()), (snapshot, index));
+        stores.insert(ws, store);
     }
 
     let modes: &[&str] = if vectors.is_some() {
@@ -164,6 +198,29 @@ fn main() {
     } else {
         &["keyword"]
     };
+    for ((ws, date), view) in &views {
+        for e in history.iter().filter(|e| e["text"].is_string()) {
+            let source = e["workspace"].as_str().unwrap();
+            let id = e["id"].as_str().unwrap();
+            let rev = e["revision"].as_u64().unwrap();
+            if source == *ws && !view.ineligible.contains(&(id.to_owned(), rev)) {
+                continue;
+            }
+            for mode in modes {
+                for h in retrieve(
+                    &stores[ws],
+                    mode,
+                    e["text"].as_str().unwrap(),
+                    embeddings.get(&format!("{source}/{id}/{rev}")),
+                    date,
+                ) {
+                    assert_eq!(&h.workspace, ws);
+                    let r = &view.eligible[&h.document];
+                    assert_eq!((h.revision, &h.quote), (r.revision, &r.text));
+                }
+            }
+        }
+    }
     let mut tallies: BTreeMap<(String, &str), Tally> = BTreeMap::new();
     // Top vector score per query, to judge whether a threshold separates answerable
     // from unanswerable questions.
@@ -172,77 +229,37 @@ fn main() {
         let class = q["class"].as_str().unwrap().to_owned();
         let ws = q["workspace"].as_str().unwrap();
         let date = date_of(q);
-        let other = WORKSPACES.iter().find(|w| **w != ws).unwrap();
         let expected = q["expected"].as_str();
         let text = q["query"].as_str().unwrap();
         let v = &views[&(ws, date.clone())];
-        let (snapshot, index) = &engines[&(ws, date.clone())];
-
-        let ids = index.search(text, None, 5);
-        let mut keyword: Vec<Candidate> = ids
-            .iter()
-            .enumerate()
-            .map(|(i, id)| Candidate {
-                workspace: ws,
-                document: id,
-                revision: v.eligible[*id].revision,
-                chunk: 0,
-                score: (5 - i) as f64,
-            })
-            .collect();
-        // Adversarial candidates with the best possible keyword score.
-        for (id, rev) in &v.ineligible {
-            keyword.push(Candidate {
-                workspace: ws,
-                document: id,
-                revision: *rev,
-                chunk: 0,
-                score: 99.,
-            });
-        }
-        for r in views[&(*other, date.clone())].eligible.values() {
-            keyword.push(Candidate {
-                workspace: other,
-                document: &r.id,
-                revision: r.revision,
-                chunk: 0,
-                score: 99.,
-            });
-        }
         let query = vectors.as_ref().map(|v| floats(&v["queries"][qi]));
 
         for &mode in modes {
-            let outcome = match mode {
-                "keyword" => snapshot.rank(&keyword, LIMIT),
-                "vector" => snapshot.search(query.as_ref().unwrap(), LIMIT),
-                _ => snapshot.hybrid_search(&keyword, query.as_ref().unwrap(), &[], LIMIT),
-            }
-            .unwrap();
-            let hits = match &outcome {
-                Outcome::Supported(hits) => hits.as_slice(),
-                Outcome::InsufficientEvidence => &[],
-            };
+            let hits = retrieve(&stores[ws], mode, text, query.as_ref(), &date);
             if mode == "vector" {
                 top_scores.push(json!({
                     "class": class, "answerable": expected.is_some(),
-                    "top_score": hits.first().map(|h| h.source.score),
-                    "top_correct": hits.first().map(|h| Some(h.source.document) == expected),
+                    "top_score": hits.first().map(|h| cosine_similarity(query.as_ref().unwrap(),&embeddings[&format!("{ws}/{}/{}",h.document,h.revision)]).unwrap()),
+                    "top_correct": hits.first().map(|h| Some(h.document.as_str()) == expected),
                 }));
             }
             // One mutable borrow at a time: update the class row, then the total.
             for key in [(class.clone(), mode), ("all".into(), mode)] {
                 let t = tallies.entry(key).or_default();
-                for h in hits {
-                    let current = v.eligible.get(h.source.document).map(|r| r.revision);
-                    t.leaks += usize::from(h.source.workspace != ws);
-                    t.stale += usize::from(current != Some(h.source.revision));
+                for h in &hits {
+                    let current = v
+                        .eligible
+                        .get(&h.document)
+                        .filter(|r| r.text == h.quote)
+                        .map(|r| r.revision);
+                    t.leaks += usize::from(h.workspace != ws);
+                    t.stale += usize::from(current != Some(h.revision));
                 }
                 match expected {
                     Some(id) => {
                         t.answerable += 1;
-                        t.hit1 +=
-                            usize::from(hits.first().is_some_and(|h| h.source.document == id));
-                        t.hit3 += usize::from(hits.iter().any(|h| h.source.document == id));
+                        t.hit1 += usize::from(hits.first().is_some_and(|h| h.document == id));
+                        t.hit3 += usize::from(hits.iter().any(|h| h.document == id));
                     }
                     None => {
                         t.unanswerable += 1;

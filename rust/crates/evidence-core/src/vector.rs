@@ -92,44 +92,6 @@ impl UnitVector {
         }
         normalize(values).map(Self)
     }
-
-    /// Reuse each query component across independent rows. The order of
-    /// additions for any one row stays identical to the checked dot product.
-    pub(crate) fn scan<'a, T: Copy>(
-        &self,
-        mut rows: impl Iterator<Item = (&'a Self, T)>,
-        mut emit: impl FnMut(T, f64),
-    ) -> Result<(), VectorError> {
-        const WIDTH: usize = 8;
-        while let Some(first) = rows.next() {
-            let mut group = [first; WIDTH];
-            for index in 1..WIDTH {
-                let Some(next) = rows.next() else {
-                    // Score the final incomplete group in its original order.
-                    for &(row, meta) in &group[..index] {
-                        emit(meta, dot_product(&self.0, &row.0)?.clamp(-1., 1.));
-                    }
-                    return Ok(());
-                };
-                group[index] = next;
-            }
-            let vectors = group.map(|(row, _)| row.0.as_slice());
-            for v in vectors {
-                check_dimensions(&self.0, v)?;
-            }
-            let mut sums = [0.0_f64; WIDTH];
-            for (i, &value) in self.0.iter().enumerate() {
-                let x = f64::from(value);
-                for j in 0..WIDTH {
-                    sums[j] += x * f64::from(vectors[j][i]);
-                }
-            }
-            for ((_, meta), score) in group.into_iter().zip(sums) {
-                emit(meta, score.clamp(-1., 1.));
-            }
-        }
-        Ok(())
-    }
 }
 
 #[cfg(test)]

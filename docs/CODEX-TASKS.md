@@ -8,7 +8,7 @@ Each brief below is self-contained and can be pasted as a task. Work them in ord
 - The acceptance criteria already exist as tests in `rust/crates/evidence-store/tests/`. Each is `#[ignore = "<task>"]`. A task is done when the tests named in its brief pass **with the ignore removed**. Do not weaken an assertion to make it pass. If a test is wrong, explain why in the commit message and DECISIONS.md.
 - **Never** let a model decide eligibility: workspace, revision, deletion and effective date filtering happen before any ranking.
 - Never commit model weights, signing settings, provisioning profiles or real data. Fixtures stay synthetic.
-- From `rust/`: `cargo fmt --all`, `cargo test --workspace --locked`, `cargo clippy --locked --workspace --all-targets --all-features -- -D warnings`, and `cargo run --locked --release -p evidence-core --example semantic`. The example fails on any leak or ineligible citation.
+- From `rust/`: `cargo fmt --all`, `cargo test --workspace --locked`, `cargo clippy --locked --workspace --all-targets --all-features -- -D warnings`, and `cargo run --locked --release -p evidence-store --example semantic`. The example fails on any leak or ineligible citation.
 - If the Expo package changes: from `packages/expo-evidence-kit`, run `npm run lint`, `npm test -- --runInBand --watchman=false` and `npm --prefix example run check`.
 - Update [PROGRESS.md](PROGRESS.md), [CHANGELOG.md](../CHANGELOG.md) and, with measurements, [VALIDATION.md](VALIDATION.md).
 
