@@ -269,3 +269,7 @@ No change to the v1 JSON import or the SQLite schema 2 upgrade. The [retirement 
 ## 042 · No import from the unreleased v1 format
 
 The JSON format before SQLite never left development, and the owner confirmed on 16 December 2026 that no such workspace needs to survive. The import, its archive handling and two public methods are removed. This supersedes decision 041 and decision 024, except for staged creation, which protects every new database. Files under `evidence-v1` are now ignored and never deleted. The upgrade from schema version 2 stays, because development devices hold databases with it.
+
+## 043 · Retain verified downloads after runtime failures
+
+This supersedes the construction-failure eviction rule in decision 036. A model load can fail under memory pressure even if its files are intact. Keep them and recheck both digests on the next open. The measured median overhead was about 110 ms on the iOS simulator and 178 ms on the Android emulator. A damaged file still requires replacement.

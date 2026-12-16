@@ -535,3 +535,19 @@ Historical Snapshot benchmark commands above apply to feature/t6-gate. Use `carg
 Both arm64 builds ran minifyReleaseWithR8. The disabled APK was 26,094,517 bytes with zero ONNX entries. The enabled APK was 59,558,627 bytes. On the API 35 emulator the final clean run returned 35 correct citations and 44 abstentions, with zero wrong citations, false supports or leaks and zero reported score difference. Median scoring was 103.9 ms and maximum 257.2 ms. First open including download took 17.55 s and cached load took 1.12 s. Sampled resident memory was 145.3 MB before load, 549.9 MB loaded, 563.1 MB peak and 232.8 MB after close.
 
 The example gate probe assumes fresh fixture workspaces. Replaying its entire history on top of a previous run returned STALE. The final clean run used fresh playground data on the disposable emulator. Do not clear real workspaces to repeat a benchmark.
+
+## Cached reranker open · 16 December 2026
+
+Release, arm64, ONNX Runtime 1.30.0. On each virtual device, warm the cache with a fully verified open and close. In a temporary build, time ten sequential openReranker calls, closing after each outside the timer. Both paths checked file lengths. Positions 1, 4, 5, 8 and 9 rehashed the two cached files. The others skipped only the digest on a cache hit. New downloads always required SHA-256. The timing variants were discarded. Production retains both digest checks.
+
+| Virtual device | Size only, median | SHA-256, median | Difference |
+| --- | ---: | ---: | ---: |
+| iPhone 17, iOS 26.5 | 651.5 ms | 761.3 ms | +109.8 ms |
+| Pixel 8 Pro, API 35, R8 | 878.2 ms | 1,056.0 ms | +177.9 ms |
+
+Rounded samples in execution order, in ms
+
+- iOS 741, 662, 595, 761, 683, 657, 652, 823, 792, 644.
+- Android 1156, 921, 860, 1022, 1022, 861, 878, 1056, 1063, 918.
+
+The first Android run encountered a System UI unresponsive dialog and ranged from 980 to 2,797 ms (medians 1,613 ms size only and 1,260 ms verified). Repeated with iOS shut down and both assets cached before launch. The historical 1.04 s on each device came from separate runs. Use the paired comparison for the cost estimate. No physical device measurements.
