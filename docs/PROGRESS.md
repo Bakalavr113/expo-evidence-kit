@@ -1,5 +1,9 @@
 # Progress · 16 December 2026
 
+## Exact code boundaries · 16 December 2026
+
+The final review of `fix/review-t6` found that a dash still joined a suffix to a supported code and that №INV-418 was refused. Fixed with a table of 69 cases, each also checked inside a sentence, see decision 044. Formatting, 115 workspace tests, strict Clippy, the semantic example, 35 Jest tests, lint and typechecks passed. The apps were not rebuilt after this change.
+
 ## Review T6 follow-up · 16 December 2026
 
 Merged refactor/remove-v1 at 3877613. Decision 042 supersedes 041. The schema 2 upgrade test still passes. Reproduced joined code false positives, prose false negatives, cache eviction masking inference errors, deferred WAL cleanup and three corrupt-vector backfill failures. A pinned reader left 107,152 bytes after a later write before the retry fix. After the fix that write emptied the log. Backfill retries outside bridge locks while the loader checks for damaged rows.

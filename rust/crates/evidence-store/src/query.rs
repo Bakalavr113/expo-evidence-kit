@@ -2,7 +2,7 @@ use crate::{Answer, Citation, Query, Reason, StoreError, Workspace, tiles::Best}
 use evidence_core::{
     evidence::{FusionTrace, reciprocal_rank_fusion},
     gate::decide,
-    lexical::code_tokens,
+    lexical::{code_tokens, is_code_char},
 };
 use rusqlite::params;
 use std::collections::HashMap;
@@ -44,32 +44,41 @@ pub(crate) struct Scope {
     order: HashMap<i64, u32>,
 }
 
+/// Whether a chunk without spaces holds only `code`, with punctuation around it and
+/// perhaps prose after a dash. Anything else could be a longer identifier.
+fn stands_alone(chunk: &str, code: &str) -> bool {
+    let trim = |part: &str| part.trim_matches(|c| !is_code_char(c)).to_owned();
+    // Phones turn two hyphens into a dash, so `INV-418—2` or `INV-418—A` can be a suffix.
+    // Only a word of two or more letters that is not an abbreviation counts as prose.
+    let prose = |part: &str| {
+        part.chars().filter(|c| c.is_alphabetic()).count() > 1
+            && !part.chars().any(char::is_numeric)
+            && part.chars().any(|c| c.is_alphabetic() && !c.is_uppercase())
+    };
+    chunk.split(['—', '–']).map(trim).all(|part| {
+        let literal = part
+            .strip_suffix("'s")
+            .or_else(|| part.strip_suffix("’s"))
+            .unwrap_or(&part);
+        part.is_empty()
+            || prose(&part) && !part.contains(code)
+            || literal.split([',', ';']).all(|one| one == code)
+    })
+}
+
 impl Workspace {
-    /// The single distinct code mentioned in `text`, if there is exactly one.
+    /// The single distinct code mentioned in `text`, if there is exactly one. A match
+    /// inside a longer identifier or beside a malformed code gives `None`.
     pub fn requested_code<'t>(&self, text: &'t str) -> Option<&'t str> {
         let pattern = self.config.code_pattern.as_ref()?;
         let mut found = None;
-        // A lexical match inside a larger identifier is never an exact lookup.
-        // An em dash separates clauses. Commas may repeat the same literal.
-        for chunk in text.split(|c: char| c.is_whitespace() || c == '—') {
-            let outer = |c: char| {
-                (c.is_ascii_punctuation() && !matches!(c, '-' | '_'))
-                    || "«»“”‘’„…。，！？【】（）".contains(c)
-            };
-            let bare = chunk.trim_matches(outer);
-            let bare = bare
-                .strip_suffix("’s")
-                .or_else(|| bare.strip_suffix("'s"))
-                .unwrap_or(bare);
+        for chunk in text.split_whitespace() {
             for token in code_tokens(chunk) {
                 if pattern.matches(token) {
-                    if found.is_some_and(|code| code != token)
-                        || !bare.split(',').all(|part| part == token)
-                    {
+                    if found.is_some_and(|code| code != token) || !stands_alone(chunk, token) {
                         return None;
                     }
                     found = Some(token);
-                    break;
                 } else if pattern.resembles(token) {
                     return None;
                 }

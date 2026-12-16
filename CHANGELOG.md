@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Exact lookup refuses a suffix or prefix joined by a dash, such as `INV-418—2`, and accepts any punctuation around a code, such as `№INV-418`.
+
 - Check both sides of exact codes, preserve verified model files after runtime failures and retry Android workspace opens during teardown.
 - Retry deferred log truncation after writes and allow backfill or a repeated write to repair malformed vector bytes.
 

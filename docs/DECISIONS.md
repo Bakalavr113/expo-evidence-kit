@@ -273,3 +273,7 @@ The JSON format before SQLite never left development, and the owner confirmed on
 ## 043 · Retain verified downloads after runtime failures
 
 This supersedes the construction-failure eviction rule in decision 036. A model load can fail under memory pressure even if its files are intact. Keep them and recheck both digests on the next open. The measured median overhead was about 110 ms on the iOS simulator and 178 ms on the Android emulator. A damaged file still requires replacement.
+
+## 044 · A dash can join a suffix
+
+This refines decision 035. The text between two spaces must hold nothing but the code, punctuation around it, repeats of the same code, or prose joined by a dash. Phones replace two hyphens with a dash, so `INV-418—2` and `INV-418—A` are refused like `INV-418--2`. A word after the dash counts as prose when it has at least two letters, no digits and is not all capitals. Any punctuation may surround a code, so №INV-418 and `INV-418؟` work again. [The table of cases](../rust/crates/evidence-store/tests/codes.rs) is the contract. Refuse when in doubt: a wrong exact match cites another document.

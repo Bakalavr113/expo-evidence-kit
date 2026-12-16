@@ -11,13 +11,15 @@ pub fn ukrainian_terms(word: &str) -> &str {
     }
 }
 
-/// Keep combining marks attached to prevent partial literal matches.
+/// Combining marks belong to the character before them, which prevents partial matches.
+pub fn is_code_char(c: char) -> bool {
+    c.is_alphanumeric()
+        || matches!(c, '-' | '_')
+        || unicode_normalization::char::is_combining_mark(c)
+}
+
 pub fn code_tokens(query: &str) -> impl Iterator<Item = &str> {
-    query.split(|c: char| {
-        !(c.is_alphanumeric()
-            || matches!(c, '-' | '_')
-            || unicode_normalization::char::is_combining_mark(c))
-    })
+    query.split(|c: char| !is_code_char(c))
 }
 
 /// Normalize, lowercase and split free text.
