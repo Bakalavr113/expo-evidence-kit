@@ -312,7 +312,7 @@ fn change_pattern_and_close() {
         },
     )
     .unwrap();
-    let Answer::Supported { hits } = db
+    let Answer::Supported { hits, .. } = db
         .query(Query {
             text: "When is PO-A7 due?".into(),
             limit: 1,
@@ -360,7 +360,7 @@ fn atomic_batches_and_dates() {
             })
         };
         assert_eq!(query("bad"), Err(StoreError::InvalidQuery));
-        let (Answer::Supported { hits } | Answer::Candidates { hits, .. }) =
+        let (Answer::Supported { hits, .. } | Answer::Candidates { hits, .. }) =
             query("2025-03-01").unwrap()
         else {
             panic!()
@@ -411,7 +411,7 @@ fn native_invoice_fixture() {
                 if step["expected"] == "insufficient_evidence" {
                     assert!(matches!(result, Answer::InsufficientEvidence { .. }))
                 } else {
-                    let Answer::Supported { hits } = result else {
+                    let Answer::Supported { hits, .. } = result else {
                         panic!()
                     };
                     assert_eq!(hits.len(), 1);
@@ -694,7 +694,11 @@ fn only_exact_codes_and_accepted_scores_are_supported() {
         };
         assert_eq!((hits.len(), hits[0].code.as_str()), (1, "INV-418"));
         let verified = db.verify(query_id, vec![0.75]).unwrap();
-        let Answer::Supported { hits: cited } = verified else {
+        let Answer::Supported {
+            hits: cited,
+            reason: Reason::Verified,
+        } = verified
+        else {
             panic!("{verified:?}")
         };
         assert_eq!(cited, hits);
@@ -705,7 +709,16 @@ fn only_exact_codes_and_accepted_scores_are_supported() {
         db.query(ask("INV-418", None, true)),
         db.hybrid(ask("INV-418", None, false), None, false),
     ] {
-        assert!(matches!(answer, Ok(Answer::Supported { .. })), "{answer:?}");
+        assert!(
+            matches!(
+                answer,
+                Ok(Answer::Supported {
+                    reason: Reason::ExactCode,
+                    ..
+                })
+            ),
+            "{answer:?}"
+        );
     }
     // Nothing counted the excluded sources here, so do not claim there were none.
     assert_eq!(

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Supported citations now distinguish exact codes and verified answers. Added explicit gate and embedding model changes.
+
 - Share concurrent model downloads, recheck cached digests, clean retired files and release Android resources asynchronously. Web reports native features as unavailable.
 
 - Refuse ambiguous code continuations, deduplicate query terms and allow writes to repair corrupt vector rows. Embedding settings cannot override other workspace options.

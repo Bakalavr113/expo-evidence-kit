@@ -31,6 +31,13 @@ export default requireNativeModule<{
   openIndex(name: string, config: NativeConfig): Reply<number>;
   closeIndex(handle: number): Reply<void>;
   migrationSkippedCodes(handle: number): Reply<number>;
+  changeGate(
+    handle: number,
+    reranker: string | null,
+    margin: boolean,
+    threshold: number
+  ): Reply<void>;
+  changeEmbeddingModel(handle: number, model: string, dimension: number): Reply<number>;
   changeCodePattern(handle: number, prefix: string, alphanumeric: boolean): Reply<number>;
   readRow(handle: number, id: string, asOf: string | null): Reply<StoredRow | null>;
   applyChanges(handle: number, changes: NativeChange[], supersedeScheduled: boolean): Reply<void>;

@@ -66,7 +66,9 @@ private func citation(_ c: Citation) -> Payload {
 }
 private func answer(_ result: Answer) -> Payload {
   switch result {
-  case .supported(let hits): return ["status": "supported", "hits": hits.map(citation)]
+  case .supported(let reason, let hits):
+    return ["status": "supported", "reason": reason == .exactCode ? "exact_code" : "verified",
+            "hits": hits.map(citation)]
   case .candidates(let id, let hits):
     return ["status": "candidates", "queryId": Double(id), "hits": hits.map(citation)]
   case .insufficientEvidence(let deleted, let superseded, let ambiguous):
@@ -246,6 +248,17 @@ public class ExpoEvidenceKitModule: Module {
     }
     AsyncFunction("migrationSkippedCodes") { [session] (handle: Int) in
       session.run(handle) { try Double($0.migrationSkippedCodes()) }
+    }
+    AsyncFunction("changeGate") { [session] (handle: Int, name: String?, margin: Bool, threshold: Double) in
+      session.run(handle) { db in
+        try db.changeGate(gate: name.map { Gate(reranker: $0, margin: margin, threshold: Float(threshold)) })
+        return NSNull()
+      }
+    }
+    AsyncFunction("changeEmbeddingModel") { [session] (handle: Int, model: String, dimension: Int) in
+      session.run(handle) { db in
+        try Double(db.changeEmbeddingModel(embedding: Embedding(model: model, dimension: UInt32(clamping: dimension))))
+      }
     }
     AsyncFunction("changeCodePattern") { [session] (handle: Int, prefix: String, alpha: Bool) in
       session.run(handle) { try Double($0.changeCodePattern(pattern: Pattern(prefix: prefix, alphanumeric: alpha))) }

@@ -11,6 +11,8 @@ export default {
   openIndex: unavailable,
   closeIndex: unavailable,
   migrationSkippedCodes: unavailable,
+  changeGate: unavailable,
+  changeEmbeddingModel: unavailable,
   changeCodePattern: unavailable,
   readRow: unavailable,
   applyChanges: unavailable,

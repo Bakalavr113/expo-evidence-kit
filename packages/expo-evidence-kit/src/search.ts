@@ -53,7 +53,7 @@ export type Gate = { reranker: string; kind: 'score' | 'margin'; threshold: numb
  * text that nothing has verified. Never present them as an answer.
  */
 export type SearchResult =
-  | { status: 'supported'; hits: Citation[] }
+  | { status: 'supported'; reason: 'exact_code' | 'verified'; hits: Citation[] }
   | {
       status: 'insufficient_evidence';
       hits: Citation[];
@@ -111,6 +111,8 @@ export interface EvidenceIndex {
   /** Return one unambiguous active document matching the workspace pattern. */
   lookupCode(options: Pick<SearchOptions, 'query' | 'signal' | 'asOf'>): Promise<SearchResult>;
   /** Remove nonmatching code postings atomically. Returns the removed posting count. */
+  changeGate(gate: Gate | null): Promise<void>;
+  changeEmbeddingModel(embedding: { model: string; dimension: number }): Promise<number>;
   changeCodePattern(pattern: CodePattern): Promise<number>;
   close(): Promise<void>;
 }
@@ -162,7 +164,7 @@ export async function openEvidenceKit({
   gate?: Gate;
 }): Promise<EvidenceIndex> {
   if (pending >= maxPending) throw new EvidenceError('BUSY');
-  const vectors = embedding && { model: embedding.model, dimension: embedding.dimension };
+  let vectors = embedding && { model: embedding.model, dimension: embedding.dimension };
   const decision = gate && { ...gate };
   const epoch = ++generation;
   const config = { ...(codePattern ?? defaultCodePattern) };
@@ -327,6 +329,38 @@ export async function openEvidenceKit({
       if (asOf !== undefined && asOf.length !== 10)
         return Promise.reject(new EvidenceError('INVALID_QUERY'));
       return run(() => native.readRow(handle, id, asOf ?? null));
+    },
+    async changeGate(gate) {
+      const next = gate && { ...gate };
+      if (
+        next &&
+        (!next.reranker.trim() ||
+          !['score', 'margin'].includes(next.kind) ||
+          !Number.isFinite(next.threshold))
+      )
+        throw new EvidenceError('INVALID_REQUEST');
+      return run(() =>
+        native.changeGate(
+          handle,
+          next?.reranker ?? null,
+          next?.kind === 'margin',
+          next?.threshold ?? 0
+        )
+      );
+    },
+    async changeEmbeddingModel({ model, dimension }) {
+      if (
+        !model.trim() ||
+        !Number.isSafeInteger(dimension) ||
+        dimension < 1 ||
+        dimension > 2147483647
+      )
+        throw new EvidenceError('INVALID_REQUEST');
+      return run(async () => {
+        const reply = await native.changeEmbeddingModel(handle, model, dimension);
+        if ('value' in reply) vectors = { model, dimension };
+        return reply;
+      });
     },
     async changeCodePattern(pattern) {
       const args = patternArgs(pattern);

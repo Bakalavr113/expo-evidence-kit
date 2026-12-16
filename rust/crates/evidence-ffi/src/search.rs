@@ -138,8 +138,15 @@ pub struct Citation {
     pub semantic_rank: Option<u32>,
 }
 #[derive(Debug, PartialEq, uniffi::Enum)]
+pub enum Reason {
+    ExactCode,
+    Verified,
+}
+
+#[derive(Debug, PartialEq, uniffi::Enum)]
 pub enum Answer {
     Supported {
+        reason: Reason,
         hits: Vec<Citation>,
     },
     Candidates {
@@ -194,7 +201,11 @@ fn convert(db: &store::Workspace, a: store::Answer, counted: bool) -> Result<Ans
             .collect::<Result<_, StoreError>>()
     };
     Ok(match a {
-        store::Answer::Supported { citations, .. } => Answer::Supported {
+        store::Answer::Supported { citations, reason } => Answer::Supported {
+            reason: match reason {
+                store::Reason::ExactCode => Reason::ExactCode,
+                store::Reason::Verified => Reason::Verified,
+            },
             hits: hits(citations)?,
         },
         store::Answer::Candidates {
@@ -227,6 +238,19 @@ pub struct Gate {
     pub reranker: String,
     pub margin: bool,
     pub threshold: f32,
+}
+impl From<Gate> for store::GateConfig {
+    fn from(g: Gate) -> Self {
+        Self {
+            reranker: g.reranker,
+            threshold: g.threshold,
+            kind: if g.margin {
+                store::GateKind::Margin
+            } else {
+                store::GateKind::Score
+            },
+        }
+    }
 }
 #[derive(uniffi::Record)]
 pub struct Config {
@@ -266,15 +290,7 @@ pub fn open_workspace(
         config: WorkspaceConfig {
             embedding_model,
             dimension,
-            gate: config.gate.map(|g| store::GateConfig {
-                reranker: g.reranker,
-                kind: if g.margin {
-                    store::GateKind::Margin
-                } else {
-                    store::GateKind::Score
-                },
-                threshold: g.threshold,
-            }),
+            gate: config.gate.map(Into::into),
             analyzer: if config.ukrainian {
                 Analyzer::Ukrainian
             } else {
@@ -382,6 +398,14 @@ impl Workspace {
     pub fn migration_skipped_codes(&self) -> Result<u64, StoreError> {
         self.with(|db| Ok(db.migration_skipped_codes() as _))
     }
+    pub fn change_gate(&self, gate: Option<Gate>) -> Result<(), StoreError> {
+        self.with(|db| Ok(db.change_gate(gate.map(Into::into))?))
+    }
+    pub fn change_embedding_model(&self, embedding: Embedding) -> Result<u64, StoreError> {
+        self.with(|db| {
+            Ok(db.change_embedding_model(embedding.model, embedding.dimension as usize)? as u64)
+        })
+    }
     pub fn change_code_pattern(&self, pattern: Pattern) -> Result<u64, StoreError> {
         self.with(|db| Ok(db.change_code_pattern(pattern.checked()?)? as _))
     }
@@ -463,7 +487,7 @@ impl Workspace {
                 .map_err(query_error)?;
             let mut answer = convert(db, answer, true)?;
             // A document can hold several codes. Show the one that was asked for.
-            if let Answer::Supported { hits } = &mut answer {
+            if let Answer::Supported { hits, .. } = &mut answer {
                 for hit in hits {
                     hit.code.clone_from(&code);
                 }

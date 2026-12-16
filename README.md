@@ -67,6 +67,12 @@ The [250K Pixel run](docs/screenshots/android-250000.png) processed 250 batches 
 
 The [earlier Android release build](docs/screenshots/android-release-250000.png) passed [eight emulator comparisons](docs/VALIDATION.md#android-release-comparison), two per size. At 250K, total time across preparation, warmups, five queries and merging was **0.81–0.85 s for Rust and 12.88–12.96 s for Hermes**. This measures a batched synthetic workload on an emulator. Physical phone latency remains unmeasured.
 
+### Support and configuration changes
+
+A result with `status: 'supported'` carries `reason: 'exact_code'` for an unambiguous exact lookup or `reason: 'verified'` for a citation accepted by the configured gate. Treat `candidates` as unverified. Only submit scores from the configured reranker in candidate order.
+
+Call `await index.changeGate({ reranker, kind: 'score', threshold })` to replace the gate or `await index.changeGate(null)` to disable it. Use `await index.changeEmbeddingModel({ model, dimension })` to switch encoders. A change discards **all** stored vectors, including scheduled revisions, in one transaction and returns the count cleared. Refill them with `missingVectors` and `setVectors` for the relevant dates. Both changes retire issued query IDs. Reopen with the new configuration. A conflicting open fails with `CONFIG_MISMATCH`.
+
 ## Architecture
 
 ```mermaid

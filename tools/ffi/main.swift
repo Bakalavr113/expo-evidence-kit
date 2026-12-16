@@ -26,7 +26,7 @@ do {
 let rolledBack = try db.read(id: "b", asOf: nil)
 precondition(rolledBack == nil)
 let query = Query(text: "PO-A1", code: nil, limit: 1, asOf: nil, exact: true)
-guard case .supported(let hits) = try db.query(query: query), hits.first?.quote == "Due"
+guard case .supported(.exactCode, let hits) = try db.query(query: query), hits.first?.quote == "Due"
     else { fatalError("Missing citation") }
 try db.shutdown()
 print("Swift typed workspace passed")
@@ -41,9 +41,12 @@ let question = Query(text: "due today", code: nil, limit: 5, asOf: nil, exact: f
 guard case .candidates(let id, let ranked) = try vectors.hybrid(query: question, vector: [1, 0], wait: true),
       ranked.first?.keywordRank == 1, ranked.first?.semanticRank == 1
     else { fatalError("Missing channel ranks") }
-guard case .supported(let verified) = try vectors.verify(queryId: id, scores: [0.75]), verified == ranked,
+guard case .supported(.verified, let verified) = try vectors.verify(queryId: id, scores: [0.75]), verified == ranked,
       case .insufficientEvidence = try vectors.verify(queryId: id, scores: [0.25]),
       case .candidates = try vectors.query(query: Query(text: "due", code: nil, limit: 5, asOf: nil, exact: false))
     else { fatalError("Wrong gate decision") }
+try vectors.changeGate(gate: nil)
+let cleared = try vectors.changeEmbeddingModel(embedding: Embedding(model: "next", dimension: 3))
+precondition(cleared == 1)
 try vectors.shutdown()
 print("Swift hybrid retrieval passed")

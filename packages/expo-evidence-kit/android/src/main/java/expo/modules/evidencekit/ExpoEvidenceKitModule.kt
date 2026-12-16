@@ -70,7 +70,8 @@ private fun citation(c: Citation): Payload = buildMap {
 }
 
 private fun answer(result: Answer): Payload = when (result) {
-  is Answer.Supported -> mapOf("status" to "supported", "hits" to result.hits.map(::citation))
+  is Answer.Supported -> mapOf("status" to "supported", "hits" to result.hits.map(::citation),
+    "reason" to if (result.reason == Reason.EXACT_CODE) "exact_code" else "verified")
   is Answer.Candidates -> mapOf("status" to "candidates", "queryId" to result.queryId.toDouble(),
                                 "hits" to result.hits.map(::citation))
   is Answer.InsufficientEvidence -> buildMap<String, Any?> {
@@ -251,6 +252,15 @@ class ExpoEvidenceKitModule : Module() {
     }
     AsyncFunction("migrationSkippedCodes") { handle: Int ->
       runIndex(handle) { it.migrationSkippedCodes().toDouble() }
+    }
+    AsyncFunction("changeGate") { handle: Int, name: String?, margin: Boolean, threshold: Double ->
+      runIndex(handle) { db ->
+        db.changeGate(name?.let { Gate(it, margin, threshold.toFloat()) })
+        null
+      }
+    }
+    AsyncFunction("changeEmbeddingModel") { handle: Int, model: String, dimension: Int ->
+      runIndex(handle) { it.changeEmbeddingModel(Embedding(model, dimension.toUInt())).toDouble() }
     }
     AsyncFunction("changeCodePattern") { handle: Int, prefix: String, alpha: Boolean ->
       runIndex(handle) { it.changeCodePattern(Pattern(prefix, alpha)).toDouble() }

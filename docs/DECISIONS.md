@@ -243,3 +243,7 @@ Keep malformed vector row IDs outside the packed data. Semantic scans fail close
 The dedicated cache belongs to one source pair. Before opening, remove retired assets and abandoned staging files. Check cached content against SHA-256, including files of the expected length. Evict the pair if construction fails. Concurrent opens of the same pair share one operation and each release their own reference. A different pair receives BUSY until the open finishes. A later open replaces the previous native session.
 
 Android teardown marks the module closed immediately. A separate cleanup thread acquires the store and reranker monitors after any running operation. The native objects remain alive until those operations finish.
+
+## 037 · Explicit model changes and support reasons
+
+Opening never replaces configured models implicitly. A gate change writes all three metadata keys together, or removes all three to disable scoring. An embedding change clears all BLOBs and installs an empty live index only after the metadata transaction succeeds. A failed update leaves the original index, configuration and issued IDs usable. A repeated identical encoder request preserves completed backfill. Support reasons cross UniFFI as an enum and the public JS API as a discriminated union.

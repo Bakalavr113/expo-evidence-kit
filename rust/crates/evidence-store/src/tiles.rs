@@ -120,14 +120,25 @@ impl Drop for Index {
     }
 }
 impl Index {
-    pub fn start(path: &Path, db: &Connection, dim: Option<usize>) -> Result<Self, StoreError> {
+    pub fn empty(dim: usize) -> Self {
         let mut index = Self::default();
-        let Some(dim) = dim else { return Ok(index) };
+        index.dim = dim;
+        index
+    }
+
+    pub fn track_changes(db: &Connection) -> Result<(), StoreError> {
         // Transaction-local changes include cascades and rowid reuse.
         db.execute_batch("CREATE TEMP TABLE dirty(id INTEGER PRIMARY KEY);
  CREATE TEMP TRIGGER added AFTER INSERT ON chunks WHEN new.vector IS NOT NULL BEGIN INSERT OR IGNORE INTO dirty VALUES(new.rowid); END;
  CREATE TEMP TRIGGER filled AFTER UPDATE OF vector ON chunks BEGIN INSERT OR IGNORE INTO dirty VALUES(new.rowid); END;
  CREATE TEMP TRIGGER removed AFTER DELETE ON chunks WHEN old.vector IS NOT NULL BEGIN INSERT OR IGNORE INTO dirty VALUES(old.rowid); END;")?;
+        Ok(())
+    }
+
+    pub fn start(path: &Path, db: &Connection, dim: Option<usize>) -> Result<Self, StoreError> {
+        let mut index = Self::default();
+        let Some(dim) = dim else { return Ok(index) };
+        Self::track_changes(db)?;
         let reader = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
         *index.reader.lock().map_err(|_| StoreError::Io)? = Some(reader);
         let source = index.reader.clone();

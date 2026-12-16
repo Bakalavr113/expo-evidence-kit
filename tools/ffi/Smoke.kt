@@ -25,7 +25,7 @@ fun main() {
             } catch (e: StoreException.Conflict) { check(e.index == 1u) }
             check(db.read("b", null) == null)
             val answer = db.query(Query("PO-A1", null, 1u, null, true))
-            check(answer is Answer.Supported && answer.hits.single().quote == "Due")
+            check(answer is Answer.Supported && answer.reason == Reason.EXACT_CODE && answer.hits.single().quote == "Due")
             db.shutdown()
         }
         openWorkspace(root.path, "smoke", Config(false, Pattern("PO-", true), Embedding("fixture", 2u), Gate("fixture", false, 0.5f))).use { db ->
@@ -36,9 +36,11 @@ fun main() {
             check(answer is Answer.Candidates)
             check(answer.hits.single().keywordRank == 1u && answer.hits.single().semanticRank == 1u)
             val verified = db.verify(answer.queryId, listOf(0.75f))
-            check(verified is Answer.Supported && verified.hits == answer.hits)
+            check(verified is Answer.Supported && verified.reason == Reason.VERIFIED && verified.hits == answer.hits)
             check(db.verify(answer.queryId, listOf(0.25f)) is Answer.InsufficientEvidence)
             check(db.query(Query("due", null, 5u, null, false)) is Answer.Candidates)
+            db.changeGate(null)
+            check(db.changeEmbeddingModel(Embedding("next", 3u)) == 1uL)
             db.shutdown()
         }
         println("Kotlin hybrid retrieval passed")

@@ -32,6 +32,12 @@ npm run android
 
 The first native run generates the example platform projects. Use a development build for this custom module. Rebuild after changing Swift or Kotlin. Run `npm run build` in the parent package to watch TypeScript changes during development.
 
+### Support and configuration changes
+
+A result with `status: 'supported'` carries `reason: 'exact_code'` for an unambiguous exact lookup or `reason: 'verified'` for a citation accepted by the configured gate. Treat `candidates` as unverified. Only submit scores from the configured reranker in candidate order.
+
+Call `await index.changeGate({ reranker, kind: 'score', threshold })` to replace the gate or `await index.changeGate(null)` to disable it. Use `await index.changeEmbeddingModel({ model, dimension })` to switch encoders. A change discards **all** stored vectors, including scheduled revisions, in one transaction and returns the count cleared. Refill them with `missingVectors` and `setVectors` for the relevant dates. Both changes retire issued query IDs. Reopen with the new configuration. A conflicting open fails with `CONFIG_MISMATCH`.
+
 ## Benchmark playground
 
 The example opens an editable offline library. Choose **Compare** to start a 10K comparison. Pick a size to start a new run or tap **Run again** to reverse the engine order. Set `EXPO_PUBLIC_BENCH_SIZE` to 1000, 10000, 100000 or 250000 before starting Metro to change the initial size. **Stop** and backgrounding request cancellation between batches. The TypeScript reference intentionally runs on the JS thread and may briefly delay touches.

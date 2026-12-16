@@ -318,3 +318,66 @@ fn upgrade(tx: &rusqlite::Transaction<'_>, config: &WorkspaceConfig) -> Result<(
     )?;
     Ok(())
 }
+
+impl Workspace {
+    /// Explicitly replace or disable the answerability gate. Open still checks
+    /// the complete stored configuration.
+    pub fn change_gate(&mut self, gate: Option<crate::GateConfig>) -> Result<(), StoreError> {
+        let config = WorkspaceConfig {
+            gate,
+            ..self.config.clone()
+        };
+        let meta = config.metadata()?;
+        let tx = self
+            .writer
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+        for key in ["reranker_model", "gate_kind", "gate_threshold"] {
+            tx.execute("DELETE FROM meta WHERE key=?", [key])?;
+            if let Some(value) = meta.get(key) {
+                tx.execute("INSERT INTO meta(key,value) VALUES (?,?)", [key, value])?;
+            }
+        }
+        tx.commit()?;
+        self.config = config;
+        self.invalidate_queries();
+        Ok(())
+    }
+
+    /// Discard vectors across all dates. No old embedding may survive a change
+    /// of encoder, even if the new dimension is identical.
+    pub fn change_embedding_model(
+        &mut self,
+        model: String,
+        dimension: usize,
+    ) -> Result<usize, StoreError> {
+        let config = WorkspaceConfig {
+            embedding_model: Some(model),
+            dimension: Some(dimension),
+            ..self.config.clone()
+        };
+        let meta = config.metadata()?;
+        if self.config == config {
+            return Ok(0);
+        }
+        let tx = self
+            .writer
+            .transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+        if self.config.dimension.is_none() {
+            crate::tiles::Index::track_changes(&tx)?;
+        }
+        let cleared = tx.execute("UPDATE chunks SET vector=NULL WHERE vector IS NOT NULL", [])?;
+        tx.execute("DELETE FROM dirty", [])?;
+        for key in ["embedding_model", "embedding_dimension"] {
+            tx.execute(
+                "INSERT OR REPLACE INTO meta(key,value) VALUES (?,?)",
+                [key, &meta[key]],
+            )?;
+        }
+        tx.commit()?;
+        // Drop the old loader and every pending update, including stale pages.
+        self.index = crate::tiles::Index::empty(dimension);
+        self.config = config;
+        self.invalidate_queries();
+        Ok(cleared)
+    }
+}

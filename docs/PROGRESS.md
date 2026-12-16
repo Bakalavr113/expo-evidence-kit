@@ -199,3 +199,7 @@ On fix/review-t6 from 0a4f67a, macOS arm64. Reproduced suffix and mixed-code mat
 ## Review T6 · B
 
 Reproduced duplicate opens, missing cache pruning/eviction and missing web support in Jest. Extracted the synchronous teardown into a JVM regression test, where a held monitor blocked destroy. The asynchronous version passed, as did 34 Jest tests and the package typecheck. The device probe requires an explicitly regenerated Metro bundle when toggling its environment flag.
+
+## Review T6 · C
+
+The new reason, configuration change and rollback tests failed before implementation. Store and FFI tests, 35 Jest tests, both typechecks and both binding smoke tests passed. The [mobile chunk proposal](MOBILE-CHUNKS.md) remains design only. Next measure tile capacity and scope rebuilds.

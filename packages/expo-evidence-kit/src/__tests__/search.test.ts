@@ -347,3 +347,18 @@ test('embedding fields cannot override workspace options', async () => {
     dimension: 2,
   });
 });
+
+test('explicit configuration changes update live vector validation', async () => {
+  const db = await openEvidenceKit({
+    workspace: 'hotel',
+    embedding: { model: 'old', dimension: 2 },
+  });
+  await db.changeGate({ kind: 'margin', threshold: 0.1, reranker: 'new' });
+  expect(mockRequest).toHaveBeenLastCalledWith('changeGate', 1, 'new', true, 0.1);
+  await db.changeEmbeddingModel({ model: 'new', dimension: 3 });
+  expect(mockRequest).toHaveBeenLastCalledWith('changeEmbeddingModel', 1, 'new', 3);
+  await db.hybrid({ query: 'due', vector: [1, 0, 0] });
+  await expect(db.hybrid({ query: 'due', vector: [1, 0] })).rejects.toMatchObject({
+    code: 'INVALID_QUERY',
+  });
+});
