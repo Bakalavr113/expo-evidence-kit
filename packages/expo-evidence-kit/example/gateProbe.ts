@@ -2,10 +2,10 @@ import {
   compactReranker,
   openEvidenceKit,
   openReranker,
-  residentMB,
   type Change,
   type EvidenceIndex,
 } from 'expo-evidence-kit';
+import { residentMB } from 'expo-evidence-kit/diagnostics';
 import { openDatabaseAsync } from 'expo-sqlite';
 
 import { median } from './benchmark';

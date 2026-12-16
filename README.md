@@ -107,7 +107,7 @@ flowchart TD
 Follow the [native build instructions](packages/expo-evidence-kit/README.md) to generate the Rust libraries and run a development client. Expo Go lacks this custom module.
 
 ```ts
-import { cosineSimilarity } from 'expo-evidence-kit';
+import { cosineSimilarity } from 'expo-evidence-kit/diagnostics';
 
 const score = await cosineSimilarity([1, 0, 0], [0.8, 0.6, 0]);
 // Approximately 0.8, computed in Rust

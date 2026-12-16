@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Import benchmarkBatch, probeAsync, cosineSimilarity and residentMB from `expo-evidence-kit/diagnostics`.
+
 - Run semantic CI on persisted workspaces and remove Snapshot. Reject blank or duplicate chunk ranges and suppress overlapping hybrid results.
 
 - Reserve packed vectors to the loaded row count and shrink after large deletions.

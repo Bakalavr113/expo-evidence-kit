@@ -1,6 +1,6 @@
 import { Glass } from './Glass';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { benchmarkBatch, cosineSimilarity, probeAsync, residentMB } from 'expo-evidence-kit';
+import { benchmarkBatch, cosineSimilarity, probeAsync, residentMB } from 'expo-evidence-kit/diagnostics';
 import { openDatabaseAsync } from 'expo-sqlite';
 import { useEffect, useRef, useState } from 'react';
 import {

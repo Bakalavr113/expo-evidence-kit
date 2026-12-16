@@ -67,7 +67,7 @@ tools/build-mobile.sh ios
 У [прикладі API](../README.md#search-your-own-sections) показано, як додати документ і виконати пошук. Для перевірки нативного модуля можна викликати діагностику.
 
 ```ts
-import { benchmarkBatch, cosineSimilarity, probeAsync } from 'expo-evidence-kit';
+import { benchmarkBatch, cosineSimilarity, probeAsync } from 'expo-evidence-kit/diagnostics';
 
 const echo = await probeAsync('Київ · INV-418');
 const similarity = await cosineSimilarity([1, 0, 0], [0.8, 0.6, 0]);

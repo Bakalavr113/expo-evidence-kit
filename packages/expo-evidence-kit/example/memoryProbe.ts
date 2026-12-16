@@ -1,4 +1,5 @@
-import { openEvidenceKit, residentMB } from 'expo-evidence-kit';
+import { openEvidenceKit } from 'expo-evidence-kit';
+import { residentMB } from 'expo-evidence-kit/diagnostics';
 
 // Explicit QA build only. Use a disposable simulator or emulator.
 export async function memoryProbe(signal: AbortSignal, report: (text: string) => void) {

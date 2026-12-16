@@ -1,5 +1,6 @@
 import { openDatabaseAsync } from 'expo-sqlite';
-import { openEvidenceKit, residentMB } from 'expo-evidence-kit';
+import { openEvidenceKit } from 'expo-evidence-kit';
+import { residentMB } from 'expo-evidence-kit/diagnostics';
 import cases from '../../../fixtures/cases.json';
 import { sqliteAdapter, type SQLiteIndex } from './sqliteAdapter';
 

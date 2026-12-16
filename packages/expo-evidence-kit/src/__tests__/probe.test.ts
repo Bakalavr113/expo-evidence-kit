@@ -1,4 +1,4 @@
-import { cosineSimilarity, probeAsync } from '../index';
+import { cosineSimilarity, probeAsync } from '../diagnostics';
 
 const mockScore = jest.fn();
 const mockProbe = jest.fn();

@@ -56,7 +56,7 @@ adb shell am start -W -n dev.evidencekit.playground/.MainActivity
 ## Diagnostic
 
 ```ts
-import { cosineSimilarity, probeAsync } from 'expo-evidence-kit';
+import { cosineSimilarity, probeAsync } from 'expo-evidence-kit/diagnostics';
 
 const score = await cosineSimilarity([1, 0, 0], [0.8, 0.6, 0]);
 const result = await probeAsync('INV-418 · Київ · שלום · 🧾');

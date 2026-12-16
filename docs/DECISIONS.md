@@ -257,3 +257,7 @@ Keep scope invalidation. A replacement can change row IDs, code membership, elig
 ## 039 · Exercise the shipped retriever
 
 Remove Snapshot and its private vector scan. Keep ordered reciprocal rank fusion in core. Run range validation, overlap selection and ranking regressions on persisted chunks. Suppress overlapping ranges on the same document and anchor after voting, within the two top-fifty channels. The semantic check computes eligibility independently and searches with each excluded passage's text and vector because callers cannot inject external scored candidates into SQLite.
+
+## 040 · Separate playground diagnostics
+
+Use a diagnostics subpath with its own type declarations. Keep the native diagnostics bridge for the playground. Consumers of the root entry point only see retrieval and reranking.

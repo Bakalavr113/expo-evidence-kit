@@ -1,5 +1,5 @@
 import { jsBatch, measure, median, verify } from '../../example/benchmark';
-import { benchmarkBatch } from '../index';
+import { benchmarkBatch } from '../diagnostics';
 
 jest.mock('expo', () => ({ requireNativeModule: () => ({}) }));
 

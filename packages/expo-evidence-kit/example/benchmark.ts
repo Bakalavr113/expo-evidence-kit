@@ -1,4 +1,4 @@
-import type { BenchmarkResult, SearchSample } from 'expo-evidence-kit';
+import type { BenchmarkResult, SearchSample } from 'expo-evidence-kit/diagnostics';
 
 export const sizes = [1000, 10000, 100000, 250000];
 const dimensions = 384;

@@ -211,3 +211,7 @@ The pre-change reservation regression failed at 201.3 MB. After exact reservatio
 ## Review T6 · E1
 
 Moved semantic CI and invoice examples to evidence-store. Six ported regression tests initially failed on whitespace, duplicate coordinates and overlapping results. Store tests now pass. The invoice example returns v2 p2 bytes 12..58 and abstains for INV-4180. See VALIDATION.md for the change in hybrid ranking.
+
+## Review T6 · E2
+
+The root export test failed before extraction. Updated the playground and examples to use expo-evidence-kit/diagnostics. The package build, both typechecks, lint and all 36 Jest tests passed.
